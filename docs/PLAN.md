@@ -674,7 +674,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm test src/domain/utterance/categories` が成功する
   - 参照: 仕様 5.2
 
-- [ ] **NLU-04** 分類器 `M`
+- [x] **NLU-04** 分類器 `M`（完了 2026-12-21）
   - 依存: NLU-03, TV-01
   - 内容: Classifier のインターフェース。(1) 規則ベースの基準の実装（キーワードと型。埋め込みなしで動き、モデルの読み込み中やメモリの少ない端末で使う）、(2) 埋め込み＋線形層（重みは classifier.v1.json）。確信度0.5未満は「その他」
   - 完了条件: `pnpm test src/domain/utterance/classify` が成功する（フェイクの埋め込みで）
