@@ -2,6 +2,14 @@
   "schemaVersion": 1,
   "files": [
     {
+      "kind": "advices",
+      "contentVersion": "1.0.0",
+      "path": "advices.v1.json",
+      "sha256": "5a97275fca7de6e5df63e07fa7d7b4ef6537638e6833011e2981c3bc7e82aea6",
+      "bytes": 311548,
+      "draft": true
+    },
+    {
       "kind": "cpuLines",
       "contentVersion": "2.0.0",
       "path": "cpu-lines.v2.json",
