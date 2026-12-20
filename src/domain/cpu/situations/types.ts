@@ -1,7 +1,7 @@
 import type { Board } from '../../board';
 import type { CpuLineSet } from '../../content';
 import type { Winner } from '../../rules/victory';
-import type { PlayerId } from '../../types';
+import type { Color, PlayerId, Role } from '../../types';
 import type { CpuIntent } from '../intent';
 import type { CpuView } from '../view';
 
@@ -37,10 +37,16 @@ export interface SituationInput {
 /** 当てはまったときの強さ（0〜1）と、差し込み欄の追加の対象。 */
 export interface SituationMatch {
   readonly strength: number;
+  /** {対象} を意図の対象から差し替える（朝の襲撃された人など）。 */
+  readonly target?: PlayerId;
   readonly target2?: PlayerId;
   readonly target3?: PlayerId;
   /** {数} に入れる数。 */
   readonly count?: number;
+  /** {色} を意図の結果から差し替える。 */
+  readonly color?: Color;
+  /** {役職} を名乗った役職から差し替える（正体の明かし）。 */
+  readonly role?: Role;
 }
 
 /** セットの状況判定。当てはまらなければ null。 */

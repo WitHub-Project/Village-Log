@@ -46,3 +46,37 @@ export function roleAllowed(
   if (filter.notActingAs && claimed === filter.notActingAs) return false;
   return true;
 }
+
+/** 見立てでの人狼度（自分の本当の見立て）。 */
+export const wolfOf = (s: SituationInput, p: PlayerId): number => s.view.truth.result.wolf[p] ?? 0;
+
+/** 名乗っている人（役職ごと。自分を含む）。 */
+export const claimantsOf = (s: SituationInput, role: ClaimableRole): PlayerId[] =>
+  activeCos(s.board, role).map((c) => c.by);
+
+/** 生きている人（自分を除く）。 */
+export const aliveOthers = (s: SituationInput): PlayerId[] =>
+  s.board.players.filter((p) => p !== s.view.self && s.board.status[p]?.alive !== false);
+
+/** 人狼度の高い順の生きている人（自分と人狼の仲間を除く）。 */
+export function suspects(s: SituationInput): PlayerId[] {
+  const mates = new Set(s.view.knowledge.wolfMates ?? []);
+  const view = s.view.knowledge.role === 'werewolf' ? s.view.cover : s.view.truth;
+  return aliveOthers(s)
+    .filter((p) => !mates.has(p))
+    .sort((a, b) => (view.result.wolf[b] ?? 0) - (view.result.wolf[a] ?? 0));
+}
+
+/** グレー（名乗っていない・結果が出ていない）の生きている人。 */
+export function grays(s: SituationInput): PlayerId[] {
+  const claimed = new Set(activeCos(s.board).map((c) => c.by));
+  const judged = new Set(s.board.results.map((r) => r.target));
+  return aliveOthers(s).filter((p) => !claimed.has(p) && !judged.has(p));
+}
+
+/** その日の宣言（最後のもの）。 */
+export function declarationsToday(s: SituationInput): Map<PlayerId, PlayerId> {
+  const out = new Map<PlayerId, PlayerId>();
+  for (const d of s.board.declarations) if (d.day === s.board.day) out.set(d.by, d.target);
+  return out;
+}

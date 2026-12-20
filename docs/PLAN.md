@@ -718,7 +718,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm test src/domain/cpu/situations` が成功し、`pnpm situations:coverage` がカテゴリごとの未登録数を出す
   - 参照: §2.2、設計 7.3
 
-- [ ] **CPU-05** 状況判定① 朝の反応・処刑反応・勝敗・遺言（38セット）`M`
+- [x] **CPU-05** 状況判定① 朝の反応・処刑反応・勝敗・遺言（38セット）`M`（完了 2026-12-21）
   - 依存: CPU-04
   - 内容: 朝の発表・処刑・決着の事実から判定する
   - 完了条件: `pnpm situations:coverage --category 朝の反応,処刑反応,勝敗,遺言` の未登録が0件で、`pnpm test src/domain/cpu/situations` が成功する
@@ -730,7 +730,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm situations:coverage --category 役職CO,結果報告` の未登録が0件で、テストが成功する
   - 参照: 付録B.2
 
-- [ ] **CPU-07** 状況判定③ 投票宣言・進行提案・占い先希望（28セット）`M`
+- [x] **CPU-07** 状況判定③ 投票宣言・進行提案・占い先希望（28セット）`M`（完了 2026-12-21）
   - 依存: CPU-04
   - 完了条件: `pnpm situations:coverage --category 投票宣言,進行提案,占い先希望` の未登録が0件で、テストが成功する
   - 参照: 付録B.2

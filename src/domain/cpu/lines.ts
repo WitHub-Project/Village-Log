@@ -64,7 +64,7 @@ function fill(
   nameOf: (p: PlayerId) => string,
 ) {
   const people: Partial<Record<CpuSlot, PlayerId>> = {
-    ...(intent.target !== undefined ? { target: intent.target } : {}),
+    ...((c.match.target ?? intent.target) !== undefined ? { target: c.match.target ?? intent.target } : {}),
     ...((c.match.target2 ?? intent.target2) !== undefined
       ? { target2: c.match.target2 ?? intent.target2 }
       : {}),
@@ -77,12 +77,13 @@ function fill(
       if (p === undefined) return undefined;
       values[slot] = nameOf(p);
     } else if (slot === 'color') {
-      const color = intent.result?.color;
+      const color = c.match.color ?? intent.result?.color;
       if (!color) return undefined;
       values.color = color === 'black' ? '黒' : '白';
     } else if (slot === 'role') {
-      if (!intent.claimRole) return undefined;
-      values.role = ROLE_LABELS[intent.claimRole];
+      const role = c.match.role ?? intent.claimRole;
+      if (!role) return undefined;
+      values.role = ROLE_LABELS[role];
     } else {
       if (c.match.count === undefined) return undefined;
       values.count = String(c.match.count);
