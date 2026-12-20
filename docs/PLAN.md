@@ -986,7 +986,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm test src/domain/advice/stage` が成功する
   - 参照: 仕様 5.6
 
-- [ ] **ADV-02** 状況判定の仕組みとタグの網羅検査（67状況）`M`
+- [x] **ADV-02** 状況判定の仕組みとタグの網羅検査（67状況）`M`（完了 2026-12-21）
   - 依存: ADV-01, CNT-03
   - 内容: 状況 ID → 判定関数の登録表。（状況×型×レベル）がちょうど1文なので、選択の中心は「どの状況を選ぶか」になる。未登録を数える（GATE-2 で0件を必須にする）
   - 完了条件: `pnpm situations:coverage --advice` が未登録数を出し、`pnpm test src/domain/advice/situations` が成功する
