@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url';
 import preact from '@preact/preset-vite';
 import basicSsl from '@vitejs/plugin-basic-ssl';
 import { defineConfig } from 'vite';
+import { contentPlugin } from './scripts/vite/content-plugin.ts';
 
 const src = (dir: string): string => fileURLToPath(new URL(`./src/${dir}`, import.meta.url));
 const root = (file: string): string => fileURLToPath(new URL(`./${file}`, import.meta.url));
@@ -22,7 +23,11 @@ export const aliases = {
 
 export default defineConfig(({ mode }) => ({
   // `pnpm dev:https`（--mode https）のときだけ自己署名の証明書で HTTPS にする（BASE-09）。
-  plugins: [preact(), ...(mode === 'https' ? [basicSsl({ name: 'village-log-dev' })] : [])],
+  plugins: [
+    preact(),
+    contentPlugin(root('content')),
+    ...(mode === 'https' ? [basicSsl({ name: 'village-log-dev' })] : []),
+  ],
   resolve: { alias: aliases },
   worker: { format: 'es' as const },
   build: {

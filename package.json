@@ -24,13 +24,15 @@
     "test:coverage": "vitest run --project unit --coverage",
     "e2e": "playwright test",
     "size": "size-limit",
-    "verify": "pnpm plan:check && pnpm lint && pnpm typecheck && pnpm test:coverage && pnpm test:browser && pnpm build && pnpm size",
+    "verify": "pnpm plan:check && pnpm lint && pnpm typecheck && pnpm test:coverage && pnpm test:browser && pnpm content:check && pnpm build && pnpm size",
     "plan:check": "node scripts/plan-check.mjs",
     "plan:next": "node scripts/plan-check.mjs --next",
     "plan:done": "node scripts/plan-done.mjs",
     "bench:inference": "tsx scripts/bench/inference.ts",
     "build:e2e": "vite build --mode e2e",
-    "bench:cpu": "tsx scripts/bench/cpu.ts"
+    "bench:cpu": "tsx scripts/bench/cpu.ts",
+    "content:build": "tsx scripts/content/build.ts",
+    "content:check": "tsx scripts/content/build.ts --check"
   },
   "dependencies": {
     "@preact/signals": "2.12.0",
@@ -58,6 +60,7 @@
     "globals": "17.15.0",
     "playwright": "1.66.1",
     "prettier": "3.10.3",
+    "read-excel-file": "9.3.30",
     "size-limit": "14.3.0",
     "tinybench": "6.2.5",
     "tsx": "4.23.16",

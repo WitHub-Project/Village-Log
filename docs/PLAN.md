@@ -535,7 +535,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm test src/app/content/schema` が成功する（正しい例と誤った例）
   - 参照: 設計 1.1-6・3
 
-- [ ] **CNT-02** 変換の仕組み（content:build・content:check・manifest）`M`
+- [x] **CNT-02** 変換の仕組み（content:build・content:check・manifest）`M`（完了 2026-12-21）
   - 依存: CNT-01, BASE-01
   - 内容: `scripts/content/build.ts`（tsx と read-excel-file）。`pnpm content:build` で `content-src/*.xlsx` → `content/*.json` と `content/manifest.json`（kind・version・path・sha256・bytes・draft）。`pnpm content:check` は作り直して差分がないこととハッシュの一致を検査する（CI に追加）。監修の状況（監修者・承認日が空の行数）を表示し、`--release` では draft や未監修の行があれば失敗にする。ビルド時に `content/` を成果物へコピーする
   - 完了条件: `pnpm content:check` が成功する（変換器がまだ空でも）
