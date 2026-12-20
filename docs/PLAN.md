@@ -790,7 +790,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
 
 #### 保存と暗号（STO）
 
-- [ ] **STO-01** IndexedDB のスキーマ v1 `M`
+- [x] **STO-01** IndexedDB のスキーマ v1 `M`（完了 2026-12-21）
   - 依存: DOM-01, BASE-06
   - 内容: Dexie で作る。DB 名は `village-log`（DEC-05）。設計 9 のストアに `gameSecrets`（暗号文）と `gameKeys`（CryptoKey）を加える。ストアごとの型つきの読み書き
   - 完了条件: `pnpm test:browser src/storage/schema` が3エンジンで成功する
