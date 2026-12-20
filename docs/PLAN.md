@@ -1183,7 +1183,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `.github/dependabot.yml` があり、試しの PR が作られる
   - 参照: 仕様 3.4
 
-- [ ] **OPS-02** 毎夜の自動対戦 `S`
+- [x] **OPS-02** 毎夜の自動対戦 `S`（完了 2026-12-21）
   - 依存: CPU-15, BASE-08
   - 内容: GitHub Actions の定期実行。行列で分けて走らせ、結果を成果物に残し、前回との差を出す
   - 完了条件: 手動起動（workflow_dispatch）で完走し、結果が保存される
