@@ -66,6 +66,10 @@ export default tseslint.config(
     },
   },
   {
+    files: ['scripts/**', 'eval/**'],
+    rules: { 'no-console': 'off' },
+  },
+  {
     files: ['**/*.js', '**/*.mjs'],
     ...tseslint.configs.disableTypeChecked,
   },
