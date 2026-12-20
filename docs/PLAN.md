@@ -566,7 +566,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm assets:characters` で12枚ができ、`pnpm test scripts/content/characters`（男女6名ずつ、性格3・3・4・2）が成功する
   - 参照: §2.3
 
-- [ ] **CNT-07** レギュレーションのプリセット `S`
+- [x] **CNT-07** レギュレーションのプリセット `S`（完了 2026-12-21）
   - 依存: CNT-02, RULE-01
   - 内容: `regulations.v1.json`。ソロの5〜12人村、9人村（人狼2・占い師・霊能者・騎士・狂人・村人3。初期値）、12人村（人狼3・占い師・霊能者・騎士・狂人・村人5）、15人村（リアル支援用）。初日占い・初日襲撃・連続ガード・決選の同数の扱い・villagersNeverLie。9・12人以外は仮案で draft にする（DEC-08。監修は REL-03）
   - 完了条件: `pnpm test scripts/content/regulations`（全プリセットが RULE-01 の検証を通る）が成功する

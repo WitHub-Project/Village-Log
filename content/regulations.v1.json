@@ -1,0 +1,180 @@
+{
+  "kind": "regulations",
+  "schemaVersion": 1,
+  "contentVersion": "1.0.0",
+  "draft": true,
+  "defaultId": "v9",
+  "presets": [
+    {
+      "id": "v5",
+      "name": "5人村",
+      "roles": {
+        "villager": 2,
+        "seer": 1,
+        "medium": 0,
+        "knight": 0,
+        "werewolf": 1,
+        "madman": 1
+      },
+      "firstNightSeer": "random-white",
+      "firstNightAttack": false,
+      "consecutiveGuard": false,
+      "runoffTie": "none",
+      "villagersNeverLie": true,
+      "solo": true,
+      "draft": true
+    },
+    {
+      "id": "v6",
+      "name": "6人村",
+      "roles": {
+        "villager": 2,
+        "seer": 1,
+        "medium": 0,
+        "knight": 1,
+        "werewolf": 1,
+        "madman": 1
+      },
+      "firstNightSeer": "random-white",
+      "firstNightAttack": false,
+      "consecutiveGuard": false,
+      "runoffTie": "none",
+      "villagersNeverLie": true,
+      "solo": true,
+      "draft": true
+    },
+    {
+      "id": "v7",
+      "name": "7人村",
+      "roles": {
+        "villager": 2,
+        "seer": 1,
+        "medium": 1,
+        "knight": 1,
+        "werewolf": 1,
+        "madman": 1
+      },
+      "firstNightSeer": "random-white",
+      "firstNightAttack": false,
+      "consecutiveGuard": false,
+      "runoffTie": "none",
+      "villagersNeverLie": true,
+      "solo": true,
+      "draft": true
+    },
+    {
+      "id": "v8",
+      "name": "8人村",
+      "roles": {
+        "villager": 2,
+        "seer": 1,
+        "medium": 1,
+        "knight": 1,
+        "werewolf": 2,
+        "madman": 1
+      },
+      "firstNightSeer": "random-white",
+      "firstNightAttack": false,
+      "consecutiveGuard": false,
+      "runoffTie": "none",
+      "villagersNeverLie": true,
+      "solo": true,
+      "draft": true
+    },
+    {
+      "id": "v9",
+      "name": "9人村",
+      "roles": {
+        "villager": 3,
+        "seer": 1,
+        "medium": 1,
+        "knight": 1,
+        "werewolf": 2,
+        "madman": 1
+      },
+      "firstNightSeer": "random-white",
+      "firstNightAttack": false,
+      "consecutiveGuard": false,
+      "runoffTie": "none",
+      "villagersNeverLie": true,
+      "solo": true,
+      "draft": false
+    },
+    {
+      "id": "v10",
+      "name": "10人村",
+      "roles": {
+        "villager": 4,
+        "seer": 1,
+        "medium": 1,
+        "knight": 1,
+        "werewolf": 2,
+        "madman": 1
+      },
+      "firstNightSeer": "random-white",
+      "firstNightAttack": false,
+      "consecutiveGuard": false,
+      "runoffTie": "none",
+      "villagersNeverLie": true,
+      "solo": true,
+      "draft": true
+    },
+    {
+      "id": "v11",
+      "name": "11人村",
+      "roles": {
+        "villager": 5,
+        "seer": 1,
+        "medium": 1,
+        "knight": 1,
+        "werewolf": 2,
+        "madman": 1
+      },
+      "firstNightSeer": "random-white",
+      "firstNightAttack": false,
+      "consecutiveGuard": false,
+      "runoffTie": "none",
+      "villagersNeverLie": true,
+      "solo": true,
+      "draft": true
+    },
+    {
+      "id": "v12",
+      "name": "12人村",
+      "roles": {
+        "villager": 5,
+        "seer": 1,
+        "medium": 1,
+        "knight": 1,
+        "werewolf": 3,
+        "madman": 1
+      },
+      "firstNightSeer": "random-white",
+      "firstNightAttack": false,
+      "consecutiveGuard": false,
+      "runoffTie": "none",
+      "villagersNeverLie": true,
+      "solo": true,
+      "draft": false
+    },
+    {
+      "id": "v15",
+      "name": "15人村（リアル支援）",
+      "roles": {
+        "villager": 8,
+        "seer": 1,
+        "medium": 1,
+        "knight": 1,
+        "werewolf": 3,
+        "madman": 1
+      },
+      "firstNightSeer": "random-white",
+      "firstNightAttack": false,
+      "consecutiveGuard": false,
+      "runoffTie": "none",
+      "villagersNeverLie": true,
+      "solo": false,
+      "draft": true
+    }
+  ]
+}

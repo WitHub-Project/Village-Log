@@ -2,3 +2,4 @@ allowBuilds:
   esbuild: true
 minimumReleaseAgeExclude:
   - read-excel-file@9.3.30
+  - write-excel-file@4.1.21
