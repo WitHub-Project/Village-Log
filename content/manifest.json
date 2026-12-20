@@ -2,6 +2,14 @@
   "schemaVersion": 1,
   "files": [
     {
+      "kind": "cpuLines",
+      "contentVersion": "2.0.0",
+      "path": "cpu-lines.v2.json",
+      "sha256": "a799156a76e88d188fbf1a36bf6acdd5c9239c40850118136ff6fb4a301136ab",
+      "bytes": 423668,
+      "draft": true
+    },
+    {
       "kind": "personalities",
       "contentVersion": "1.0.0",
       "path": "personalities.v1.json",

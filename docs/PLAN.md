@@ -548,7 +548,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm content:build` で603文・67状況・140場面文が出て、`pnpm test scripts/content/advices` が成功する
   - 参照: 設計 7.2、仕様 5.6・9
 
-- [ ] **CNT-04** CPU セリフを変換する `M`
+- [x] **CNT-04** CPU セリフを変換する `M`（完了 2026-12-21）
   - 依存: CNT-02
   - 内容: 性別（兼用・男性・女性）、性格（4）、カテゴリ（24）、状況タグ（299）、使える役職（9種を `trueRoles`・`actingAs`・`fakeOnly`・`notActingAs` に構造化。付録B.2）、セット ID、差し込み欄（6種）、版（v1・v2）。セットごとに「1カテゴリ・1状況タグ・1使える役職」と「（性格×性別）でちょうど1文」を検査する。出力はセット単位（セット ID → 性格×性別の文）
   - 完了条件: `pnpm content:build` で300セット・1,480文が出て、`pnpm test scripts/content/cpu-lines` が成功する
