@@ -8,12 +8,29 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import writeXlsxFile from 'write-excel-file/node';
 import { REGULATION_HEADER, REGULATION_ROWS, REGULATION_SHEET } from './seed/regulations';
+import {
+  CONTRADICTION_HEADER,
+  CONTRADICTION_ROWS,
+  FEATURE_HEADER,
+  FEATURE_ROWS,
+  RULES_SHEETS,
+  VALUE_HEADER,
+  VALUE_ROWS,
+} from './seed/rules';
 
 type Table = readonly (readonly (string | number)[])[];
 const SEEDS: Readonly<Record<string, { file: string; sheets: readonly { name: string; rows: Table }[] }>> = {
   regulations: {
     file: 'content-src/regulations.xlsx',
     sheets: [{ name: REGULATION_SHEET, rows: [REGULATION_HEADER, ...REGULATION_ROWS] }],
+  },
+  rules: {
+    file: 'content-src/rules.xlsx',
+    sheets: [
+      { name: RULES_SHEETS.contradictions, rows: [CONTRADICTION_HEADER, ...CONTRADICTION_ROWS] },
+      { name: RULES_SHEETS.features, rows: [FEATURE_HEADER, ...FEATURE_ROWS] },
+      { name: RULES_SHEETS.values, rows: [VALUE_HEADER, ...VALUE_ROWS] },
+    ],
   },
 };
 

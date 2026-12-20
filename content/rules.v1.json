@@ -1,0 +1,126 @@
+{
+  "kind": "rules",
+  "schemaVersion": 1,
+  "contentVersion": "1.0.0",
+  "draft": true,
+  "contradictions": {
+    "C-01": {
+      "severity": "caution",
+      "enabled": true,
+      "disabledFor": [],
+      "message": "{役職}COが{数}人。どちらかは役職を騙っている"
+    },
+    "C-02": {
+      "severity": "definite",
+      "enabled": true,
+      "disabledFor": [],
+      "message": "このCOの数では内訳が合いません"
+    },
+    "C-03": {
+      "severity": "definite",
+      "enabled": true,
+      "disabledFor": [],
+      "message": "{A}さんへの{B}さんの結果が前回と逆"
+    },
+    "C-04": {
+      "severity": "definite",
+      "enabled": true,
+      "disabledFor": [],
+      "message": "襲撃された{A}さんに黒を出した{B}さんは偽物"
+    },
+    "C-05": {
+      "severity": "definite",
+      "enabled": true,
+      "disabledFor": [],
+      "message": "{A}さんの{役職}COは偽物です"
+    },
+    "C-06": {
+      "severity": "caution",
+      "enabled": true,
+      "disabledFor": [],
+      "message": "{B}さんが、自分で白を出した{A}さんを疑っている"
+    },
+    "C-07": {
+      "severity": "caution",
+      "enabled": true,
+      "disabledFor": [],
+      "message": "{A}さんは宣言と違う人に投票"
+    },
+    "C-08": {
+      "severity": "caution",
+      "enabled": true,
+      "disabledFor": [],
+      "message": "{A}さんが「{B}さん{前}」から「{後}」に変更"
+    },
+    "C-09": {
+      "severity": "caution",
+      "enabled": true,
+      "disabledFor": [],
+      "message": "{A}さんへの占いと霊能の結果が食い違う。どちらかが偽物"
+    },
+    "C-10": {
+      "severity": "caution",
+      "enabled": true,
+      "disabledFor": [],
+      "message": "今日は最終日。間違えると人狼の勝ち"
+    }
+  },
+  "features": {
+    "defendedBlack": {
+      "multiplier": 1.5,
+      "reason": "黒を出された{A}さんを庇っている"
+    },
+    "lateVoteChange": {
+      "multiplier": 1.3,
+      "reason": "投票先が直前で変わった"
+    },
+    "quiet": {
+      "multiplier": 1.2,
+      "reason": "他の人への言及が少ない"
+    },
+    "unexplainedFlip": {
+      "multiplier": 1.3,
+      "reason": "理由なく意見を変えた"
+    },
+    "followerOnly": {
+      "multiplier": 1.2,
+      "reason": "同調が多く、自分の意見が少ない"
+    },
+    "votedWithBlack": {
+      "multiplier": 1.4,
+      "reason": "黒の{A}さんと投票がそろっている"
+    },
+    "earlySuspectedBlack": {
+      "multiplier": 0.7,
+      "reason": "早くから{A}さんを疑っていた"
+    },
+    "lineWithBlack": {
+      "multiplier": 1.3,
+      "reason": "黒の{A}さんとつながりがある"
+    }
+  },
+  "lineWeights": {
+    "defend": 1,
+    "agree": 0.5,
+    "sameVote": 0.5,
+    "suspect": -1
+  },
+  "thresholds": {
+    "autoConfirm": 0.9,
+    "classify": 0.5
+  },
+  "displayStep": 0.05,
+  "hiddenRoleWeights": {
+    "seer": 0.05,
+    "medium": 0.5,
+    "knight": 1
+  },
+  "adviceWeights": {
+    "situation": 0.4,
+    "similarity": 0.3,
+    "pendingAction": 0.2,
+    "contradiction": 0.1,
+    "recentlyShown": -0.5
+  },
+  "recentWindowMs": 300000
+}

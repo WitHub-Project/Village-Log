@@ -24,6 +24,14 @@
       "sha256": "f71e6f0cfe25e28e4165478ed9a78a71a97c5b596022ae20cba2076c0d6f48a4",
       "bytes": 3903,
       "draft": true
+    },
+    {
+      "kind": "rules",
+      "contentVersion": "1.0.0",
+      "path": "rules.v1.json",
+      "sha256": "a40f3b9ef1afb77eadc80d24a652898f8ef40aecba28d98fca5f79435df05545",
+      "bytes": 3214,
+      "draft": true
     }
   ]
 }
