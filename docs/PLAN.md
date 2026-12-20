@@ -635,7 +635,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm test src/domain/inference/incremental` が成功し、`pnpm bench:inference` で増分更新が全体計算の5分の1以下の時間
   - 参照: 設計 6.3
 
-- [ ] **INF-07** 内訳が0件のときの入力誤りの候補 `S`
+- [x] **INF-07** 内訳が0件のときの入力誤りの候補 `S`（完了 2026-12-21）
   - 依存: INF-02
   - 内容: 最後に確定した事実から順に外し、内訳が残るものを探して「この事実を確認してください」を返す
   - 完了条件: `pnpm test src/domain/inference/zero` が成功する
