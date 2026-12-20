@@ -18,7 +18,7 @@ import {
 } from '../types';
 import { decideIntent, orderIntents, type Addressed, type CpuIntent } from './intent';
 import { chooseLine, type ChosenLine } from './lines';
-import { situationCandidates, type SituationEvents } from './situations';
+import { QUESTION_TOPICS, situationCandidates, type SituationEvents } from './situations';
 import { cpuView, type CpuView, type ViewOptions } from './view';
 
 /**
@@ -202,7 +202,14 @@ export function runRound(input: RoundInput): RoundResult {
     // 名指しされた CPU は次のラウンドで答える
     for (const f of facts)
       if (f.kind === 'relation' && (f.type === 'question' || f.type === 'suspect') && seatOf.has(f.to))
-        nextAddressed.set(f.to, [...(nextAddressed.get(f.to) ?? []), { from: f.from, kind: f.type }]);
+        nextAddressed.set(f.to, [
+          ...(nextAddressed.get(f.to) ?? []),
+          {
+            from: f.from,
+            kind: f.type,
+            ...(QUESTION_TOPICS[line.setId] ? { topic: QUESTION_TOPICS[line.setId]! } : {}),
+          },
+        ]);
   }
   return { utterances, failures, addressed: nextAddressed, recentSets: recent, views };
 }

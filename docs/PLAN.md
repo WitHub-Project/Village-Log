@@ -741,7 +741,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm situations:coverage --category 疑い,庇い,同調` の未登録が0件で、テストが成功する
   - 参照: 付録B.2、仕様 5.4
 
-- [ ] **CPU-09** 状況判定⑤ 質問・回答・反論（63セット）`L`
+- [x] **CPU-09** 状況判定⑤ 質問・回答・反論（63セット）`L`（完了 2026-12-21）
   - 依存: CPU-04, NLU-05
   - 内容: あなたや他の CPU から向けられた質問と疑い（relation の question・suspect）を手がかりにする
   - 完了条件: `pnpm situations:coverage --category 質問,回答,反論` の未登録が0件で、テストが成功する

@@ -105,6 +105,105 @@ function suspectScenes(): SituationCase[] {
   ];
 }
 
+/** 質問・回答・反論の場面（自分は G、相手は H）。 */
+function conversationScenes(): SituationCase[] {
+  const talk = (by: PlayerId, mentions: PlayerId[], day = 1): Fact => ({ kind: 'talk', day, by, mentions });
+  const flips = (p: PlayerId): Fact[] => [
+    rel(p, A, 'suspect', 1),
+    rel(p, A, 'defend', 1),
+    rel(p, A, 'suspect', 2),
+  ];
+  const q = (facts: Fact[], extra: Partial<SituationCase> = {}): SituationCase => ({
+    self: G,
+    facts,
+    intent: { category: 'question', target: H },
+    ...extra,
+  });
+  const ans = (
+    topic: NonNullable<SituationCase['intent']['topic']>,
+    facts: Fact[] = [],
+    extra: Partial<SituationCase> = {},
+  ): SituationCase => ({
+    self: G,
+    facts,
+    intent: { category: 'answer', target: H, topic },
+    ...extra,
+  });
+  const obj = (facts: Fact[], extra: Partial<SituationCase> = {}): SituationCase => ({
+    self: G,
+    facts,
+    intent: { category: 'object', target: H },
+    ...extra,
+  });
+  const object = (from: PlayerId, to: PlayerId): Fact => ({
+    kind: 'relation',
+    day: 2,
+    from,
+    to,
+    type: 'object',
+  });
+  return [
+    q([]),
+    q([co(A, 'seer'), co(E, 'seer'), divine(A, I, 'white')], { you: H }),
+    q([rel(H, I, 'suspect')], { you: H }),
+    q(flips(H)),
+    q([co(H, 'seer'), divine(H, I, 'white')]),
+    q([co(H, 'seer', 2)]),
+    q([rel(H, I, 'defend')]),
+    q([co(A, 'seer'), divine(A, H, 'black')]),
+    q([co(A, 'seer'), divine(A, H, 'white')]),
+    q([A, B, C, D, E, F, I].flatMap((p) => [talk(p, [A]), talk(p, [B])])),
+    q([
+      { kind: 'voteDeclare', day: 1, by: H, target: A },
+      { kind: 'vote', day: 1, by: H, target: B, runoff: false },
+    ]),
+    q([rel(H, I, 'defend', 1), rel(I, H, 'defend', 1)]),
+    q([co(B, 'medium'), { kind: 'execute', day: 1, target: I }], { events: { executed: I, attacked: E } }),
+    q([], { day: 3, events: { finalDay: true } }),
+    q([co(A, 'seer')], { self: A }),
+    q([rel(I, G, 'suspect')]),
+    {
+      self: A,
+      knowledge: { privateResults: [{ kind: 'divine', day: 1, by: A, target: H, result: 'white' }] },
+      intent: { category: 'question', target: H },
+    },
+    ans('vote'),
+    ans('suspect'),
+    ans('truth', [co(A, 'seer'), co(E, 'seer')]),
+    ans('reason'),
+    ans('role'),
+    { self: A, intent: { category: 'answer', target: H, topic: 'role' } },
+    { self: A, facts: [co(A, 'seer')], intent: { category: 'answer', target: H, topic: 'divineReason' } },
+    ans('lateCo', [co(G, 'seer', 2)]),
+    ans('opinionChange'),
+    ans('defendReason', [rel(G, I, 'defend')]),
+    ans('voteChange'),
+    ans('line', [rel(G, I, 'defend', 1), rel(I, G, 'defend', 1)]),
+    ans('reason', [rel(H, G, 'suspect')], { you: H }),
+    { self: D, intent: { category: 'answer', target: H }, you: H },
+    ans('reason', [object(H, G)]),
+    ans('reason', [object(H, G), co(A, 'seer'), divine(A, H, 'black')]),
+    { self: B, facts: [co(B, 'medium')], intent: { category: 'answer', target: H, topic: 'result' } },
+    { self: A, facts: [co(A, 'seer')], intent: { category: 'answer', target: H, topic: 'result' } },
+    obj([]),
+    obj([A, B, C, D, E, F, I].flatMap((p) => [talk(p, [A]), talk(p, [B])])),
+    obj(flips(G)),
+    obj([co(A, 'seer'), divine(A, G, 'black')]),
+    { self: D, facts: [co(A, 'seer'), divine(A, D, 'black')], intent: { category: 'object', target: H } },
+    obj([rel(G, I, 'defend', 1), rel(I, G, 'defend', 1)]),
+    obj([
+      { kind: 'voteDeclare', day: 1, by: G, target: A },
+      { kind: 'vote', day: 1, by: G, target: B, runoff: false },
+    ]),
+    { self: A, facts: [co(A, 'seer')], intent: { category: 'object', target: H } },
+    { self: B, facts: [co(B, 'medium')], intent: { category: 'object', target: H } },
+    { self: C, facts: [co(C, 'knight')], intent: { category: 'object', target: H } },
+    obj([], { you: H }),
+    obj([rel(H, G, 'suspect'), rel(I, G, 'suspect'), rel(B, G, 'suspect')]),
+    obj([co(A, 'seer'), divine(A, G, 'white')]),
+  ];
+}
+
 const SCENES: SituationCase[] = [
   // 役職 CO
   {
@@ -431,6 +530,9 @@ const SCENES: SituationCase[] = [
   },
   { self: G, intent: { category: 'agree', target: H }, you: H },
   { self: G, facts: [co(A, 'seer')], knowledge: {}, intent: { category: 'agree', target: H, target2: I } },
+
+  // 質問・回答・反論（CPU-09）
+  ...conversationScenes(),
 ];
 
 describe('当てはまったセットを文にできる', () => {

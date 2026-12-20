@@ -28,12 +28,30 @@ export interface CpuIntent {
   readonly result?: { readonly kind: 'divine' | 'medium'; readonly target: PlayerId; readonly color: Color };
   /** 投票先（投票の段階、または投票宣言のとき）。 */
   readonly voteFor?: PlayerId;
+  /** 答える質問の話題（category が answer のとき。わからなければなし）。 */
+  readonly topic?: QuestionTopic;
 }
+
+/** 質問の話題（CPU の質問はセットから決まる。あなたの質問は分からないことがある）。 */
+export type QuestionTopic =
+  | 'vote'
+  | 'suspect'
+  | 'truth'
+  | 'reason'
+  | 'opinionChange'
+  | 'divineReason'
+  | 'lateCo'
+  | 'defendReason'
+  | 'voteChange'
+  | 'line'
+  | 'role'
+  | 'result';
 
 /** 自分に向けられた名指しの質問・疑い（前の発言から後）。 */
 export interface Addressed {
   readonly from: PlayerId;
   readonly kind: 'question' | 'suspect';
+  readonly topic?: QuestionTopic;
 }
 
 export interface IntentInput {
@@ -162,7 +180,11 @@ export function decideIntent(ctx: PolicyContext, input: IntentInput): CpuIntent 
   if (asked)
     return asked.kind === 'suspect'
       ? { ...intent(ctx, 'object', { target: asked.from, mustSpeak: true }), priority: 3 }
-      : intent(ctx, 'answer', { target: asked.from, mustSpeak: true });
+      : intent(ctx, 'answer', {
+          target: asked.from,
+          mustSpeak: true,
+          ...(asked.topic ? { topic: asked.topic } : {}),
+        });
   // 3. 最後のラウンドは投票宣言
   if (input.lastRound) {
     const voteFor = chooseVote(ctx, input.ballots ?? []);
@@ -188,6 +210,21 @@ export function decideIntent(ctx: PolicyContext, input: IntentInput): CpuIntent 
     options.push({ make: () => intent(ctx, 'question', { target: quiet[0]!, speak }), weight: 1.5 });
   if (input.you !== undefined && input.you !== self && alivePlayers(ctx.board).includes(input.you))
     options.push({ make: () => intent(ctx, 'question', { target: input.you!, speak }), weight: 0.5 });
+  // 黒が出た人・遅れて名乗った人・ほかの人に問いかける
+  const living = alivePlayers(ctx.board).filter((p) => p !== self);
+  const blackedAlive = living.find((p) =>
+    ctx.board.results.some((r) => r.target === p && r.result === 'black'),
+  );
+  if (blackedAlive !== undefined)
+    options.push({ make: () => intent(ctx, 'question', { target: blackedAlive, speak }), weight: 1 });
+  const lateCo = activeCos(ctx.board).find((c) => c.day >= 2 && c.by !== self && living.includes(c.by));
+  if (lateCo)
+    options.push({ make: () => intent(ctx, 'question', { target: lateCo.by, speak }), weight: 0.8 });
+  if (living.length > 0 && ctx.board.day >= 2)
+    options.push({
+      make: () => intent(ctx, 'question', { target: living[ctx.board.day % living.length]!, speak }),
+      weight: 0.4,
+    });
   // 庇う: 他の人に疑われているが、自分の見立てでは白い人（人狼は仲間を庇うこともある）
   const mates = new Set(ctx.view.knowledge.wolfMates ?? []);
   const defendable = suspectedByOthers

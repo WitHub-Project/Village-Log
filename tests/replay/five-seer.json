@@ -50,8 +50,7 @@
       "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"D\",\"mentions\":[\"A\"]}",
       "confirmed:{\"kind\":\"co\",\"day\":1,\"by\":\"D\",\"role\":\"seer\"}",
       "confirmed:{\"kind\":\"divine\",\"day\":1,\"by\":\"D\",\"target\":\"A\",\"result\":\"black\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"B\",\"mentions\":[\"A\"]}",
-      "confirmed:{\"kind\":\"relation\",\"day\":1,\"from\":\"B\",\"to\":\"A\",\"type\":\"question\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"B\",\"mentions\":[]}",
       "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"C\",\"mentions\":[\"A\"]}",
       "confirmed:{\"kind\":\"relation\",\"day\":1,\"from\":\"C\",\"to\":\"A\",\"type\":\"suspect\"}",
       "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"D\",\"mentions\":[\"C\"]}",
@@ -73,10 +72,10 @@
     ],
     "lines": [
       "d1r1 D L-016 占い師よ。Aは黒。今日はこの人を吊りなさい",
-      "d1r1 B L-128 Aさん、なんでそう思ったの？",
+      "d1r1 B L-143 最後の人狼、誰だと思う？",
       "d1r2 C L-075 最後に残った中では、Aさんが人狼だと思います",
       "d1r2 D L-075 最後の人狼はCよ",
-      "d1r3 C L-110 わたしは村人です。疑われる理由を教えてもらえますか",
+      "d1r3 C L-124 印象だけで決めるのは、少し危ないと思います",
       "d1r3 D L-053 最後はBよ。これで終わらせるわ"
     ],
     "inference": {

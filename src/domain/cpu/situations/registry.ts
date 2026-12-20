@@ -1,5 +1,6 @@
 import type { CpuLineCategory, CpuLineSet } from '../../content';
 import { DECLARATION_JUDGES } from './declarations';
+import { ANSWER_JUDGES, OBJECT_JUDGES, QUESTION_JUDGES } from './conversation';
 import { EVENT_JUDGES } from './events';
 import { AGREE_JUDGES, DEFEND_JUDGES, SUSPECT_JUDGES } from './interpersonal';
 import { PROGRESS_JUDGES } from './progress';
@@ -17,6 +18,9 @@ export const SITUATION_JUDGES: Readonly<Record<string, Judge>> = {
   ...SUSPECT_JUDGES,
   ...DEFEND_JUDGES,
   ...AGREE_JUDGES,
+  ...QUESTION_JUDGES,
+  ...ANSWER_JUDGES,
+  ...OBJECT_JUDGES,
 };
 
 /** カテゴリの既定のセット（当てはまる判定がないときの穴埋め。使える役職を満たす最初のもの）。 */

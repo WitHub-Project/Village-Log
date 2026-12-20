@@ -33,7 +33,12 @@ function candidates(
   self: PlayerId,
   facts: Fact[],
   intent: Omit<CpuIntent, 'self' | 'speak' | 'mustSpeak' | 'priority'>,
-  opts: { knowledge?: Partial<Knowledge>; events?: SituationEvents; day?: number } = {},
+  opts: {
+    knowledge?: Partial<Knowledge>;
+    events?: SituationEvents;
+    day?: number;
+    judges?: Record<string, never>;
+  } = {},
 ) {
   const board = boardOf(players, [{ kind: 'phase', day: opts.day ?? 2, phase: 'day' }, ...facts]);
   const view = cpuView(board, nine, { ...known[self]!, ...opts.knowledge }, { features: R });
@@ -45,6 +50,7 @@ function candidates(
       events: opts.events ?? {},
     },
     sets,
+    ...(opts.judges ? [opts.judges] : []),
   );
 }
 
@@ -128,9 +134,9 @@ describe('状況の候補', () => {
     expect(c.every((x) => !x.set.roles.actingAs)).toBe(true);
   });
   it('当てはまる判定がなければ、カテゴリの既定のセットで埋める', () => {
-    const c = candidates(G, [], { category: 'chat', utterance: 'chat' });
+    const c = candidates(G, [], { category: 'chat', utterance: 'chat' }, { judges: {} });
     expect(c).toEqual([{ set: byId.get('L-254'), match: { strength: 0.1 }, fallback: true }]);
-    const obj = candidates(G, [], { category: 'object', utterance: 'object', target: H });
+    const obj = candidates(G, [], { category: 'object', utterance: 'object', target: H }, { judges: {} });
     expect(obj[0]!.set.id).toBe('L-110');
   });
 });
