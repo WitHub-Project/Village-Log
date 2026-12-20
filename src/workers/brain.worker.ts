@@ -7,6 +7,7 @@ import {
   coalesce,
   type BrainSetup,
   type InferenceDelta,
+  type InferenceSummary,
   type Timed,
   type UnderstandRequest,
 } from './brain-core';
@@ -65,6 +66,10 @@ export const brainApi = {
   /** 6（すぐに）。 */
   inferNow(): Timed<InferenceDelta> {
     return need().infer();
+  },
+  /** 最後に推理した結果の全体（APP-04 のスナップショット）。 */
+  summary(): InferenceSummary | undefined {
+    return need().summary;
   },
   log(): FactLog {
     return need().factLog;

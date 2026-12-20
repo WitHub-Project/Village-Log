@@ -858,7 +858,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm test src/app/review` が成功する
   - 参照: 仕様 6.7、F-13
 
-- [ ] **APP-04** 推理のスナップショットと戦績 `S`
+- [x] **APP-04** 推理のスナップショットと戦績 `S`（完了 2026-12-21）
   - 依存: STO-03, WRK-02
   - 内容: 日の終わりと大きな変化のときだけ inferences に保存する。soloStats（役職×難易度の対戦数と勝ち数）
   - 完了条件: `pnpm test:browser src/app/stats` が成功する

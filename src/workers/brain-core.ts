@@ -179,6 +179,11 @@ export class BrainCore {
     return r.entry;
   }
 
+  /** 最後に推理した結果の全体（振り返りのスナップショット用。APP-04）。 */
+  get summary(): InferenceSummary | undefined {
+    return this.last;
+  }
+
   /** 6: 盤面から推理し、前回から変わったところだけを返す。 */
   infer(): Timed<InferenceDelta> {
     const t0 = performance.now();
