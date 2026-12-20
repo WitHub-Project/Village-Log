@@ -39,6 +39,8 @@ export interface SituationMatch {
   readonly strength: number;
   readonly target2?: PlayerId;
   readonly target3?: PlayerId;
+  /** {数} に入れる数。 */
+  readonly count?: number;
 }
 
 /** セットの状況判定。当てはまらなければ null。 */
