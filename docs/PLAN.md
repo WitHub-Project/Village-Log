@@ -828,7 +828,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
 
 #### Worker とアプリ層
 
-- [ ] **WRK-02** brain Worker `M`
+- [x] **WRK-02** brain Worker `M`（完了 2026-12-21）
   - 依存: WRK-01, INF-06, INF-08, INF-09, NLU-05
   - 内容: 発言の分類と抽出、事実の追加、推理（短い間に続いたら最後の1回にまとめる）、前回からの変化だけの通知。設計 5.1 の4〜6に計測点を置く。手入力から推理の更新まで0.3秒以内（仕様 10）
   - 完了条件: `pnpm e2e tests/e2e/brain-worker.spec.ts` が成功し、計測値が出る
