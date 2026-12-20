@@ -12,53 +12,55 @@ const browserEngines = (process.env['VITEST_BROWSERS'] ?? 'chromium,webkit,firef
   .map((s) => s.trim())
   .filter((s): s is 'chromium' | 'webkit' | 'firefox' => ['chromium', 'webkit', 'firefox'].includes(s));
 
-export default mergeConfig(
-  viteConfig,
-  defineConfig({
-    test: {
-      coverage: {
-        provider: 'v8',
-        include: ['src/**/*.{ts,tsx}'],
-        exclude: [
-          'src/**/*.test.{ts,tsx}',
-          'src/**/*.bench.ts',
-          'src/**/README.md',
-          'src/main.tsx',
-          'src/sw.ts',
-        ],
-        reporter: ['text-summary', 'html', 'json-summary'],
-        thresholds: { 'src/domain/**': { lines: 90 } },
-      },
-      projects: [
-        {
-          extends: true,
-          test: {
-            name: 'unit',
-            environment: 'node',
-            include: [
-              'src/**/*.test.{ts,tsx}',
-              'scripts/**/*.test.ts',
-              'eval/**/*.test.ts',
-              'tests/contract/**/*.test.ts',
-              'tests/replay/**/*.test.ts',
-            ],
-            exclude: ['src/**/*.browser.test.{ts,tsx}', 'node_modules/**'],
-          },
+export default defineConfig((env) =>
+  mergeConfig(
+    viteConfig(env),
+    defineConfig({
+      test: {
+        coverage: {
+          provider: 'v8',
+          include: ['src/**/*.{ts,tsx}'],
+          exclude: [
+            'src/**/*.test.{ts,tsx}',
+            'src/**/*.bench.ts',
+            'src/**/README.md',
+            'src/main.tsx',
+            'src/sw.ts',
+          ],
+          reporter: ['text-summary', 'html', 'json-summary'],
+          thresholds: { 'src/domain/**': { lines: 90 } },
         },
-        {
-          extends: true,
-          test: {
-            name: 'browser',
-            include: ['src/**/*.browser.test.{ts,tsx}'],
-            browser: {
-              enabled: true,
-              headless: true,
-              provider: playwright(),
-              instances: browserEngines.map((browser) => ({ browser })),
+        projects: [
+          {
+            extends: true,
+            test: {
+              name: 'unit',
+              environment: 'node',
+              include: [
+                'src/**/*.test.{ts,tsx}',
+                'scripts/**/*.test.ts',
+                'eval/**/*.test.ts',
+                'tests/contract/**/*.test.ts',
+                'tests/replay/**/*.test.ts',
+              ],
+              exclude: ['src/**/*.browser.test.{ts,tsx}', 'node_modules/**'],
             },
           },
-        },
-      ],
-    },
-  }),
+          {
+            extends: true,
+            test: {
+              name: 'browser',
+              include: ['src/**/*.browser.test.{ts,tsx}'],
+              browser: {
+                enabled: true,
+                headless: true,
+                provider: playwright(),
+                instances: browserEngines.map((browser) => ({ browser })),
+              },
+            },
+          },
+        ],
+      },
+    }),
+  ),
 );

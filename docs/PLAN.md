@@ -374,7 +374,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm verify` がローカルで成功し、PR で CI が緑になる
   - 参照: 設計 11.1
 
-- [ ] **BASE-09** 実機用の HTTPS 開発サーバー `S`
+- [x] **BASE-09** 実機用の HTTPS 開発サーバー `S`（完了 2026-12-21）
   - 依存: BASE-03
   - 内容: @vitejs/plugin-basic-ssl で `pnpm dev:https`。LAN の実機から開く手順と、マイク・`crypto.subtle`・`randomUUID` に安全なコンテキストが要ることを `docs/dev/device-testing.md` に書く
   - 完了条件: `pnpm dev:https` が起動し、`https://<PC の IP>:5173` で画面を返す
