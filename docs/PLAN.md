@@ -852,7 +852,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm test:browser src/app/solo` が成功する（固定シードで1戦を最後まで）
   - 参照: 設計 5.2、F-15〜F-21
 
-- [ ] **APP-03** app/review（Phase 1 の範囲）`M`
+- [x] **APP-03** app/review（Phase 1 の範囲）`M`（完了 2026-12-21）
   - 依存: STO-03, STO-02, INF-05
   - 内容: 全員の役職、日ごとの人狼度の推移（あなたの見立てと、公開後の CPU の見立て）、あなたの投票が人狼に当たったか、当たり・外れの要因（推理の根拠から）。定型文での「勝負どころ」は ADV-08（GAP-17）
   - 完了条件: `pnpm test src/app/review` が成功する
