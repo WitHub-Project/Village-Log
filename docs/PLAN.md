@@ -834,7 +834,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm e2e tests/e2e/brain-worker.spec.ts` が成功し、計測値が出る
   - 参照: 設計 2.2・5.1
 
-- [ ] **WRK-03** cpu Worker `M` ★
+- [x] **WRK-03** cpu Worker `M` ★（完了 2026-12-21）
   - 依存: WRK-01, GM-03, CPU-13
   - 内容: CPU の判断（見立て・意図・セリフ・夜の行動）を行う。秘匿状態の正本は持たず、app/solo から各ラウンドで必要な Knowledge を受け取り、共有の列挙結果だけをキャッシュとして持つ（DEC-06、ADR）。CPU の1ラウンドは0.5秒以内、夜の行動は1秒以内。次のラウンドの先読みと、あなたが発言したときの破棄
   - 完了条件: `pnpm e2e tests/e2e/cpu-worker.spec.ts` が成功する（時間の計測を含む）

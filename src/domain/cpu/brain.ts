@@ -45,6 +45,8 @@ export interface CpuBrain extends SoloBrain {
   readonly failures: readonly CpuIntent[];
   /** 騙りの方針（振り返りで公開する）。 */
   fakePlan(state: SoloState): Readonly<Record<PlayerId, ClaimableRole | null>>;
+  /** いまの記憶（発言の履歴・話しかけ・最近のセット）を覚えておき、戻す関数を返す（先読みの破棄。WRK-03）。 */
+  checkpoint(): () => void;
 }
 
 /** 盤面から、その日の出来事（朝の反応・処刑反応に使う）。 */
@@ -104,7 +106,29 @@ export function createCpuBrain(opts: CpuBrainOptions): CpuBrain {
     ...(opts.difficulty ? { difficulty: opts.difficulty } : {}),
   });
 
+  const checkpoint = () => {
+    const saved = {
+      utterances: utterances.length,
+      failures: failures.length,
+      plan,
+      addressed,
+      recentSets,
+      seenRelations,
+      day,
+    };
+    return () => {
+      utterances.length = saved.utterances;
+      failures.length = saved.failures;
+      plan = saved.plan;
+      addressed = saved.addressed;
+      recentSets = saved.recentSets;
+      seenRelations = saved.seenRelations;
+      day = saved.day;
+    };
+  };
+
   return {
+    checkpoint,
     utterances,
     failures,
     fakePlan,

@@ -10,6 +10,7 @@ const root = (file: string): string => fileURLToPath(new URL(`./${file}`, import
 /** 診断ページ（本番のビルドには含めない。`--mode e2e` と開発サーバーで使う）。 */
 const diagnostics = {
   workerPing: root('diagnostics/worker-ping.html'),
+  cpuWorker: root('diagnostics/cpu-worker.html'),
 };
 
 /** 層ごとの別名（tsconfig.json の paths と同じ）。 */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { boardOf } from '../gm/engine';
+import { apply, awaiting, boardOf } from '../gm/engine';
 import { regulationOf } from '../test-support/builders';
-import { playSolo, soloGame } from '../test-support/solo';
+import { playSolo, scriptedCommand, soloGame } from '../test-support/solo';
 
 const nine = regulationOf(
   { werewolf: 2, seer: 1, medium: 1, knight: 1, madman: 1, villager: 3 },
@@ -41,5 +41,31 @@ describe('CPU の判断をつないだソロ', () => {
   it('騙りの方針はゲームの初めに1回だけ決める', () => {
     const { state, brain } = soloGame({ regulation: nine, seed: 3 });
     expect(brain.fakePlan(state)).toBe(brain.fakePlan(state));
+  });
+});
+
+describe('先読みの破棄（checkpoint）', () => {
+  it('先に1ラウンド話させて戻しても、戻さずに進めたときと同じゲームになる', () => {
+    const plain = soloGame({ regulation: nine, seed: 5 });
+    const end = playSolo(plain.state, plain.brain).state;
+
+    const spec = soloGame({ regulation: nine, seed: 5 });
+    let s = spec.state;
+    let speculated = 0;
+    for (let i = 0; i < 2000; i++) {
+      const c = scriptedCommand(s);
+      if (!c) break;
+      if (awaiting(s).kind === 'talk') {
+        // 次のラウンドを先読みして、捨てる
+        const restore = spec.brain.checkpoint();
+        apply(s, { type: 'nextRound' }, spec.brain);
+        restore();
+        speculated++;
+      }
+      s = apply(s, c, spec.brain);
+    }
+    expect(speculated).toBeGreaterThan(0);
+    expect(s.log).toEqual(end.log);
+    expect(spec.brain.utterances).toEqual(plain.brain.utterances);
   });
 });
