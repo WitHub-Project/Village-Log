@@ -109,8 +109,18 @@ export interface NameMatch {
 /** 名前の表記ゆれを許す長さ（これより短い名前は完全一致だけ）。 */
 export const FUZZY_MIN_LENGTH = 3;
 
+/** 敬称（表記ゆれの一致は、敬称が続くときだけ認める）。 */
+const HONORIFIC_AFTER = /^(?:さん|くん|ちゃん|さま|様|氏|殿)/;
+/** ひらがな2文字以下の名前は、敬称か助詞が続くときだけ名前とみなす（「はない」の「はな」を取らない）。 */
+const SHORT_NAME_TAIL = /^(?:さん|くん|ちゃん|さま|様|氏|殿|は|が|を|に|へ|と|の|も|、|,|。|!|\?|$)/;
+const isShortKana = (v: string): boolean => v.length <= 2 && /^[\u3041-\u3096ー]+$/.test(v);
+/** 長音のゆれを除いた形（「ゆうま」と「ゆーま」をそろえる）。 */
+const looseKey = (s: string): string =>
+  s.replace(/ー/g, '').replace(/(?<=[うくすつぬふむゆるぐずづぶぷおこそとのほもよろごぞどぼぽょゅ])う/g, '');
+
 /**
- * 文の中のプレイヤー名を探す（名前と読みで、編集距離1まで）。重なる一致は、距離が小さく長いものを残す。
+ * 文の中のプレイヤー名を探す（名前と読みで）。長音のゆれは完全一致とみなし、編集距離1の表記ゆれは
+ * 3文字以上の名前で、敬称が続くときだけ認める（「あります」を「ありす」と取らない）。重なる一致は、距離が小さく長いものを残す。
  * text は normalize（と辞書）を当てた文。
  */
 export function findNames(text: string, names: readonly NameEntry[]): NameMatch[] {
@@ -119,11 +129,20 @@ export function findNames(text: string, names: readonly NameEntry[]): NameMatch[
     const variants = [...new Set([entry.name, entry.reading].filter((v): v is string => !!v).map(normalize))];
     for (const v of variants) {
       const fuzzy = v.length >= FUZZY_MIN_LENGTH;
+      const loose = looseKey(v);
+      const needsTail = isShortKana(v);
       for (let start = 0; start < text.length; start++)
-        for (const len of fuzzy ? [v.length, v.length - 1, v.length + 1] : [v.length]) {
+        for (const len of [v.length, v.length - 1, v.length + 1]) {
           if (len <= 0 || start + len > text.length) continue;
-          const d = editDistance(text.slice(start, start + len), v, 1);
-          if (d <= (fuzzy ? 1 : 0)) found.push({ id: entry.id, start, end: start + len, distance: d });
+          const slice = text.slice(start, start + len);
+          if (slice === v || (loose.length >= 2 && looseKey(slice) === loose)) {
+            if (needsTail && !SHORT_NAME_TAIL.test(text.slice(start + len))) continue;
+            found.push({ id: entry.id, start, end: start + len, distance: 0 });
+            continue;
+          }
+          if (!fuzzy || !HONORIFIC_AFTER.test(text.slice(start + len))) continue;
+          if (editDistance(slice, v, 1) <= 1)
+            found.push({ id: entry.id, start, end: start + len, distance: 1 });
         }
     }
   }

@@ -662,7 +662,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm test src/domain/utterance/normalize` が成功する（表で50例以上）
   - 参照: 設計 7.1-1、仕様 4
 
-- [ ] **NLU-02** 宣言の抽出（正規表現）`M`
+- [x] **NLU-02** 宣言の抽出（正規表現）`M`（完了 2026-12-21）
   - 依存: NLU-01
   - 内容: CO・CO 撤回・占いと霊能の結果・護衛先・投票先の宣言・非 CO 宣言を型で取り出し、確信度0.95の事実の候補にする
   - 完了条件: `pnpm test src/domain/utterance/extract` が成功する（言い回しの表で100例以上）
