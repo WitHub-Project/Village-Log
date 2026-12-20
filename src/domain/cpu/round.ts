@@ -18,7 +18,7 @@ import {
 } from '../types';
 import { decideIntent, orderIntents, type Addressed, type CpuIntent } from './intent';
 import { chooseLine, type ChosenLine } from './lines';
-import { QUESTION_TOPICS, situationCandidates, type SituationEvents } from './situations';
+import { QUESTION_TOPICS, situationCandidates, STANCE_OF_SET, type SituationEvents } from './situations';
 import { cpuView, type CpuView, type ViewOptions } from './view';
 
 /**
@@ -107,6 +107,8 @@ export function factsOfLine(
     facts.push({ kind: 'voteDeclare', day, by, target: intent.voteFor });
   else if (isRelation(u) && line.mentions[0] !== undefined)
     facts.push({ kind: 'relation', day, from: by, to: line.mentions[0], type: u });
+  else if (u === 'changeOpinion' && STANCE_OF_SET[set.id] && line.mentions[0] !== undefined)
+    facts.push({ kind: 'relation', day, from: by, to: line.mentions[0], type: STANCE_OF_SET[set.id]! });
   // 結果は、CO や結果報告の文がその人の名前を出したときだけ
   const r = intent.result;
   if (r && (set.category === 'roleCo' || set.category === 'resultReport') && said(r.target))

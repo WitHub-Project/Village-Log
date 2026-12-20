@@ -204,6 +204,125 @@ function conversationScenes(): SituationCase[] {
   ];
 }
 
+/** 考察・まとめ・意見変更・保留の場面（自分は G）。 */
+function analysisScenes(): SituationCase[] {
+  const at = (
+    category: SituationCase['intent']['category'],
+    facts: Fact[] = [],
+    extra: Partial<SituationCase> = {},
+  ): SituationCase => ({
+    self: G,
+    facts,
+    intent: { category },
+    ...extra,
+  });
+  const twoSeers: Fact[] = [
+    co(A, 'seer'),
+    co(E, 'seer'),
+    co(B, 'medium'),
+    divine(A, H, 'white'),
+    divine(E, I, 'black'),
+  ];
+  const votes = (d: number): Fact[] => [
+    { kind: 'vote', day: d, by: H, target: C, runoff: false },
+    { kind: 'vote', day: d, by: I, target: C, runoff: false },
+  ];
+  return [
+    at('summarize', twoSeers),
+    at(
+      'summarize',
+      [
+        { kind: 'execute', day: 1, target: D },
+        co(B, 'medium', 2),
+        { kind: 'medium', day: 2, by: B, target: D, result: 'black' },
+        ...votes(1),
+      ],
+      { events: { executed: D } },
+    ),
+    at('summarize', [], { events: { finalDay: true } }),
+    at('summarize', [], { day: 1 }),
+    at('summarize', [co(A, 'seer'), divine(A, D, 'black')]),
+    at('truthAnalysis', twoSeers),
+    at('truthAnalysis', [co(A, 'seer'), co(E, 'seer'), co(F, 'seer'), { kind: 'attack', day: 2, target: A }]),
+    at('truthAnalysis', [
+      co(A, 'seer'),
+      co(E, 'seer', 2),
+      divine(A, D, 'black'),
+      { kind: 'execute', day: 1, target: D },
+      co(B, 'medium', 2),
+      { kind: 'medium', day: 2, by: B, target: D, result: 'black' },
+    ]),
+    at('truthAnalysis', [
+      co(A, 'seer'),
+      co(E, 'seer'),
+      rel(A, E, 'suspect'),
+      rel(E, A, 'suspect'),
+      divine(A, H, 'white'),
+    ]),
+    at('truthAnalysis', [co(B, 'medium'), co(F, 'medium')]),
+    {
+      self: A,
+      facts: [co(A, 'seer'), co(E, 'seer'), co(F, 'seer'), divine(E, G, 'black')],
+      knowledge: { privateResults: [{ kind: 'divine', day: 1, by: A, target: G, result: 'white' }] },
+      intent: { category: 'truthAnalysis' },
+    },
+    at('truthAnalysis', [co(A, 'seer'), co(E, 'seer'), divine(E, H, 'black')], { knowledge: {}, self: H }),
+    at('lineAnalysis', [rel(H, I, 'defend', 1), rel(I, H, 'defend', 1)]),
+    at('lineAnalysis', [rel(H, I, 'suspect'), rel(I, H, 'suspect')]),
+    at('lineAnalysis', [...votes(1), ...votes(2)], { day: 3 }),
+    {
+      self: A,
+      facts: [co(A, 'seer'), divine(A, D, 'black'), rel(H, D, 'defend', 1), rel(D, H, 'defend', 1)],
+      knowledge: { privateResults: [{ kind: 'divine', day: 1, by: A, target: D, result: 'black' }] },
+      intent: { category: 'lineAnalysis' },
+    },
+    {
+      self: A,
+      facts: [co(A, 'seer'), co(E, 'seer'), divine(E, I, 'white')],
+      knowledge: { privateResults: [{ kind: 'divine', day: 1, by: A, target: H, result: 'white' }] },
+      intent: { category: 'lineAnalysis' },
+    },
+    at('lineAnalysis'),
+    at('breakdownAnalysis', [co(A, 'seer'), co(E, 'seer'), co(F, 'seer')]),
+    at('breakdownAnalysis', [], { events: { finalDay: true } }),
+    at(
+      'breakdownAnalysis',
+      [A, B, C, H].map((target, i): Fact => ({ kind: i % 2 ? 'attack' : 'execute', day: 1 + i, target })),
+      { day: 4 },
+    ),
+    {
+      self: H,
+      facts: [{ kind: 'relation', day: 1, from: H, to: I, type: 'suspect' }],
+      knowledge: {},
+      intent: { category: 'changeOpinion', target: I },
+    },
+    {
+      self: A,
+      facts: [co(A, 'seer'), rel(A, H, 'suspect', 1)],
+      knowledge: { privateResults: [{ kind: 'divine', day: 1, by: A, target: H, result: 'white' }] },
+      intent: { category: 'changeOpinion', target: H },
+    },
+    {
+      self: A,
+      facts: [co(A, 'seer'), rel(A, D, 'defend', 1)],
+      knowledge: { privateResults: [{ kind: 'divine', day: 1, by: A, target: D, result: 'black' }] },
+      intent: { category: 'changeOpinion', target: D },
+    },
+    at('changeOpinion', [
+      ...twoSeers,
+      rel(G, I, 'suspect', 1),
+      rel(G, I, 'defend', 1),
+      rel(G, I, 'suspect', 2),
+      { kind: 'execute', day: 1, target: C },
+      { kind: 'medium', day: 2, by: B, target: C, result: 'white' },
+      rel(G, C, 'suspect', 1),
+      ...[A, B, E, F].map((f) => rel(f, H, 'suspect')),
+    ]),
+    at('hold', [co(A, 'seer')], { you: H }),
+    at('hold', [], { day: 1 }),
+  ];
+}
+
 const SCENES: SituationCase[] = [
   // 役職 CO
   {
@@ -533,6 +652,9 @@ const SCENES: SituationCase[] = [
 
   // 質問・回答・反論（CPU-09）
   ...conversationScenes(),
+
+  // 考察・まとめ・意見変更・保留（CPU-10）
+  ...analysisScenes(),
 ];
 
 describe('当てはまったセットを文にできる', () => {

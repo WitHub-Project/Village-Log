@@ -245,6 +245,29 @@ export function decideIntent(ctx: PolicyContext, input: IntentInput): CpuIntent 
       weight: 2,
     });
   if (ctx.board.day >= 2) options.push({ make: () => intent(ctx, 'summarize', { speak }), weight: 0.7 });
+  // 考察（真贋・ライン・内訳）
+  const rivalsOf = (role: 'seer' | 'medium') =>
+    activeCos(ctx.board, role).filter((c) => c.by !== self).length;
+  if (rivalsOf('seer') >= 2 || rivalsOf('medium') >= 2)
+    options.push({ make: () => intent(ctx, 'truthAnalysis', { speak }), weight: 1 });
+  if (ctx.board.day >= 2) {
+    options.push({ make: () => intent(ctx, 'lineAnalysis', { speak }), weight: 0.5 });
+    options.push({ make: () => intent(ctx, 'breakdownAnalysis', { speak }), weight: 0.5 });
+  }
+  // 意見の変更（前に疑った人が白く、庇った人が黒く見えてきた）
+  const wolfOf = (p: PlayerId) => ctx.view.truth.result.wolf[p] ?? 0;
+  const lastStance = ctx.board.relations
+    .filter((r) => r.from === self && (r.type === 'suspect' || r.type === 'defend'))
+    .at(-1);
+  if (
+    lastStance &&
+    isAlive(ctx.board, lastStance.to) &&
+    ((lastStance.type === 'suspect' && wolfOf(lastStance.to) < 0.25) ||
+      (lastStance.type === 'defend' && wolfOf(lastStance.to) >= 0.5))
+  )
+    options.push({ make: () => intent(ctx, 'changeOpinion', { target: lastStance.to, speak }), weight: 1.2 });
+  // 疑う相手がいなければ保留
+  if (!suspect) options.push({ make: () => intent(ctx, 'hold', { speak }), weight: 0.8 });
   options.push({ make: () => intent(ctx, 'chat', { speak }), weight: 0.3 });
   return options[
     weightedIndex(
