@@ -26,6 +26,8 @@ export interface WeightOptions {
   readonly hiddenRoleWeights?: InferenceOptions['hiddenRoleWeights'];
   /** false なら特徴を使わず、確定情報だけで推理する（初級の CPU。仕様 6.6）。 */
   readonly useFeatures?: boolean;
+  /** 特徴の外から足す対数倍率（CPU の質問に答えない人への疑いなど。CPU-03）。 */
+  readonly extraLogMultipliers?: Readonly<Record<PlayerId, number>>;
   /** 列挙の表（CPU ごとの見立てで共有するとき）。 */
   readonly table?: EnumerationTable;
 }
@@ -90,6 +92,8 @@ export function weighInference(
       ? Object.fromEntries(board.players.map((p) => [p, [] as Evidence[]]))
       : countFeatures(board, { confirmedBlack, lineWeights: opts.lineWeights ?? DEFAULT_LINE_WEIGHTS });
   const L = logMultipliersOf(evidence, opts.features);
+  for (const [p, x] of Object.entries(opts.extraLogMultipliers ?? {}) as [PlayerId, number][])
+    L[p] = (L[p] ?? 0) + x;
   const result = evaluateTable(table, knowledge, {
     logMultipliers: L,
     multiplierScope: opts.scope ?? 'wolves',
