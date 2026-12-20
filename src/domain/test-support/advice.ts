@@ -1,9 +1,7 @@
+import { buildAdviceInput } from '../advice/input';
 import type { AdviceInput } from '../advice/situations/types';
-import { adviceStages } from '../advice/stage';
 import { boardOf } from './builders';
 import { initialKnowledge } from '../gm/deal';
-import { detectContradictions } from '../inference/contradictions';
-import { weighInference } from '../inference/weights';
 import type { Fact, Knowledge, Phase, PlayerId, Regulation, Role } from '../types';
 import { firstPlayers, P, regulationOf } from './builders';
 import { SPEC_CONTRADICTIONS, SPEC_FEATURE_MULTIPLIERS, SPEC_HIDDEN_ROLE_WEIGHTS } from './rules';
@@ -46,26 +44,13 @@ export function adviceInput(c: AdviceCase): AdviceInput {
   const regulation = c.regulation ?? ADVICE_NINE;
   const board = boardOf(players, [{ kind: 'phase', day, phase }, ...(c.facts ?? [])]);
   const knowledge = { ...initialKnowledge(players, ADVICE_ROLES)[c.you]!, ...c.knowledge };
-  const inference = weighInference(board, knowledge, regulation, {
-    features: SPEC_FEATURE_MULTIPLIERS,
-    hiddenRoleWeights: SPEC_HIDDEN_ROLE_WEIGHTS,
-  });
-  const clock = { day, phase };
-  return {
-    clock,
+  return buildAdviceInput({
+    clock: { day, phase },
     board,
     regulation,
     you: c.you,
-    role: ADVICE_ROLES[c.you]!,
     knowledge,
-    inference,
-    findings: detectContradictions({
-      board,
-      regulation,
-      config: SPEC_CONTRADICTIONS,
-      knowledge,
-      inference: inference.base,
-    }),
-    stages: adviceStages({ clock, board, regulation }),
-  };
+    weights: { features: SPEC_FEATURE_MULTIPLIERS, hiddenRoleWeights: SPEC_HIDDEN_ROLE_WEIGHTS },
+    contradictions: SPEC_CONTRADICTIONS,
+  });
 }

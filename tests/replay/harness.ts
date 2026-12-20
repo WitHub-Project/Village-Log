@@ -6,9 +6,8 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { apply, awaiting, boardOf, ENGINE_VERSION, type SoloCommand } from '../../src/domain/gm/engine';
-import { adviceStages, selectAdvices } from '../../src/domain/advice';
+import { buildAdviceInput, selectAdvices } from '../../src/domain/advice';
 import type { AdvicesContent } from '../../src/domain/content';
-import { detectContradictions } from '../../src/domain/inference/contradictions';
 import { weighInference } from '../../src/domain/inference/weights';
 import { referenceRank } from '../../src/domain/ports/fakes';
 import { regulationOf } from '../../src/domain/test-support/builders';
@@ -91,25 +90,15 @@ function outcome(
     features: SPEC_FEATURE_MULTIPLIERS,
     hiddenRoleWeights: SPEC_HIDDEN_ROLE_WEIGHTS,
   });
-  const knowledge = end.secrets.knowledge[you]!;
-  const clock = { day: end.clock.day, phase: 'day' as const };
-  const input = {
-    clock,
+  const input = buildAdviceInput({
+    clock: { day: end.clock.day, phase: 'day' },
     board,
     regulation,
     you,
-    role: knowledge.role!,
-    knowledge,
-    inference: w,
-    findings: detectContradictions({
-      board,
-      regulation,
-      config: SPEC_CONTRADICTIONS,
-      knowledge,
-      inference: w.base,
-    }),
-    stages: adviceStages({ clock, board, regulation }),
-  };
+    knowledge: end.secrets.knowledge[you]!,
+    weights: { features: SPEC_FEATURE_MULTIPLIERS, hiddenRoleWeights: SPEC_HIDDEN_ROLE_WEIGHTS },
+    contradictions: SPEC_CONTRADICTIONS,
+  });
   const advices = JSON.parse(
     readFileSync(resolve(ROOT, 'content/advices.v1.json'), 'utf8'),
   ) as AdvicesContent;

@@ -14,8 +14,9 @@ export interface AdviceInput {
   /** あなたの本当の役職（あなたは自分の役職を知っている）。 */
   readonly role: Role;
   readonly knowledge: Knowledge;
-  /** あなたの見立て。 */
+  /** あなたが話してよい見立て（人狼は仲間を知らない村人としての見立て。buildAdviceInput で作る）。 */
   readonly inference: WeighedInference;
+  /** 話してよい見立てから見た矛盾。 */
   readonly findings: readonly Finding[];
   readonly stages: readonly AdviceStage[];
 }

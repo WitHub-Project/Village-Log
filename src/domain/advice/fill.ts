@@ -39,9 +39,13 @@ export const UNFILLABLE_SLOTS = [
 const COLOR_JA: Record<Color, string> = { white: '白', black: '黒' };
 const ROLE_JA: Record<ClaimableRole, string> = { seer: '占い師', medium: '霊能者', knight: '騎士' };
 
-const name = (c: FillContext, p: PlayerId | undefined) => (p === undefined ? undefined : c.nameOf(p));
-const list = (c: FillContext, ps: readonly PlayerId[]) =>
-  ps.length === 0 ? undefined : ps.map((p) => `${c.nameOf(p)}さん`).join('、');
+/** 人の名前（あなた自身は入れない。あなたが言う文なので、埋まらなければ差し込みなしの文になる）。 */
+const name = (c: FillContext, p: PlayerId | undefined) =>
+  p === undefined || p === c.input.you ? undefined : c.nameOf(p);
+const list = (c: FillContext, ps: readonly PlayerId[]) => {
+  const others = ps.filter((p) => p !== c.input.you);
+  return others.length === 0 ? undefined : others.map((p) => `${c.nameOf(p)}さん`).join('、');
+};
 const latest = <T>(xs: readonly T[]): T | undefined => xs[xs.length - 1];
 const alive = (b: Board, p: PlayerId) => b.status[p]?.alive !== false;
 

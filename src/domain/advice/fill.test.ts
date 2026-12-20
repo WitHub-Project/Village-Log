@@ -66,7 +66,9 @@ describe('差し込み欄の解決（ADV-06）', () => {
     expect(resolve('対抗', { you: A, facts })).toBe('ミオ');
     expect(resolve('対抗白先', { you: A, facts })).toBe('ルイ');
     expect(resolve('白先', { you: G, facts })).toBe('ルイ');
-    expect(resolve('黒先', { you: G, facts })).toBe('あなた');
+    // あなた自身の名前は入れない（あなたが言う文。差し込みなしの文になる）
+    expect(resolve('黒先', { you: G, facts })).toBeUndefined();
+    expect(resolve('黒先', { you: H, facts })).toBe('あなた');
     // 占い師は自分の結果を使う
     expect(resolve('白先', { you: A, facts, knowledge: { privateResults: [div(A, H, 'white')] } })).toBe(
       'ケイ',
@@ -115,7 +117,7 @@ describe('差し込み欄の解決（ADV-06）', () => {
     expect(resolve('初期人狼数', { you: G })).toBe('2');
     expect(resolve('確定黒数', { you: G })).toBe('0');
     expect(resolve('生存者', { you: G, facts })).toBe(
-      'アリスさん、ユウマさん、タクさん、レンさん、ミオさん、あなたさん、ルイさん',
+      'アリスさん、ユウマさん、タクさん、レンさん、ミオさん、ルイさん',
     );
     expect(resolve('次の人', { you: G, facts })).toBe('ルイ');
   });
@@ -195,13 +197,37 @@ describe('差し込み欄の解決（ADV-06）', () => {
     );
   });
 
-  it('疑い先・次の候補・白い人はあなたの見立てで決め、あなたと人狼の仲間は入れない', () => {
+  it('人狼は村人としての見立てで話す（仲間を名指しせず、仲間を黒と言わない）', () => {
     const c = { you: D, facts: [co(A, 'seer'), div(A, H, 'black', 2)] };
-    expect(['タク', 'レン']).not.toContain(resolve('疑い先', c));
-    expect(resolve('疑い先', { you: G, facts: [co(A, 'seer'), div(A, H, 'black', 2)] })).toBe('ケイ');
-    expect(resolve('次の候補', c)).not.toBe('レン');
-    expect(resolve('白い人', c)).not.toBe('レン');
+    // 村人と同じく、黒を出されたケイを疑う
+    expect(resolve('疑い先', c)).toBe('ケイ');
+    expect(resolve('疑い先', { you: G, facts: c.facts })).toBe('ケイ');
+    expect(resolve('次の候補', c)).not.toBe('タク');
     expect(resolve('白い人', c)).not.toBe('タク');
+    // 本当の見立てなら「レンさん（黒）」になってしまう
+    expect(resolve('確定情報', { you: D })).toBeUndefined();
+    expect(resolve('確定情報', { you: E })).toBeUndefined();
+  });
+
+  it('人狼の見立ての欄（確定情報・疑い先・次の候補）は、仲間を知らない見立てで埋まる（どの盤面でも）', () => {
+    const boards: Fact[][] = [
+      [],
+      [co(A, 'seer'), div(A, H, 'black')],
+      [co(A, 'seer'), co(F, 'seer'), div(F, I, 'white'), rel(G, E, 'suspect'), rel(H, D, 'suspect')],
+      [co(B, 'medium'), die('execute', H, 1), med(B, H, 'white'), rel(E, D, 'defend'), rel(D, E, 'defend')],
+    ];
+    for (const facts of boards)
+      for (const [you, mate] of [
+        [D, 'レン'],
+        [E, 'タク'],
+      ] as const) {
+        const c = ctx({ you, facts });
+        // 公開の情報で黒と分かっていなければ、仲間を「確定」と言わない
+        expect(SLOT_RESOLVERS['確定情報']!(c) ?? '').not.toContain(`${mate}さん（黒）`);
+        // 見立ては仲間を知らない（人狼度は仲間も他の人と同じく推測のまま）
+        const mateId = you === D ? E : D;
+        expect(c.input.inference.players[mateId]?.status).toBe('estimate');
+      }
   });
 });
 
