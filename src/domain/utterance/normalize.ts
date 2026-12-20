@@ -1,0 +1,134 @@
+import type { DictionaryEntry } from '../content';
+import type { PlayerId } from '../types';
+
+/**
+ * 表記の正規化と名前の照合（設計 7.1-1、仕様 4。NLU-01）。照合と抽出のための形にそろえる（表示には元の文を使う）。
+ * NFKC → カタカナをひらがなに → 長音のゆれを「ー」に → 空白を除く → 小文字。
+ */
+
+/** カタカナをひらがなに寄せる（ヴ・ヵ・ヶを含む）。 */
+export function foldKana(s: string): string {
+  let out = '';
+  for (const ch of s) {
+    const c = ch.codePointAt(0)!;
+    out += c >= 0x30a1 && c <= 0x30f6 ? String.fromCodePoint(c - 0x60) : ch;
+  }
+  return out;
+}
+
+/** かなの後の長音のゆれ（ASCII のハイフンやチルダは、かなの後だけ長音とみなす）。 */
+const LONG_VOWELS = /(?<=[\u3041-\u3096ー])[-~‐‑‒–—―−〜～ｰ]/g;
+const SPACES = /[\s\u3000]+/g;
+
+export function normalize(text: string): string {
+  return foldKana(text.normalize('NFKC'))
+    .replace(LONG_VOWELS, 'ー')
+    .replace(/ー{2,}/g, 'ー')
+    .replace(SPACES, '')
+    .toLowerCase();
+}
+
+/** 言い換え辞書（長い表記から先に置き換える）。 */
+export interface Dictionary {
+  readonly pairs: readonly (readonly [from: string, to: string])[];
+}
+
+export function compileDictionary(entries: readonly DictionaryEntry[]): Dictionary {
+  const pairs = new Map<string, string>();
+  const targets = new Set<string>();
+  for (const e of entries) {
+    const to = normalize(e.to);
+    targets.add(to);
+    for (const f of e.from) {
+      const from = normalize(f);
+      if (from && from !== to) pairs.set(from, to);
+    }
+  }
+  // そろえた後の表記はそのまま残す（「人狼」の「狼」を「人狼」に置き換えて「人人狼」にしない）
+  for (const t of targets) if (t && !pairs.has(t)) pairs.set(t, t);
+  return { pairs: [...pairs.entries()].sort((a, b) => b[0].length - a[0].length || (a[0] < b[0] ? -1 : 1)) };
+}
+
+/** 正規化した文に辞書を当てる（左から、その位置で最も長く一致する表記を置き換える。置き換えた部分は再び置き換えない）。 */
+export function applyDictionary(text: string, dict: Dictionary): string {
+  let out = '';
+  let i = 0;
+  outer: while (i < text.length) {
+    for (const [from, to] of dict.pairs)
+      if (text.startsWith(from, i)) {
+        out += to;
+        i += from.length;
+        continue outer;
+      }
+    out += text[i];
+    i++;
+  }
+  return out;
+}
+
+/** 正規化と辞書をまとめて当てる。 */
+export function canonical(text: string, dict?: Dictionary): string {
+  const n = normalize(text);
+  return dict ? applyDictionary(n, dict) : n;
+}
+
+/** 編集距離（max を超えたら max + 1 を返して打ち切る）。 */
+export function editDistance(a: string, b: string, max = Infinity): number {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    let rowMin = i;
+    for (let j = 1; j <= b.length; j++) {
+      const v = Math.min(prev[j]! + 1, cur[j - 1]! + 1, prev[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1));
+      cur.push(v);
+      rowMin = Math.min(rowMin, v);
+    }
+    if (rowMin > max) return max + 1;
+    prev = cur;
+  }
+  return prev[b.length]!;
+}
+
+export interface NameEntry {
+  readonly id: PlayerId;
+  readonly name: string;
+  /** 読み（音声認識の補正用。ひらがな）。 */
+  readonly reading?: string;
+}
+
+export interface NameMatch {
+  readonly id: PlayerId;
+  /** 正規化した文での位置。 */
+  readonly start: number;
+  readonly end: number;
+  /** 編集距離（0 なら完全一致）。 */
+  readonly distance: number;
+}
+
+/** 名前の表記ゆれを許す長さ（これより短い名前は完全一致だけ）。 */
+export const FUZZY_MIN_LENGTH = 3;
+
+/**
+ * 文の中のプレイヤー名を探す（名前と読みで、編集距離1まで）。重なる一致は、距離が小さく長いものを残す。
+ * text は normalize（と辞書）を当てた文。
+ */
+export function findNames(text: string, names: readonly NameEntry[]): NameMatch[] {
+  const found: NameMatch[] = [];
+  for (const entry of names) {
+    const variants = [...new Set([entry.name, entry.reading].filter((v): v is string => !!v).map(normalize))];
+    for (const v of variants) {
+      const fuzzy = v.length >= FUZZY_MIN_LENGTH;
+      for (let start = 0; start < text.length; start++)
+        for (const len of fuzzy ? [v.length, v.length - 1, v.length + 1] : [v.length]) {
+          if (len <= 0 || start + len > text.length) continue;
+          const d = editDistance(text.slice(start, start + len), v, 1);
+          if (d <= (fuzzy ? 1 : 0)) found.push({ id: entry.id, start, end: start + len, distance: d });
+        }
+    }
+  }
+  found.sort((a, b) => a.distance - b.distance || b.end - b.start - (a.end - a.start) || a.start - b.start);
+  const kept: NameMatch[] = [];
+  for (const m of found) if (!kept.some((k) => m.start < k.end && k.start < m.end)) kept.push(m);
+  return kept.sort((a, b) => a.start - b.start);
+}
