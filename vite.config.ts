@@ -4,6 +4,12 @@ import basicSsl from '@vitejs/plugin-basic-ssl';
 import { defineConfig } from 'vite';
 
 const src = (dir: string): string => fileURLToPath(new URL(`./src/${dir}`, import.meta.url));
+const root = (file: string): string => fileURLToPath(new URL(`./${file}`, import.meta.url));
+
+/** 診断ページ（本番のビルドには含めない。`--mode e2e` と開発サーバーで使う）。 */
+const diagnostics = {
+  workerPing: root('diagnostics/worker-ping.html'),
+};
 
 /** 層ごとの別名（tsconfig.json の paths と同じ）。 */
 export const aliases = {
@@ -19,5 +25,11 @@ export default defineConfig(({ mode }) => ({
   plugins: [preact(), ...(mode === 'https' ? [basicSsl({ name: 'village-log-dev' })] : [])],
   resolve: { alias: aliases },
   worker: { format: 'es' as const },
-  build: { target: 'es2023', sourcemap: true },
+  build: {
+    target: 'es2023',
+    sourcemap: true,
+    rolldownOptions: {
+      input: { main: root('index.html'), ...(mode === 'e2e' ? diagnostics : {}) },
+    },
+  },
 }));

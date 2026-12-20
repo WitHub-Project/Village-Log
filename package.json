@@ -28,10 +28,12 @@
     "plan:check": "node scripts/plan-check.mjs",
     "plan:next": "node scripts/plan-check.mjs --next",
     "plan:done": "node scripts/plan-done.mjs",
-    "bench:inference": "tsx scripts/bench/inference.ts"
+    "bench:inference": "tsx scripts/bench/inference.ts",
+    "build:e2e": "vite build --mode e2e"
   },
   "dependencies": {
     "@preact/signals": "2.12.0",
+    "comlink": "4.4.2",
     "preact": "11.3.0"
   },
   "devDependencies": {

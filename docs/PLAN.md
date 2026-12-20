@@ -442,7 +442,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm bench:inference` が結果を出し、開発機で15人村が300ms以内
   - 参照: 設計 6.4・11.1
 
-- [ ] **WRK-01** Worker の基盤（Comlink）`S`
+- [x] **WRK-01** Worker の基盤（Comlink）`S`（完了 2026-12-21）
   - 依存: BASE-07
   - 内容: 型付きの包み（`createWorkerClient<T>()`）、起動と終了、例外の受け渡し、取り消し（世代番号で古い結果を捨てる）、型付き配列の transfer。Vite のモジュール Worker で作る
   - 完了条件: `pnpm e2e tests/e2e/worker-ping.spec.ts` が3エンジンで成功する

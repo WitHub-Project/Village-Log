@@ -28,7 +28,7 @@ export default defineConfig({
     { name: 'tablet', use: { ...devices['iPad (gen 7)'] } },
   ],
   webServer: {
-    command: `pnpm build && pnpm preview --port ${port} --strictPort`,
+    command: `pnpm build:e2e && pnpm preview --port ${port} --strictPort`,
     url: `http://localhost:${port}`,
     reuseExistingServer: !process.env['CI'],
     timeout: 120_000,
