@@ -712,7 +712,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm test src/domain/cpu/intent` が成功する
   - 参照: 設計 7.3、仕様 6.5
 
-- [ ] **CPU-04** 状況判定の仕組みとタグの網羅検査 `M` ★
+- [x] **CPU-04** 状況判定の仕組みとタグの網羅検査 `M` ★（完了 2026-12-21）
   - 依存: CPU-03, CNT-04
   - 内容: セット ID → 判定関数の登録表（`src/domain/cpu/situations/`）。判定は（盤面・見立て・意図・直近の出来事）→ 当てはまるかと強さ。登録されていないセットを数えるコマンド `pnpm situations:coverage` と、カテゴリごとの既定のセット（例:「疑われたとき（基本）」「通常の投票宣言」）での穴埋め。CPU-16 の時点で未登録0件を必須にする
   - 完了条件: `pnpm test src/domain/cpu/situations` が成功し、`pnpm situations:coverage` がカテゴリごとの未登録数を出す

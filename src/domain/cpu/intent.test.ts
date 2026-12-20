@@ -105,6 +105,24 @@ describe('必ず話す意図', () => {
     expect(i.category).toBe('resultReport');
     expect(i.result?.kind).toBe('divine');
   });
+  it('疑われたら反論する（優先度3）', () => {
+    const i = decideIntent(ctx(G, seerCo, { personality: { speakProbability: 0 } }), {
+      round: 2,
+      addressed: [{ from: H, kind: 'suspect' }],
+    });
+    expect(i).toMatchObject({ category: 'object', target: H, mustSpeak: true, priority: 3 });
+  });
+  it('占い師の CO には初日の結果も付ける', () => {
+    const k = {
+      privateResults: [{ kind: 'divine' as const, day: 1, by: A, target: G, result: 'white' as const }],
+    };
+    expect(decideIntent(ctx(A, [], { day: 1, knowledge: k }), { round: 1 })).toMatchObject({
+      category: 'roleCo',
+      claimRole: 'seer',
+      result: { target: G, color: 'white' },
+      target: G,
+    });
+  });
   it('人狼は騙りの方針どおり初日に CO', () => {
     expect(decideIntent(ctx(D, [], { day: 1 }), { round: 1, fakeAs: 'seer' })).toMatchObject({
       category: 'roleCo',

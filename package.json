@@ -32,7 +32,8 @@
     "build:e2e": "vite build --mode e2e",
     "bench:cpu": "tsx scripts/bench/cpu.ts",
     "content:build": "tsx scripts/content/build.ts",
-    "content:check": "tsx scripts/content/build.ts --check"
+    "content:check": "tsx scripts/content/build.ts --check",
+    "situations:coverage": "tsx scripts/situations-coverage.ts"
   },
   "dependencies": {
     "@preact/signals": "2.12.0",

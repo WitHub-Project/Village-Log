@@ -1,0 +1,52 @@
+import type { Board } from '../../board';
+import type { CpuLineSet } from '../../content';
+import type { Winner } from '../../rules/victory';
+import type { PlayerId } from '../../types';
+import type { CpuIntent } from '../intent';
+import type { CpuView } from '../view';
+
+/** 状況判定に使う、直近の出来事（GM が渡す）。 */
+export interface SituationEvents {
+  /** 今朝襲撃された人。 */
+  readonly attacked?: PlayerId;
+  readonly peaceful?: boolean;
+  /** 直前に処刑された人。 */
+  readonly executed?: PlayerId;
+  /** 決選になった。 */
+  readonly runoff?: boolean;
+  /** 自分が処刑される（遺言）。 */
+  readonly beingExecuted?: boolean;
+  /** 最終日（今日の処刑を間違えると負ける）。 */
+  readonly finalDay?: boolean;
+  /** 人狼陣営が数で上回った（パワープレイ）。 */
+  readonly powerPlay?: boolean;
+  readonly winner?: Winner;
+  /** あなたが直前に発言した。 */
+  readonly youSpoke?: boolean;
+}
+
+export interface SituationInput {
+  readonly board: Board;
+  readonly view: CpuView;
+  readonly intent: CpuIntent;
+  readonly events: SituationEvents;
+  /** あなた（ユーザー）。 */
+  readonly you?: PlayerId;
+}
+
+/** 当てはまったときの強さ（0〜1）と、差し込み欄の追加の対象。 */
+export interface SituationMatch {
+  readonly strength: number;
+  readonly target2?: PlayerId;
+  readonly target3?: PlayerId;
+}
+
+/** セットの状況判定。当てはまらなければ null。 */
+export type Judge = (input: SituationInput) => SituationMatch | null;
+
+export interface SituationCandidate {
+  readonly set: CpuLineSet;
+  readonly match: SituationMatch;
+  /** 登録された判定でなく、カテゴリの既定のセットで埋めたもの。 */
+  readonly fallback: boolean;
+}

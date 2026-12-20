@@ -80,11 +80,11 @@ function intent(
 }
 
 /** 報告していない本当の結果（占い師・霊能者は CO 済みのときだけ）。 */
-function unreportedResult(ctx: PolicyContext): CpuIntent['result'] | undefined {
+function unreportedResult(ctx: PolicyContext, claiming?: ClaimableRole): CpuIntent['result'] | undefined {
   const self = ctx.view.self;
   const role = ctx.view.knowledge.role;
   if (role !== 'seer' && role !== 'medium') return undefined;
-  if (!activeCos(ctx.board, role).some((c) => c.by === self)) return undefined;
+  if (claiming !== role && !activeCos(ctx.board, role).some((c) => c.by === self)) return undefined;
   const reported = new Set(resultsBy(ctx.board, self).map((r) => `${r.kind}:${r.target}`));
   for (const r of ctx.view.knowledge.privateResults)
     if ((r.kind === 'divine' || r.kind === 'medium') && !reported.has(`${r.kind}:${r.target}`))
@@ -93,11 +93,11 @@ function unreportedResult(ctx: PolicyContext): CpuIntent['result'] | undefined {
 }
 
 /** 騙りの結果を今日まだ出していなければ、出す結果。 */
-function fakeResultDue(ctx: PolicyContext): CpuIntent['result'] | undefined {
+function fakeResultDue(ctx: PolicyContext, claiming?: ClaimableRole): CpuIntent['result'] | undefined {
   const self = ctx.view.self;
   const role = ctx.view.knowledge.role;
   if (role !== 'werewolf' && role !== 'madman') return undefined;
-  if (!activeCos(ctx.board, 'seer').some((c) => c.by === self)) return undefined;
+  if (claiming !== 'seer' && !activeCos(ctx.board, 'seer').some((c) => c.by === self)) return undefined;
   if (resultsBy(ctx.board, self, 'divine').some((r) => r.day === ctx.board.day)) return undefined;
   const r = fakeDivine(ctx);
   return r && { kind: 'divine', target: r.target, color: r.result };
@@ -125,7 +125,18 @@ export function decideIntent(ctx: PolicyContext, input: IntentInput): CpuIntent 
     fakeAs: input.fakeAs ?? null,
     threatened: isThreatened(self, input.ballots ?? []),
   });
-  if (claim) return intent(ctx, 'roleCo', { claimRole: claim, mustSpeak: true });
+  if (claim) {
+    // CO と一緒に結果も言う（「占い師です。初日は〇〇さんが白」）
+    const withResult =
+      claim === 'seer' || claim === 'medium'
+        ? (unreportedResult(ctx, claim) ?? fakeResultDue(ctx, claim))
+        : undefined;
+    return intent(ctx, 'roleCo', {
+      claimRole: claim,
+      mustSpeak: true,
+      ...(withResult ? { result: withResult, target: withResult.target } : {}),
+    });
+  }
   const result = unreportedResult(ctx) ?? fakeResultDue(ctx);
   if (result)
     return {
@@ -134,7 +145,10 @@ export function decideIntent(ctx: PolicyContext, input: IntentInput): CpuIntent 
     };
   // 2. 名指しへの回答（必ず話す）
   const asked = input.addressed?.at(-1);
-  if (asked) return intent(ctx, 'answer', { target: asked.from, mustSpeak: true });
+  if (asked)
+    return asked.kind === 'suspect'
+      ? { ...intent(ctx, 'object', { target: asked.from, mustSpeak: true }), priority: 3 }
+      : intent(ctx, 'answer', { target: asked.from, mustSpeak: true });
   // 3. 最後のラウンドは投票宣言
   if (input.lastRound) {
     const voteFor = chooseVote(ctx, input.ballots ?? []);
