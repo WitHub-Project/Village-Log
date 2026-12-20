@@ -388,7 +388,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
 
 ### M1 技術検証
 
-- [ ] **TV-01** ai-core のポート・フェイク・契約テストを作る `M`
+- [x] **TV-01** ai-core のポート・フェイク・契約テストを作る `M`（完了 2026-12-21）
   - 依存: BASE-06
   - 内容: 設計 8 の型（SpeechEngine・SpeechSegment・Embedder・ScoringConfig・Candidate・Ranked・rank）を `src/domain/ports/ai-core.ts` に写す。フェイクは3つ: FakeEmbedder（文字 n-gram のハッシュで384次元・決定的）、referenceRank（重み付きの和・groupBy・perGroup・total・seed による同点の決着）、ScriptedSpeechEngine（台本どおりに onSegment を呼ぶ）。どの実装にも同じテストをかける契約テスト `tests/contract/ai-core.contract.ts`。ai-core への要望（モデルの塊ごとのハッシュ、seed 付き乱数の扱い、Node で埋め込みを動かす方法）を `docs/ai-core-requests.md` に書く
   - 完了条件: `pnpm test tests/contract` が成功する
