@@ -99,3 +99,25 @@ describe('アドバイスの選択（ADV-07）', () => {
     expect(selectAdvices(content, req({ you: G, phase: 'setup', day: 0 }))).toEqual([]);
   });
 });
+
+describe('配信データの重み（ADV-07）', () => {
+  it('rules.v1.json の adviceWeights と recentWindowMs を使える', async () => {
+    const rules = (await import('../../../content/rules.v1.json')).default as unknown as {
+      adviceWeights: AdviceRequest['weights'];
+      recentWindowMs: number;
+    };
+    const r = req({ you: G, facts: twoSeers });
+    const withRules = { ...r, weights: rules.adviceWeights!, recentMs: rules.recentWindowMs };
+    expect(selectAdvices(content, withRules)).toEqual(selectAdvices(content, r));
+    // 状況の一致だけを見る重みにすると、強い状況が選ばれる
+    const onlySituation = selectAdvices(content, {
+      ...r,
+      weights: { situation: 1, similarity: 0, pendingAction: 0, contradiction: 0, recentlyShown: 0 },
+    });
+    expect(onlySituation[0]!.score).toBeGreaterThan(0);
+    // 減点の時間を短くすると、1分前に出した文も戻る
+    const first = selectAdvices(content, r)[0]!;
+    const shown = [{ adviceId: first.advice.id, at: r.now - 60_000 }];
+    expect(selectAdvices(content, { ...r, shown, recentMs: 30_000 })[0]!.advice.id).toBe(first.advice.id);
+  });
+});

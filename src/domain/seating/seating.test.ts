@@ -54,7 +54,7 @@ describe('席の並び（REAL-01）', () => {
     const long = layoutSeats(firstPlayers(10), 'long');
     expect(long.every((s) => Math.abs(Math.abs(s.y) - 0.6) < 1e-9)).toBe(true);
     expect(long.filter((s) => s.y < 0)).toHaveLength(5);
-    const u = layoutSeats(firstPlayers(9), 'u');
+    const u = layoutSeats(firstPlayers(9), 'ushape');
     expect(u.every((s) => s.y > -0.81)).toBe(true);
     expect(u.some((s) => s.x === -1) && u.some((s) => s.x === 1)).toBe(true);
   });

@@ -1,4 +1,4 @@
-import type { Advice, AdviceType, AdvicesContent } from '../content';
+import type { Advice, AdviceType, AdvicesContent, RulesContent } from '../content';
 import type { Finding } from '../inference/contradictions';
 
 type FindingId = Finding['id'];
@@ -14,15 +14,33 @@ import type { AdviceInput } from './situations/types';
  */
 export type AdviceFeature = 'situation' | 'scene' | 'action' | 'contradiction' | 'recent';
 
-/** 要素の重み（設計 7.2 の初期値・仮）。 */
-export const ADVICE_SCORING: ScoringConfig<AdviceFeature> = {
-  weights: { situation: 0.4, scene: 0.3, action: 0.2, contradiction: 0.1, recent: -0.5 },
-  groupBy: 'type',
-  perGroup: 1,
-  total: 3,
+/** 要素の重み（rules.v1.json の adviceWeights。設計 7.2 の初期値・仮）。 */
+export type AdviceWeights = RulesContent['adviceWeights'];
+export const DEFAULT_ADVICE_WEIGHTS: AdviceWeights = {
+  situation: 0.4,
+  similarity: 0.3,
+  pendingAction: 0.2,
+  contradiction: 0.1,
+  recentlyShown: -0.5,
 };
 
-/** 同じ文を減点する時間（5分）。 */
+/** 採点エンジンに渡す設定（型ごとに1文、最大3文）。 */
+export function adviceScoring(w: AdviceWeights = DEFAULT_ADVICE_WEIGHTS): ScoringConfig<AdviceFeature> {
+  return {
+    weights: {
+      situation: w.situation,
+      scene: w.similarity,
+      action: w.pendingAction,
+      contradiction: w.contradiction,
+      recent: w.recentlyShown,
+    },
+    groupBy: 'type',
+    perGroup: 1,
+    total: 3,
+  };
+}
+
+/** 同じ文を減点する時間（5分。rules.v1.json の recentWindowMs）。 */
 export const RECENT_MS = 5 * 60 * 1000;
 
 /** 利用者のレベル（GAP-16: 初心者は初心者＋共通、中級者は中級者＋共通）。 */
@@ -77,6 +95,9 @@ export interface AdviceRequest {
   readonly sceneSimilarity?: (situationId: string) => number;
   readonly rank: RankFn;
   readonly seed: number;
+  /** 配信データの重みと減点の時間（なければ初期値）。 */
+  readonly weights?: AdviceWeights;
+  readonly recentMs?: number;
 }
 
 export interface SelectedAdvice {
@@ -114,7 +135,9 @@ export function adviceCandidates(content: AdvicesContent, req: AdviceRequest): A
     if (!levels.has(advice.level)) continue;
     const filled = fillAdvice(advice, { input, nameOf: req.nameOf });
     if (!filled) continue;
-    const recent = (req.shown ?? []).some((s) => s.adviceId === advice.id && req.now - s.at < RECENT_MS);
+    const recent = (req.shown ?? []).some(
+      (s) => s.adviceId === advice.id && req.now - s.at < (req.recentMs ?? RECENT_MS),
+    );
     out.push({
       advice,
       text: filled.text,
@@ -146,7 +169,7 @@ export function selectAdvices(content: AdvicesContent, req: AdviceRequest): Sele
   const tags = new Map(content.situations.map((s) => [s.id, s.tag]));
   const ranked = req.rank(
     cands.map((c) => ({ id: c.advice.id, group: c.advice.type, features: c.features })),
-    ADVICE_SCORING,
+    adviceScoring(req.weights),
     req.seed,
   );
   const picked = ranked.map((r): SelectedAdvice => {

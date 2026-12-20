@@ -1,12 +1,12 @@
 import type { Board } from '../board/board';
+import type { TableShape } from '../content';
 import type { PlayerId } from '../types';
 
 /**
  * 座席マップ（REAL-01。設計 10.2、仕様 4.1）。席の並び・方向スワイプでの席の選択・次の話者候補。
  * 座標は画面の向き（右が x、下が y）。角度は atan2(y, x) の度（0〜360。90° が真下＝あなた）。
  */
-export const TABLE_SHAPES = ['round', 'long', 'u'] as const;
-export type TableShape = (typeof TABLE_SHAPES)[number];
+export { TABLE_SHAPES } from '../content';
 
 export const MAX_SEATS = 15;
 /** これより短い移動は「話者未定」（px）。 */
@@ -82,7 +82,7 @@ export function layoutSeats(players: readonly PlayerId[], shape: TableShape): Se
         { from: [-1, -0.6], to: [1, -0.6] },
         { from: [1, 0.6], to: [0, 0.6] },
       ]);
-    case 'u':
+    case 'ushape':
       // 下の辺の中央（あなた）→ 左へ → 左の辺を上へ → 右の辺を下へ → 下の辺の右から中央へ
       return alongPath(players, [
         { from: [0, 0.8], to: [-0.8, 0.8] },
