@@ -149,7 +149,7 @@ export const STORES_V1 = {
   games: 'id, pillar, startedAt, status',
   players: '[gameId+id], gameId',
   knowledge: '[gameId+holder], gameId',
-  facts: '++seq, &id, [gameId+day], gameId',
+  facts: '++seq, &[gameId+id], [gameId+day], gameId',
   utterances: 'id, [gameId+day], speakerStatus, gameId',
   inferences: '[gameId+day+seq], gameId',
   content: '[kind+version], kind',
