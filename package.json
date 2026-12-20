@@ -24,7 +24,10 @@
     "test:coverage": "vitest run --project unit --coverage",
     "e2e": "playwright test",
     "size": "size-limit",
-    "verify": "pnpm lint && pnpm typecheck && pnpm test:coverage && pnpm test:browser && pnpm build && pnpm size"
+    "verify": "pnpm plan:check && pnpm lint && pnpm typecheck && pnpm test:coverage && pnpm test:browser && pnpm build && pnpm size",
+    "plan:check": "node scripts/plan-check.mjs",
+    "plan:next": "node scripts/plan-check.mjs --next",
+    "plan:done": "node scripts/plan-done.mjs"
   },
   "dependencies": {
     "@preact/signals": "2.12.0",

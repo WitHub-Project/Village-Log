@@ -380,7 +380,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm dev:https` が起動し、`https://<PC の IP>:5173` で画面を返す
   - 参照: 仕様 3.1
 
-- [ ] **BASE-10** 作業規約とエージェント向けの説明を置く `S`
+- [x] **BASE-10** 作業規約とエージェント向けの説明を置く `S`（完了 2026-12-21）
   - 依存: BASE-08
   - 内容: `CLAUDE.md`（§0 の要約: 次のタスクの選び方、完了の定義、domain にブラウザ API を書かないなどの禁止事項、よく使うコマンド）、`CONTRIBUTING.md`（ブランチ名・Conventional Commits・PR テンプレート）、`docs/adr/0000-template.md` と `0001-tech-stack.md`（§3 を記録）、`scripts/plan-check.mjs`（本書の ID の重複・存在しない依存・循環を検査）と CI への組み込み
   - 完了条件: `pnpm plan:check` が成功する
