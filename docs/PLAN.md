@@ -629,7 +629,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm test src/domain/inference/weights` が成功し、INF-03 の性質テストを重み付きにしても一致する
   - 参照: 設計 6.2、仕様 5.4・5.7
 
-- [ ] **INF-06** 増分更新 `M` ★
+- [x] **INF-06** 増分更新 `M` ★（完了 2026-12-21）
   - 依存: INF-05
   - 内容: 組 W ごとの合否のビット列、新しい事実に関わる条件だけの再確認、CO の増加と取り消しのときは全体を数え直す、特徴が変わったときは L_j だけを更新する（設計 6.3）。全体の計算との一致を性質テストで確かめる
   - 完了条件: `pnpm test src/domain/inference/incremental` が成功し、`pnpm bench:inference` で増分更新が全体計算の5分の1以下の時間

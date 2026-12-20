@@ -53,6 +53,27 @@ export interface EnumerationTable {
   readonly termFreeRoles: Uint8Array;
   /** 項ごとの CO 者の役職（CODE。添字は 項 × CO者数 ＋ CO者の番号）。 */
   readonly termClaimRoles: Uint8Array;
+  /** 項ごとの、本物の占い師・霊能者の CO 者の番号（いなければ -1）。 */
+  readonly termSeer: Int8Array;
+  readonly termMedium: Int8Array;
+  /** 表の形を決めるもの（CO 者・役職の数・騙りの条件）。同じなら表を作り直さずに済む。 */
+  readonly structureKey: string;
+  /** 組 W ごとの、襲撃とゲームの継続の条件の合否（設計 6.3 のビット列）。 */
+  readonly wolfOk: Uint8Array;
+  /** 項ごとの、本物の占い師・霊能者の結果の条件の合否。 */
+  readonly termOk: Uint8Array;
+  /** 条件の元（変わったものだけ確かめ直す）。 */
+  readonly checks: TableChecks;
+}
+
+/** 表の条件のうち、事実で変わるもの。 */
+export interface TableChecks {
+  readonly attackedMask: number;
+  readonly aliveMask: number;
+  readonly requireContinuing: boolean;
+  /** CO 者ごとの占い・霊能の結果（黒と白の対象のビット）。 */
+  readonly seer: readonly { readonly black: number; readonly white: number }[];
+  readonly medium: readonly { readonly black: number; readonly white: number }[];
 }
 
 function popcount(x: number): number {
@@ -102,7 +123,81 @@ function resultMasks(index: ReadonlyMap<PlayerId, number>, results: readonly Res
   return { black, white };
 }
 
-/** 盤面とレギュレーションから、知識によらない列挙の表を作る。 */
+function claimSetsOf(premises: Premises): Map<PlayerId, ClaimableRole[]> {
+  const map = new Map<PlayerId, ClaimableRole[]>();
+  for (const r of CLAIMABLE_ROLES)
+    for (const p of premises.claimants[r]) map.set(p, [...(map.get(p) ?? []), r]);
+  return map;
+}
+
+function structureKeyOf(premises: Premises, regulation: Regulation): string {
+  const sets = claimSetsOf(premises);
+  const claim = premises.players.filter((p) => sets.has(p)).map((p) => `${p}:${sets.get(p)!.join('+')}`);
+  const roles = ROLES.map((r) => regulation.roles[r]).join(',');
+  return [premises.players.join(','), roles, regulation.villagersNeverLie ? 1 : 0, claim.join(',')].join('|');
+}
+
+function checksOf(
+  premises: Premises,
+  index: ReadonlyMap<PlayerId, number>,
+  claimants: readonly PlayerId[],
+): TableChecks {
+  return {
+    attackedMask: maskOf(index, premises.attacked),
+    aliveMask: maskOf(index, premises.alive),
+    requireContinuing: premises.requireContinuing,
+    seer: claimants.map((p) => resultMasks(index, premises.divineResults.get(p))),
+    medium: claimants.map((p) => resultMasks(index, premises.mediumResults.get(p))),
+  };
+}
+
+const sameMasks = (a: TableChecks['seer'], b: TableChecks['seer']) =>
+  a.length === b.length && a.every((m, i) => m.black === b[i]!.black && m.white === b[i]!.white);
+
+function wolfOkOf(wolfSets: Int32Array, c: TableChecks): Uint8Array {
+  const ok = new Uint8Array(wolfSets.length);
+  const aliveCount = popcount(c.aliveMask);
+  for (let i = 0; i < wolfSets.length; i++) {
+    const w = wolfSets[i]!;
+    if (w & c.attackedMask) continue;
+    if (c.requireContinuing) {
+      const wolvesAlive = popcount(w & c.aliveMask);
+      if (wolvesAlive === 0 || wolvesAlive >= aliveCount - wolvesAlive) continue;
+    }
+    ok[i] = 1;
+  }
+  return ok;
+}
+
+function termOkOf(
+  wolfSets: Int32Array,
+  termWolfSet: Int32Array,
+  termSeer: Int8Array,
+  termMedium: Int8Array,
+  c: TableChecks,
+): Uint8Array {
+  const ok = new Uint8Array(termWolfSet.length);
+  for (let t = 0; t < termWolfSet.length; t++) {
+    const w = wolfSets[termWolfSet[t]!]!;
+    const s = termSeer[t]!;
+    if (s >= 0) {
+      const m = c.seer[s]!;
+      if ((w & m.black) !== m.black || (w & m.white) !== 0) continue;
+    }
+    const d = termMedium[t]!;
+    if (d >= 0) {
+      const m = c.medium[d]!;
+      if ((w & m.black) !== m.black || (w & m.white) !== 0) continue;
+    }
+    ok[t] = 1;
+  }
+  return ok;
+}
+
+/**
+ * 盤面とレギュレーションから、知識によらない列挙の表を作る。
+ * 表の形は CO 者と役職の数だけで決め、襲撃・ゲームの継続・結果の条件は合否のビット列で持つ（設計 6.3。INF-06）。
+ */
 export function buildTable(premises: Premises, regulation: Regulation): EnumerationTable {
   const players = premises.players;
   const n = players.length;
@@ -112,20 +207,12 @@ export function buildTable(premises: Premises, regulation: Regulation): Enumerat
   for (const r of SPECIALS) invariant(regulation.roles[r] <= 1, `${r} は1人まで`);
 
   const index = new Map(players.map((p, i) => [p, i]));
-  const claimSetMap = new Map<PlayerId, ClaimableRole[]>();
-  for (const r of CLAIMABLE_ROLES)
-    for (const p of premises.claimants[r]) claimSetMap.set(p, [...(claimSetMap.get(p) ?? []), r]);
+  const claimSetMap = claimSetsOf(premises);
   const claimants = players.filter((p) => claimSetMap.has(p));
   const claimSets = claimants.map((p) => claimSetMap.get(p)!);
   const claimMask = maskOf(index, claimants);
   const C = claimants.length;
   const claimBit = claimants.map((p) => 1 << index.get(p)!);
-  const seerChecks = claimants.map((p) => resultMasks(index, premises.divineResults.get(p)));
-  const mediumChecks = claimants.map((p) => resultMasks(index, premises.mediumResults.get(p)));
-
-  const attackedMask = maskOf(index, premises.attacked);
-  const aliveMask = maskOf(index, premises.alive);
-  const aliveCount = popcount(aliveMask);
   const allMask = n === 0 ? 0 : (1 << n) - 1;
   const neverLie = regulation.villagersNeverLie;
 
@@ -134,16 +221,13 @@ export function buildTable(premises: Premises, regulation: Regulation): Enumerat
   const termFree: number[] = [];
   const termFreeRoles: number[] = [];
   const termClaimRoles: number[] = [];
+  const termSeer: number[] = [];
+  const termMedium: number[] = [];
 
   const specials = SPECIALS.filter((r) => regulation.roles[r] === 1);
   const roles = new Uint8Array(C);
 
   forEachCombination(n, regulation.roles.werewolf, (w) => {
-    if (w & attackedMask) return;
-    if (premises.requireContinuing) {
-      const wolvesAlive = popcount(w & aliveMask);
-      if (wolvesAlive === 0 || wolvesAlive >= aliveCount - wolvesAlive) return;
-    }
     const wIndex = wolfSets.length;
     let added = false;
     const free = allMask & ~w & ~claimMask;
@@ -154,14 +238,6 @@ export function buildTable(premises: Premises, regulation: Regulation): Enumerat
 
     const canHold = (c: number, r: Special): boolean => {
       if (!inU[c]) return false;
-      if (r === 'seer') {
-        const m = seerChecks[c]!;
-        if ((w & m.black) !== m.black || (w & m.white) !== 0) return false;
-      }
-      if (r === 'medium') {
-        const m = mediumChecks[c]!;
-        if ((w & m.black) !== m.black || (w & m.white) !== 0) return false;
-      }
       if (neverLie && r !== 'madman') {
         const set = claimSets[c]!;
         if (set.length !== 1 || set[0] !== r) return false;
@@ -170,6 +246,8 @@ export function buildTable(premises: Premises, regulation: Regulation): Enumerat
     };
 
     const used = new Uint8Array(C);
+    let seerAt = -1;
+    let mediumAt = -1;
     const place = (k: number, freeRoles: number, inFree: number): void => {
       if (k === specials.length) {
         if (inFree > freeSize) return;
@@ -181,6 +259,8 @@ export function buildTable(premises: Premises, regulation: Regulation): Enumerat
         termWolfSet.push(wIndex);
         termFree.push(free);
         termFreeRoles.push(freeRoles);
+        termSeer.push(seerAt);
+        termMedium.push(mediumAt);
         for (let c = 0; c < C; c++) termClaimRoles.push(roles[c]!);
         return;
       }
@@ -192,7 +272,11 @@ export function buildTable(premises: Premises, regulation: Regulation): Enumerat
         if (used[c] || !canHold(c, r)) continue;
         used[c] = 1;
         roles[c] = CODE[r];
+        if (r === 'seer') seerAt = c;
+        if (r === 'medium') mediumAt = c;
         place(k + 1, freeRoles, inFree);
+        if (r === 'seer') seerAt = -1;
+        if (r === 'medium') mediumAt = -1;
         roles[c] = CODE.villager;
         used[c] = 0;
       }
@@ -200,6 +284,11 @@ export function buildTable(premises: Premises, regulation: Regulation): Enumerat
     place(0, 0, 0);
   });
 
+  const ws = Int32Array.from(wolfSets);
+  const tw = Int32Array.from(termWolfSet);
+  const ts = Int8Array.from(termSeer);
+  const tm = Int8Array.from(termMedium);
+  const checks = checksOf(premises, index, claimants);
   return {
     premises,
     regulation,
@@ -207,12 +296,61 @@ export function buildTable(premises: Premises, regulation: Regulation): Enumerat
     index,
     claimants,
     claimSets,
-    wolfSets: Int32Array.from(wolfSets),
-    termCount: termWolfSet.length,
-    termWolfSet: Int32Array.from(termWolfSet),
+    wolfSets: ws,
+    termCount: tw.length,
+    termWolfSet: tw,
     termFree: Int32Array.from(termFree),
     termFreeRoles: Uint8Array.from(termFreeRoles),
     termClaimRoles: Uint8Array.from(termClaimRoles),
+    termSeer: ts,
+    termMedium: tm,
+    structureKey: structureKeyOf(premises, regulation),
+    wolfOk: wolfOkOf(ws, checks),
+    termOk: termOkOf(ws, tw, ts, tm, checks),
+    checks,
+  };
+}
+
+/** どこまで作り直したか。 */
+export type Refresh = 'none' | 'wolves' | 'terms' | 'both' | 'rebuilt';
+
+/**
+ * 新しい前提に合わせて表を更新する（設計 6.3。INF-06）。
+ * CO 者が変わったとき（CO・撤回・取り消し）だけ作り直し、襲撃・処刑なら組 W の合否、結果なら項の合否だけを確かめ直す。
+ */
+export function refreshTable(
+  table: EnumerationTable,
+  premises: Premises,
+  regulation: Regulation = table.regulation,
+): { table: EnumerationTable; refresh: Refresh } {
+  if (structureKeyOf(premises, regulation) !== table.structureKey)
+    return { table: buildTable(premises, regulation), refresh: 'rebuilt' };
+  const next = checksOf(premises, table.index, table.claimants);
+  const prev = table.checks;
+  const wolvesChanged =
+    next.attackedMask !== prev.attackedMask ||
+    next.aliveMask !== prev.aliveMask ||
+    next.requireContinuing !== prev.requireContinuing;
+  const termsChanged = !sameMasks(next.seer, prev.seer) || !sameMasks(next.medium, prev.medium);
+  const refresh: Refresh = wolvesChanged
+    ? termsChanged
+      ? 'both'
+      : 'wolves'
+    : termsChanged
+      ? 'terms'
+      : 'none';
+  return {
+    table: {
+      ...table,
+      premises,
+      regulation,
+      checks: next,
+      wolfOk: wolvesChanged ? wolfOkOf(table.wolfSets, next) : table.wolfOk,
+      termOk: termsChanged
+        ? termOkOf(table.wolfSets, table.termWolfSet, table.termSeer, table.termMedium, next)
+        : table.termOk,
+    },
+    refresh,
   };
 }
 
@@ -267,7 +405,9 @@ export function evaluateTable(
   let sum = 0;
 
   for (let t = 0; t < table.termCount; t++) {
+    if (!table.termOk[t]) continue;
     const wi = table.termWolfSet[t]!;
+    if (!table.wolfOk[wi]) continue;
     const w = table.wolfSets[wi]!;
     if (wolfSetOk[wi] === -1) {
       let ok = (w & pd.black) === pd.black && (w & pd.white) === 0;

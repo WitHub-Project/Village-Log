@@ -11,7 +11,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { Bench } from 'tinybench';
 import { infer } from '../../src/domain/inference/enumerate';
 import { inferenceCases } from '../../src/domain/test-support/inference-cases';
-import { benchmarkExtras } from './inference-extras';
+import { benchmarkExtras, benchmarkRatios } from './inference-extras';
 
 const args = new Set(process.argv.slice(2));
 const BASELINE = 'docs/perf/baseline.json';
@@ -44,6 +44,19 @@ for (const [name, r] of Object.entries(results)) {
   const budget = budgets.get(name);
   if (budget !== undefined && r.meanMs > budget)
     failures.push(`${name}: ${r.meanMs.toFixed(2)}ms が予算 ${budget}ms を超えた`);
+}
+
+for (const r of benchmarkRatios()) {
+  const num = results[r.numerator];
+  const den = results[r.denominator];
+  if (!num || !den) {
+    failures.push(`比の項目がない: ${r.numerator} / ${r.denominator}`);
+    continue;
+  }
+  const ratio = num.meanMs / den.meanMs;
+  console.info(`${r.numerator} / ${r.denominator} = ${ratio.toFixed(3)}（上限 ${r.max}）`);
+  if (ratio > r.max)
+    failures.push(`${r.numerator} が ${r.denominator} の ${r.max} 倍を超えた（${ratio.toFixed(3)}）`);
 }
 
 const baseline: { inference?: Record<string, { meanMs: number }> } = existsSync(BASELINE)

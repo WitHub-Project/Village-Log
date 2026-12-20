@@ -6,3 +6,4 @@ export * from './zero';
 export * from './lines';
 export * from './features';
 export * from './weights';
+export * from './incremental';
