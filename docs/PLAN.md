@@ -350,7 +350,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm build` が成功し、各層に README.md がある
   - 参照: 設計 3
 
-- [ ] **BASE-05** lint・整形と、層の向きの機械的な検査 `M`
+- [x] **BASE-05** lint・整形と、層の向きの機械的な検査 `M`（完了 2026-12-21）
   - 依存: BASE-04
   - 内容: §3.2 の ESLint 一式。eslint-plugin-boundaries の規則: domain → domain だけ（ai-core は `import type` のみ）、app → domain・storage・workers の公開 API、workers → domain・ai-core、storage → dexie・domain の型、ui → app・ui、scripts・eval・tests は制限なし。domain では `window`・`document`・`indexedDB`・`crypto` を `no-restricted-globals` で禁止する。違反の見本を `tests/fixtures/lint/` に置き、検出できることを確かめるコマンドを作る
   - 完了条件: `pnpm lint` が成功し、`pnpm lint:selftest` が見本の違反をすべて検出する

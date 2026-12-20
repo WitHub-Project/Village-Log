@@ -1,0 +1,9 @@
+dist
+coverage
+content
+pnpm-lock.yaml
+*.md
+tests/fixtures/lint
+playwright-report
+test-results
+eval/out
