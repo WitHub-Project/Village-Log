@@ -808,7 +808,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm test:browser src/storage/games` が成功する
   - 参照: 設計 9・10
 
-- [ ] **STO-04** 保存期間と永続化 `S`
+- [x] **STO-04** 保存期間と永続化 `S`（完了 2026-12-21）
   - 依存: STO-03
   - 内容: 終了から保存期間（初期値90日）を過ぎたゲームを、起動時に全ストアから消す。`navigator.storage.persist()` を求め、通らなければ書き出しを勧める印を立てる。Safari はホーム画面に追加していないと7日で消える場合があるので、その案内文も用意する
   - 完了条件: `pnpm test:browser src/storage/retention` が成功する
