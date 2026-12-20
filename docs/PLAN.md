@@ -394,7 +394,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm test tests/contract` が成功する
   - 参照: 設計 8、仕様 3.4、§3.3(2)
 
-- [ ] **DOM-01** 基本の型を作り、事実の型を凍結する `M` ★
+- [x] **DOM-01** 基本の型を作り、事実の型を凍結する `M` ★（完了 2026-12-21）
   - 依存: BASE-04, BASE-06
   - 内容: 設計 4.1 の Role・Phase・Regulation・Player・Fact・FactEntry・Knowledge・Board。PlayerId・FactId はブランド型。GAP-09 の補い（`phase`・`nonCo`、relation の `question`・`answer`、GM の秘匿ログの型 `NightAction`）。陣営の判定と役職数の集計。決めた型を ADR-0002 に書く
   - 完了条件: `pnpm typecheck` と `pnpm test src/domain/types` が成功する（型テストは `expectTypeOf`）
