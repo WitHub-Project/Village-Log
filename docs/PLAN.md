@@ -603,7 +603,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm test src/app/shared/rng` と `pnpm test src/domain/gm/rng` が成功する
   - 参照: 仕様 6.4・10、§3.3(3)
 
-- [ ] **GM-02** 配役と初日の夜 `M`
+- [x] **GM-02** 配役と初日の夜 `M`（完了 2026-12-21）
   - 依存: GM-01, RULE-02
   - 内容: Rng での配役（自分の役職の指定に対応）、人狼は仲間を知る、初日占い（random-white・free・none）、各プレイヤーの Knowledge。秘匿情報は GM の状態として返し、公開事実と分ける
   - 完了条件: `pnpm test src/domain/gm/deal` が成功する（同じシードで同じ配役、役職数がレギュレーションどおり）
