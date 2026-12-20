@@ -820,7 +820,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm test:browser src/storage/migrations` が成功する
   - 参照: 設計 9
 
-- [ ] **STO-06** 配信データの読み込み・検査・埋め込みのキャッシュ `M`
+- [x] **STO-06** 配信データの読み込み・検査・埋め込みのキャッシュ `M`（完了 2026-12-21）
   - 依存: STO-01, CNT-02, TV-01
   - 内容: manifest を読み、SHA-256（`crypto.subtle.digest`）で検査し、Valibot で検証して content ストアに入れる。新しい版は次のゲームから使う。想定場面140文の埋め込みを「モデルの版」と一緒に保存し、版が変われば作り直す（DEC-13 の判断でビルド時の作り置きに替えられる作りにする）
   - 完了条件: `pnpm test:browser src/storage/content` が成功する（ハッシュの不一致とスキーマ違反を拒む）
