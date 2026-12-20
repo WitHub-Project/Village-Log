@@ -1007,7 +1007,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm situations:coverage --advice --series W,X` の未登録が0件で、テストが成功する
   - 参照: 付録B.1
 
-- [ ] **ADV-06** 差し込みの解決と「使わない条件」`M`
+- [x] **ADV-06** 差し込みの解決と「使わない条件」`M`（完了 2026-12-21）
   - 依存: CNT-03, INF-05
   - 内容: 59種の差し込み欄を、盤面と推理から埋められるもの（{占い師A}{対抗}{白先}{黒先}{処刑者}{無口な人}{吊り数}{残り人狼数}など）と、埋められないもの（{理由}{状況要約}{要点}{結論}{本意}など。付録B.1 の初期の見込み）に分け、埋められるものの関数を作る。埋められなければ差し込みなしの文を使い、それも空（「表示しない」指定の93文）なら候補から外す。使わない条件（構造化済み）を当てる。59種すべてが分類済みであることをテストする
   - 完了条件: `pnpm test src/domain/advice/fill` が成功する
@@ -1215,6 +1215,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
 | 2026-12-21 | REL-03 | 👤 配信データ（advices・cpu-lines・personalities・regulations・rules・dictionaries・characters）はすべて draft・未監修。監修者と承認日を xlsx に入れてもらう | 監修後に `pnpm content:build` |
 | 2026-12-21 | OPS-01 | `.github/dependabot.yml` を置いた。👤 GitHub Packages を読むシークレット `GH_PACKAGES_TOKEN`（Dependabot 用）の登録と、リポジトリ設定で Dependabot security updates を有効にすることが必要。試しの PR は Dependabot の初回の実行で作られる | 人がシークレットを登録 |
 | 2026-12-21 | CPU-16 | 12人村の初級（36.9%）と上級（62.8%）は目標の端に近い。CPU の振る舞いを変えたら `pnpm selfplay --games 1000 --preset 9,12 --difficulty all --assert` を回す（毎夜の自動対戦 OPS-02 でも見る） | — |
+| 2026-12-21 | ADV-06 | 差し込みなしの文に、元の資料の置き換えで語が重なったものがある（A-0558「投票を集めた投票を集めた人」、A-0602「発言の少ない発言の少ない人」）。content/*.json は手で直さないので、👤 監修（REL-03）で advices.xlsx の「差し込みなしの文」を直してもらう | 監修のときに直す |
 
 ---
 
