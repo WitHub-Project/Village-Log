@@ -6,7 +6,7 @@ export const pingApi = {
   ping(text: string): string {
     return `pong:${text}`;
   },
-  fail(message: string): never {
+  fail(message: string): string {
     throw new Error(message);
   },
   /** 渡された配列の合計（型付き配列の transfer を確かめる）。 */
