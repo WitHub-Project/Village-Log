@@ -332,7 +332,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: 上のファイルがそろい、README の SHA-256 が `sha256sum` の結果と一致する
   - 参照: §1
 
-- [ ] **BASE-02** ツールチェーンを固定する `S` ★
+- [x] **BASE-02** ツールチェーンを固定する `S` ★（完了 2026-12-21）
   - 依存: なし
   - 内容: `.nvmrc`（24）、`package.json` に `"engines": { "node": ">=24 <25" }` と `"packageManager": "pnpm@12.30.1"`、`.npmrc`（`save-exact=true`、`engine-strict=true`、`@withub-project:registry=https://npm.pkg.github.com`）、`.editorconfig`、`.gitattributes`（`* text=auto eol=lf`。xlsx・docx・png・jpg・webp は binary）、`.gitignore`
   - 完了条件: `pnpm --version` が 12.30.1 を返し、`node --version` が v24 系。`corepack enable` が権限不足で失敗する Windows では `npm install -g pnpm@12.30.1` で入れる（版は packageManager と同じにする）
