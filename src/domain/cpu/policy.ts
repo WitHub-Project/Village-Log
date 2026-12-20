@@ -10,6 +10,8 @@ import {
   type Regulation,
   type Role,
 } from '../types';
+import { remainingExecutions } from '../rules/victory';
+import { profileOf } from './difficulty';
 import type { CpuView } from './view';
 
 /**
@@ -69,16 +71,31 @@ export function chooseVote(
   const role = roleOf(ctx);
   const truth = ctx.view.truth.result.wolf;
   const cover = ctx.view.cover.result.wolf;
+  const profile = profileOf(ctx.difficulty);
   if (role === 'werewolf') {
     const m = mates(ctx);
     const { top, max } = tally(ballots);
     if (top.length === 1 && max >= 2 && m.has(top[0]!) && pool.includes(top[0]!)) return top[0];
     const notMates = pool.filter((p) => !m.has(p));
-    return argmax(notMates.length ? notMates : pool, (p) => cover[p] ?? 0, ctx.rng);
+    // 上級は仲間と票を分ける（仲間が入れた人は避ける）
+    const mateTargets = new Set(ballots.filter((b) => m.has(b.by)).map((b) => b.target));
+    const split = profile.splitWolfVotes ? notMates.filter((p) => !mateTargets.has(p)) : [];
+    const choices = split.length ? split : notMates.length ? notMates : pool;
+    return argmax(choices, (p) => cover[p] ?? 0, ctx.rng);
   }
   if (role === 'madman') return argmax(pool, (p) => -(truth[p] ?? 0), ctx.rng);
   const blacks = myBlacks(ctx).filter((p) => pool.includes(p));
   if (role === 'seer' && blacks.length) return argmax(blacks, (p) => truth[p] ?? 0, ctx.rng);
+  // 上級は吊り数を数え、余裕があれば偽らしい占い師 CO から吊る
+  if (profile.countExecutions) {
+    const alive = alivePlayers(ctx.board).length;
+    const wolvesLeft = Math.round(alivePlayers(ctx.board).reduce((n, p) => n + (truth[p] ?? 0), 0));
+    const fakes = activeCos(ctx.board, 'seer')
+      .map((c) => c.by)
+      .filter((p) => pool.includes(p) && (ctx.view.truth.claimTruth.seer[p] ?? 1) < 0.3);
+    if (fakes.length && remainingExecutions(alive) > wolvesLeft)
+      return argmax(fakes, (p) => truth[p] ?? 0, ctx.rng);
+  }
   return argmax(pool, (p) => truth[p] ?? 0, ctx.rng);
 }
 
@@ -179,7 +196,7 @@ export function planFakeClaims(
   rng: Rng,
   difficulty: Difficulty = 'normal',
 ): Record<PlayerId, ClaimableRole | null> {
-  const scale = difficulty === 'easy' ? 0.5 : 1;
+  const scale = profileOf(difficulty).fakeRateScale;
   const out: Record<PlayerId, ClaimableRole | null> = {};
   let wolfFaker = false;
   const players = Object.keys(roles) as PlayerId[];

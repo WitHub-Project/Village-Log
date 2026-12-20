@@ -9,6 +9,7 @@ import {
   type WeightOptions,
 } from '../inference';
 import type { Knowledge, PlayerId, Regulation } from '../types';
+import { lineExtras, profileOf } from './difficulty';
 
 /**
  * CPU の見立て（仕様 6.4、設計 6.4・7.3。CPU-01）。列挙の表は全 CPU で共有し、
@@ -43,10 +44,17 @@ export function cpuView(
   opts: ViewOptions,
   table: EnumerationTable = buildTable(premisesOf(board), regulation),
 ): CpuView {
-  const weight: WeightOptions = { ...opts, table, useFeatures: opts.difficulty !== 'easy' };
-  const truth = weighInference(board, knowledge, regulation, weight);
+  const profile = profileOf(opts.difficulty);
+  const weight: WeightOptions = { ...opts, table, useFeatures: profile.useFeatures };
+  // 上級はライン分析で補う（怪しい人とラインがある人を怪しむ）
+  const weigh = (k: Knowledge) => {
+    const base = weighInference(board, k, regulation, weight);
+    if (!profile.useLines) return base;
+    return weighInference(board, k, regulation, { ...weight, extraLogMultipliers: lineExtras(board, base) });
+  };
+  const truth = weigh(knowledge);
   const coverK = coverKnowledge(knowledge);
-  const cover = coverK === knowledge ? truth : weighInference(board, coverK, regulation, weight);
+  const cover = coverK === knowledge ? truth : weigh(coverK);
   return { self: knowledge.self!, knowledge, truth, cover };
 }
 

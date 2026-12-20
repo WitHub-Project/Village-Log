@@ -4,6 +4,7 @@ import { chance, weightedIndex } from '../gm/rng';
 import type { Ballot } from '../rules/progress';
 import type { ClaimableRole, Color, PlayerId } from '../types';
 import { utteranceCategoryOf } from '../utterance/categories';
+import { profileOf } from './difficulty';
 import { argmax, chooseCo, chooseVote, fakeDivine, isThreatened, type PolicyContext } from './policy';
 
 /**
@@ -281,7 +282,12 @@ export function decideIntent(ctx: PolicyContext, input: IntentInput): CpuIntent 
       weight: acted ? 1.2 : 0.4,
     });
   }
-  if (input.powerPlay) options.push({ make: () => intent(ctx, 'powerPlay', { speak: true }), weight: 3 });
+  // パワープレイ: 人狼陣営は上級だけが自分から持ちかけ、村人陣営はどの難易度でも止めにかかる
+  if (input.powerPlay) {
+    const wolfSide = ctx.view.knowledge.role === 'werewolf' || ctx.view.knowledge.role === 'madman';
+    if (!wolfSide || profileOf(ctx.difficulty).powerPlay)
+      options.push({ make: () => intent(ctx, 'powerPlay', { speak: true }), weight: 3 });
+  }
   // 疑う相手がいなければ保留
   if (!suspect) options.push({ make: () => intent(ctx, 'hold', { speak }), weight: 0.8 });
   options.push({ make: () => intent(ctx, 'chat', { speak }), weight: 0.3 });

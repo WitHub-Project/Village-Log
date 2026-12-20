@@ -53,11 +53,10 @@
       "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"B\",\"mentions\":[]}",
       "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"C\",\"mentions\":[\"A\"]}",
       "confirmed:{\"kind\":\"relation\",\"day\":1,\"from\":\"C\",\"to\":\"A\",\"type\":\"suspect\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"D\",\"mentions\":[\"A\"]}",
-      "confirmed:{\"kind\":\"relation\",\"day\":1,\"from\":\"D\",\"to\":\"A\",\"type\":\"question\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"D\",\"mentions\":[\"C\"]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":1,\"from\":\"D\",\"to\":\"C\",\"type\":\"suspect\"}",
       "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"B\",\"mentions\":[]}",
-      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"C\",\"mentions\":[\"A\"]}",
-      "confirmed:{\"kind\":\"voteDeclare\",\"day\":1,\"by\":\"C\",\"target\":\"A\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"C\",\"mentions\":[]}",
       "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"D\",\"mentions\":[\"B\"]}",
       "confirmed:{\"kind\":\"voteDeclare\",\"day\":1,\"by\":\"D\",\"target\":\"B\"}",
       "confirmed:{\"kind\":\"phase\",\"day\":1,\"phase\":\"vote\"}",
@@ -69,23 +68,23 @@
       "confirmed:{\"kind\":\"phase\",\"day\":1,\"phase\":\"execution\"}",
       "confirmed:{\"kind\":\"phase\",\"day\":1,\"phase\":\"night\"}",
       "confirmed:{\"kind\":\"phase\",\"day\":2,\"phase\":\"morning\"}",
-      "confirmed:{\"kind\":\"attack\",\"day\":2,\"target\":\"B\"}",
+      "confirmed:{\"kind\":\"attack\",\"day\":2,\"target\":\"D\"}",
       "confirmed:{\"kind\":\"phase\",\"day\":2,\"phase\":\"ended\"}"
     ],
     "lines": [
       "d1r1 D L-016 占い師よ。Aは黒。今日はこの人を吊りなさい",
       "d1r1 B L-300 まだ負けてないよ！みんな票まとめよ！",
       "d1r2 C L-075 最後に残った中では、Aさんが人狼だと思います",
-      "d1r2 D L-133 A、黒よ。言い訳は？",
+      "d1r2 D L-075 最後の人狼はCよ",
       "d1r2 B L-300 まだ負けてないよ！みんな票まとめよ！",
-      "d1r3 C L-049 黒が出ているAさんに投票します",
+      "d1r3 C L-124 印象だけで決めるのは、少し危ないと思います",
       "d1r3 D L-053 最後はBよ。これで終わらせるわ"
     ],
     "inference": {
       "A": 0,
       "B": 0,
-      "C": 0.204082,
-      "D": 0.795918,
+      "C": 1,
+      "D": 0,
       "E": 0
     }
   }

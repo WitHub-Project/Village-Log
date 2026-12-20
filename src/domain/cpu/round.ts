@@ -16,6 +16,7 @@ import {
   type Regulation,
   type Role,
 } from '../types';
+import { blunder, profileOf } from './difficulty';
 import { decideIntent, orderIntents, type Addressed, type CpuIntent } from './intent';
 import { chooseLine, type ChosenLine } from './lines';
 import { QUESTION_TOPICS, situationCandidates, STANCE_OF_SET, type SituationEvents } from './situations';
@@ -166,7 +167,12 @@ export function runRound(input: RoundInput): RoundResult {
   const nextAddressed = new Map<PlayerId, Addressed[]>();
   for (const [p, list] of input.addressed ?? []) nextAddressed.set(p, [...list]);
 
-  for (const intent of orderIntents(intents, input.seats)) {
+  // 初級の人狼は、ときどきわざと矛盾したことを言う
+  const blunderRate = profileOf(input.difficulty).blunderRate;
+  const adjusted = intents.map((i) =>
+    blunder(i, board, seatOf.get(i.self)!.knowledge, input.rngOf(i.self), blunderRate),
+  );
+  for (const intent of orderIntents(adjusted, input.seats)) {
     const cpu = seatOf.get(intent.self)!;
     const view = views[intent.self]!;
     const candidates = situationCandidates(
