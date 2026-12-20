@@ -59,7 +59,13 @@ export function eventsOf(state: SoloState, board: Board): SituationEvents {
       board.results.some((r) => r.kind === 'medium' && r.target === d.target && r.result === 'black'),
   ).length;
   const wolves = Math.max(1, state.regulation.roles.werewolf - knownBlackExecuted);
+  // 人狼陣営（人狼と狂人）が数で上回った（GM が知る本当の数。CPU の人狼・狂人はパワープレイを考える）
+  const living = alivePlayers(board);
+  const wolfSide = living.filter((p) => ['werewolf', 'madman'].includes(state.secrets.roles[p]!)).length;
+  const powerPlay =
+    living.some((p) => state.secrets.roles[p] === 'werewolf') && wolfSide * 2 >= living.length;
   return {
+    ...(powerPlay ? { powerPlay: true } : {}),
     ...(attacked !== undefined ? { attacked } : {}),
     ...(day >= 2 && attacked === undefined ? { peaceful: true } : {}),
     ...(executed !== undefined ? { executed } : {}),

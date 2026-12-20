@@ -323,6 +323,59 @@ function analysisScenes(): SituationCase[] {
   ];
 }
 
+/** ユーザーへの反応・雑談・パワープレイの場面（自分は G、あなたは H）。 */
+function reactionScenes(): SituationCase[] {
+  const chat = (facts: Fact[] = [], extra: Partial<SituationCase> = {}): SituationCase => ({
+    self: G,
+    facts,
+    intent: { category: 'chat' },
+    ...extra,
+  });
+  const user = (facts: Fact[] = [], extra: Partial<SituationCase> = {}): SituationCase => ({
+    self: G,
+    facts,
+    intent: { category: 'userReaction', target: H },
+    you: H,
+    ...extra,
+  });
+  const r = (
+    from: PlayerId,
+    to: PlayerId,
+    type: 'suspect' | 'defend' | 'object' | 'question' | 'answer',
+  ): Fact => ({ kind: 'relation', day: 2, from, to, type });
+  return [
+    chat([co(A, 'seer', 2), r(I, H, 'answer')]),
+    chat([co(A, 'seer'), co(E, 'seer'), co(F, 'seer')]),
+    chat([], { day: 1, you: H }),
+    chat([r(H, G, 'defend'), r(I, G, 'object'), r(B, G, 'suspect')]),
+    chat([r(A, I, 'suspect'), r(B, I, 'suspect'), r(C, I, 'suspect'), r(D, I, 'suspect')]),
+    chat([co(A, 'seer'), divine(A, D, 'black')], { knowledge: {} }),
+    chat([], {
+      self: A,
+      knowledge: { privateResults: [{ kind: 'divine', day: 1, by: A, target: D, result: 'black' }] },
+    }),
+    user([r(H, I, 'suspect')]),
+    user([]),
+    user([r(I, H, 'question')]),
+    user([co(A, 'seer'), divine(A, D, 'black'), r(H, D, 'suspect')]),
+    user([r(H, I, 'suspect')], {
+      self: A,
+      knowledge: { privateResults: [{ kind: 'divine', day: 1, by: A, target: I, result: 'white' }] },
+    }),
+    user([co(H, 'seer', 2), divine(H, I, 'white', 2)]),
+    user([rel(H, A, 'suspect', 1), rel(H, A, 'defend', 1), rel(H, A, 'suspect', 2)]),
+    user([
+      { kind: 'voteDeclare', day: 2, by: A, target: H },
+      { kind: 'voteDeclare', day: 2, by: B, target: H },
+    ]),
+    user([r(H, G, 'suspect')]),
+    user([r(H, G, 'defend')]),
+    { self: D, intent: { category: 'powerPlay' }, events: { powerPlay: true } },
+    { self: F, intent: { category: 'powerPlay' }, events: { powerPlay: true } },
+    { self: G, intent: { category: 'powerPlay' }, events: { powerPlay: true } },
+  ];
+}
+
 const SCENES: SituationCase[] = [
   // 役職 CO
   {
@@ -655,6 +708,9 @@ const SCENES: SituationCase[] = [
 
   // 考察・まとめ・意見変更・保留（CPU-10）
   ...analysisScenes(),
+
+  // ユーザーへの反応・雑談・パワープレイ（CPU-11）
+  ...reactionScenes(),
 ];
 
 describe('当てはまったセットを文にできる', () => {

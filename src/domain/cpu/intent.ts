@@ -66,6 +66,8 @@ export interface IntentInput {
   readonly ballots?: readonly Ballot[];
   /** あなた（CPU から質問することがある）。 */
   readonly you?: PlayerId;
+  /** 人狼陣営が数で上回った（パワープレイの場面）。 */
+  readonly powerPlay?: boolean;
 }
 
 const PRIORITY: Readonly<Partial<Record<CpuLineCategory, number>>> = {
@@ -266,6 +268,20 @@ export function decideIntent(ctx: PolicyContext, input: IntentInput): CpuIntent 
       (lastStance.type === 'defend' && wolfOf(lastStance.to) >= 0.5))
   )
     options.push({ make: () => intent(ctx, 'changeOpinion', { target: lastStance.to, speak }), weight: 1.2 });
+  // あなたへの反応（あなたが今日動いたら強めに）
+  if (input.you !== undefined && input.you !== self && isAlive(ctx.board, input.you)) {
+    const you = input.you;
+    const day = ctx.board.day;
+    const acted =
+      ctx.board.relations.some((r) => r.from === you && r.day === day) ||
+      ctx.board.cos.some((c) => c.by === you && c.day === day) ||
+      ctx.board.results.some((r) => r.by === you && r.day === day);
+    options.push({
+      make: () => intent(ctx, 'userReaction', { target: you, speak }),
+      weight: acted ? 1.2 : 0.4,
+    });
+  }
+  if (input.powerPlay) options.push({ make: () => intent(ctx, 'powerPlay', { speak: true }), weight: 3 });
   // 疑う相手がいなければ保留
   if (!suspect) options.push({ make: () => intent(ctx, 'hold', { speak }), weight: 0.8 });
   options.push({ make: () => intent(ctx, 'chat', { speak }), weight: 0.3 });

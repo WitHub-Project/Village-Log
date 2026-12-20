@@ -12,6 +12,7 @@ import { ANSWER_JUDGES, OBJECT_JUDGES, QUESTION_JUDGES } from './conversation';
 import { EVENT_JUDGES } from './events';
 import { AGREE_JUDGES, DEFEND_JUDGES, SUSPECT_JUDGES } from './interpersonal';
 import { PROGRESS_JUDGES } from './progress';
+import { CHAT_JUDGES, POWER_PLAY_JUDGES, USER_JUDGES } from './reactions';
 import { claimedRole, roleAllowed, roleOf } from './helpers';
 import type { Judge, SituationCandidate, SituationInput } from './types';
 
@@ -35,6 +36,9 @@ export const SITUATION_JUDGES: Readonly<Record<string, Judge>> = {
   ...BREAKDOWN_JUDGES,
   ...CHANGE_JUDGES,
   ...HOLD_JUDGES,
+  ...CHAT_JUDGES,
+  ...USER_JUDGES,
+  ...POWER_PLAY_JUDGES,
 };
 
 /** カテゴリの既定のセット（当てはまる判定がないときの穴埋め。使える役職を満たす最初のもの）。 */

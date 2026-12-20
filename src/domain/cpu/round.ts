@@ -150,6 +150,7 @@ export function runRound(input: RoundInput): RoundResult {
           ...(cpu.fakeAs !== undefined ? { fakeAs: cpu.fakeAs } : {}),
           ...(input.ballots ? { ballots: input.ballots } : {}),
           ...(input.you !== undefined ? { you: input.you } : {}),
+          ...(input.events?.powerPlay ? { powerPlay: true } : {}),
         },
       ),
     );
