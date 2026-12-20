@@ -1,0 +1,79 @@
+import { describe, expect, it } from 'vitest';
+import { deal, firstNightReveal } from '../gm';
+import { weighInference } from '../inference';
+import { boardOf, firstPlayers, regulationOf } from '../test-support/builders';
+import { testRng } from '../test-support/rng';
+import { SPEC_FEATURE_MULTIPLIERS as R } from '../test-support/rules';
+import type { Fact, PlayerId } from '../types';
+import { coverKnowledge, cpuView, cpuViews } from './view';
+
+const nine = regulationOf(
+  { werewolf: 2, seer: 1, medium: 1, knight: 1, madman: 1, villager: 3 },
+  { firstNightSeer: 'random-white' },
+);
+const players = firstPlayers(9);
+const secrets = firstNightReveal(
+  deal({ players, regulation: nine, seed: 11, rng: testRng }),
+  nine,
+  11,
+  testRng,
+);
+const byRole = (role: string) => players.filter((p) => secrets.roles[p] === role);
+const [w1, w2] = byRole('werewolf') as [PlayerId, PlayerId];
+const [seer] = byRole('seer') as [PlayerId];
+const [villager] = byRole('villager') as [PlayerId];
+const facts: Fact[] = [
+  { kind: 'co', day: 1, by: seer, role: 'seer' },
+  { kind: 'relation', day: 1, from: villager, to: w1, type: 'suspect' },
+  { kind: 'relation', day: 1, from: w2, to: w1, type: 'defend' },
+];
+const board = boardOf(players, facts);
+
+describe('CPU の見立て', () => {
+  it('共有の表で作った見立ては、1体ずつ計算したものと同じ', () => {
+    const views = cpuViews(board, nine, secrets.knowledge, players, { features: R });
+    for (const p of players) {
+      const solo = weighInference(board, secrets.knowledge[p]!, nine, { features: R });
+      for (const q of players) expect(views[p]!.truth.result.wolf[q]).toBeCloseTo(solo.result.wolf[q]!, 12);
+    }
+  });
+  it('人狼は本当の見立てで仲間を知り、表向きの見立てでは仲間を知らない村人として考える', () => {
+    const v = cpuView(board, nine, secrets.knowledge[w1]!, { features: R });
+    expect(v.truth.players[w1]!.status).toBe('confirmedBlack');
+    expect(v.truth.players[w2]!.status).toBe('confirmedBlack');
+    expect(v.cover.result.wolf[w1]).toBe(0);
+    expect(v.cover.result.wolf[w2]!).toBeGreaterThan(0);
+    expect(v.cover.result.wolf[w2]!).toBeLessThan(1);
+    expect(coverKnowledge(secrets.knowledge[w1]!)).toEqual({
+      self: w1,
+      role: 'villager',
+      privateResults: [],
+    });
+  });
+  it('人狼以外は表向きも本当の見立てと同じ', () => {
+    for (const p of [seer, villager]) {
+      const v = cpuView(board, nine, secrets.knowledge[p]!, { features: R });
+      expect(v.cover).toBe(v.truth);
+    }
+  });
+  it('占い師は初日の白を知っている', () => {
+    const v = cpuView(board, nine, secrets.knowledge[seer]!, { features: R });
+    const [r] = secrets.knowledge[seer]!.privateResults;
+    const target = (r as { target: PlayerId }).target;
+    expect(v.truth.result.wolf[target]).toBe(0);
+  });
+  it('初級は特徴を使わない', () => {
+    const b = boardOf(players, [
+      ...facts,
+      { kind: 'divine', day: 1, by: seer, target: w1, result: 'black' },
+      { kind: 'relation', day: 1, from: w2, to: w1, type: 'defend' },
+    ]);
+    const easy = cpuView(b, nine, secrets.knowledge[villager]!, { features: R, difficulty: 'easy' });
+    const normal = cpuView(b, nine, secrets.knowledge[villager]!, { features: R, difficulty: 'normal' });
+    for (const p of players) expect(easy.truth.result.wolf[p]).toBeCloseTo(easy.truth.base.wolf[p]!, 12);
+    expect(normal.truth.result.wolf[w2]).not.toBeCloseTo(normal.truth.base.wolf[w2]!, 6);
+  });
+  it('知識のない CPU は例外', () => {
+    expect(() => cpuViews(board, nine, {}, [villager], { features: R })).toThrow();
+  });
+});

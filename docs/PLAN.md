@@ -693,7 +693,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
 
 #### CPU
 
-- [ ] **CPU-01** CPU の知識と見立て `M` ★
+- [x] **CPU-01** CPU の知識と見立て `M` ★（完了 2026-12-21）
   - 依存: INF-06, GM-02
   - 内容: CPU ごとの Knowledge。共有の列挙結果から、CPU ごとに「自分だけが知る情報で捨てる組」と L_j だけを変えて見立てを作る（設計 6.4）。人狼の CPU は、本当の見立てと「仲間を知らない村人としての見立て」の両方を持つ
   - 完了条件: `pnpm test src/domain/cpu/view` が成功し、`pnpm bench:cpu` で9人村8体分が開発機で200ms以内

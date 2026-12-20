@@ -29,7 +29,8 @@
     "plan:next": "node scripts/plan-check.mjs --next",
     "plan:done": "node scripts/plan-done.mjs",
     "bench:inference": "tsx scripts/bench/inference.ts",
-    "build:e2e": "vite build --mode e2e"
+    "build:e2e": "vite build --mode e2e",
+    "bench:cpu": "tsx scripts/bench/cpu.ts"
   },
   "dependencies": {
     "@preact/signals": "2.12.0",
