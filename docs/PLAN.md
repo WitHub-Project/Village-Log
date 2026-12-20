@@ -368,7 +368,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm e2e` でトップ画面の表示テストが3エンジンで成功する
   - 参照: 設計 12.1
 
-- [ ] **BASE-08** `pnpm verify` と CI を作る `M`
+- [x] **BASE-08** `pnpm verify` と CI を作る `M`（完了 2026-12-21）
   - 依存: BASE-05, BASE-06, BASE-07
   - 内容: `verify` ＝ lint → typecheck → test → test:browser → build → size。size-limit で画面の JS（最初に読むもの）を圧縮後150KB以下にする。GitHub Actions: PR ごとに verify と e2e（Chromium）、main へのマージ後に3エンジン。pnpm のキャッシュ
   - 完了条件: `pnpm verify` がローカルで成功し、PR で CI が緑になる

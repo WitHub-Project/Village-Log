@@ -1,0 +1,8 @@
+[
+  {
+    "name": "最初に読む画面の JS（圧縮後）",
+    "path": "dist/assets/index-*.js",
+    "limit": "150 kB",
+    "gzip": true
+  }
+]
