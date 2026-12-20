@@ -814,7 +814,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm test:browser src/storage/retention` が成功する
   - 参照: 設計 9、仕様 3.3・10
 
-- [ ] **STO-05** スキーマ移行のテストの仕組み `S`
+- [x] **STO-05** スキーマ移行のテストの仕組み `S`（完了 2026-12-21）
   - 依存: STO-01
   - 内容: スキーマの版ごとのフィクスチャと `version().upgrade()` のテストの雛形（初版では移行はなく、v2 で使う）
   - 完了条件: `pnpm test:browser src/storage/migrations` が成功する

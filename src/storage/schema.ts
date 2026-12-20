@@ -1,4 +1,4 @@
-import { Dexie, type Table } from 'dexie';
+import { Dexie, type Table, type Transaction } from 'dexie';
 import type { ContentKind, Difficulty, PlayMode, TableShape } from '@domain/content';
 import type {
   FactEntry,
@@ -159,6 +159,20 @@ export const STORES_V1 = {
   gameKeys: 'gameId',
 } as const;
 
+/**
+ * スキーマの版ごとの定義と移行（STO-05。設計 9）。版を上げるときは末尾に足し、
+ * src/storage/fixtures/ に前の版のフィクスチャを置いて、migrations.browser.test.ts で移行を確かめる。
+ */
+export interface Migration {
+  readonly version: number;
+  /** その版で変わるストアの定義（Dexie の書き方。null は削除）。 */
+  readonly stores: Readonly<Record<string, string | null>>;
+  /** 前の版のデータを書き換える（Dexie の upgrade）。 */
+  readonly upgrade?: (tx: Transaction) => PromiseLike<unknown> | void;
+}
+
+export const MIGRATIONS: readonly Migration[] = [{ version: 1, stores: STORES_V1 }];
+
 /** ゲームに紐づくストア（削除のときにまとめて消す）。 */
 export const GAME_STORES = [
   'games',
@@ -184,9 +198,12 @@ export class VillageLogDb extends Dexie {
   gameSecrets!: Table<GameSecretRecord, [GameId, SecretKind]>;
   gameKeys!: Table<GameKeyRecord, GameId>;
 
-  constructor(name: string = DB_NAME) {
+  constructor(name: string = DB_NAME, migrations: readonly Migration[] = MIGRATIONS) {
     super(name);
-    this.version(SCHEMA_VERSION).stores(STORES_V1);
+    for (const m of migrations) {
+      const v = this.version(m.version).stores(m.stores);
+      if (m.upgrade) v.upgrade(m.upgrade);
+    }
   }
 }
 

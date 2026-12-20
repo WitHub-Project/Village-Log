@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "stores": {
+    "games": [
+      {
+        "id": "fx-1",
+        "pillar": "solo",
+        "mode": "battle",
+        "regulation": {
+          "id": "v5",
+          "name": "5人村",
+          "roles": { "villager": 2, "seer": 1, "medium": 0, "knight": 0, "werewolf": 1, "madman": 1 },
+          "firstNightSeer": "random-white",
+          "firstNightAttack": false,
+          "consecutiveGuard": false,
+          "runoffTie": "none",
+          "villagersNeverLie": true
+        },
+        "you": "A",
+        "difficulty": "normal",
+        "startedAt": 1000,
+        "status": "playing",
+        "versions": { "app": "0.1.0", "engine": "1", "content": "fixture", "aiCore": "fake-ngram-1" }
+      }
+    ],
+    "players": [
+      { "gameId": "fx-1", "id": "A", "name": "あなた", "seat": 0 },
+      {
+        "gameId": "fx-1",
+        "id": "B",
+        "name": "アリス",
+        "seat": 1,
+        "characterId": "alice",
+        "personality": "chatty",
+        "gender": "female"
+      }
+    ],
+    "facts": [
+      {
+        "id": "f1",
+        "gameId": "fx-1",
+        "day": 1,
+        "at": 1,
+        "status": "confirmed",
+        "fact": { "kind": "phase", "day": 1, "phase": "day" }
+      },
+      {
+        "id": "f2",
+        "gameId": "fx-1",
+        "day": 1,
+        "at": 2,
+        "status": "pending",
+        "confidence": 0.6,
+        "fact": { "kind": "co", "day": 1, "by": "B", "role": "seer" }
+      }
+    ],
+    "settings": [{ "key": "retentionDays", "value": 90 }],
+    "soloStats": [{ "role": "seer", "difficulty": "normal", "games": 3, "wins": 2 }]
+  }
+}
