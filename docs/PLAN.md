@@ -724,7 +724,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm situations:coverage --category 朝の反応,処刑反応,勝敗,遺言` の未登録が0件で、`pnpm test src/domain/cpu/situations` が成功する
   - 参照: 付録B.2
 
-- [ ] **CPU-06** 状況判定② 役職 CO・結果報告（32セット）`M`
+- [x] **CPU-06** 状況判定② 役職 CO・結果報告（32セット）`M`（完了 2026-12-21）
   - 依存: CPU-04
   - 内容: 騙りの CO と結果（「使える役職」の構造化に従う）を含む
   - 完了条件: `pnpm situations:coverage --category 役職CO,結果報告` の未登録が0件で、テストが成功する

@@ -134,3 +134,49 @@ describe('状況の候補', () => {
     expect(obj[0]!.set.id).toBe('L-110');
   });
 });
+
+describe('騙りの CO と結果（CPU-06）', () => {
+  it('人狼の騙り占い師も「占い師CO・初日白」を使え、偽の黒は「占い黒」のセット', () => {
+    const co = candidates(
+      D,
+      [],
+      {
+        category: 'roleCo',
+        utterance: 'co',
+        claimRole: 'seer',
+        result: { kind: 'divine', target: G, color: 'white' },
+        target: G,
+      },
+      { day: 1 },
+    );
+    expect(co[0]!.set.id).toBe('L-015');
+    const black = candidates(F, [{ kind: 'co', day: 1, by: F, role: 'seer' }], {
+      category: 'resultReport',
+      utterance: 'divineReport',
+      result: { kind: 'divine', target: G, color: 'black' },
+      target: G,
+    });
+    expect(black.map((c) => c.set.id)).toContain('L-036');
+    expect(black.map((c) => c.set.id)).toContain('L-040');
+  });
+  it('騎士の CO（吊られそう）と、狂人・人狼の終盤 CO', () => {
+    expect(candidates(C, [], { category: 'roleCo', utterance: 'co', claimRole: 'knight' })[0]!.set.id).toBe(
+      'L-021',
+    );
+    expect(
+      candidates(F, [], { category: 'roleCo', utterance: 'co' }, { events: { finalDay: true } }).map(
+        (c) => c.set.id,
+      ),
+    ).toContain('L-023');
+    expect(
+      candidates(D, [], { category: 'roleCo', utterance: 'co' }, { events: { powerPlay: true } })[0]!.set.id,
+    ).toBe('L-024');
+  });
+  it('CO 撤回と非 CO', () => {
+    expect(candidates(G, [], { category: 'roleCo', utterance: 'coWithdraw' })[0]!.set.id).toBe('L-025');
+    expect(candidates(C, [], { category: 'roleCo', utterance: 'nonCo' })[0]!.set.id).toBe('L-026');
+    expect(candidates(C, [], { category: 'roleCo', utterance: 'nonCo' }).map((c) => c.set.id)).toContain(
+      'L-027',
+    );
+  });
+});

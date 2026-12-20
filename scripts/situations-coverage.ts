@@ -1,19 +1,33 @@
 /**
  * 状況判定の網羅（CPU-04）。カテゴリごとに、判定が登録されていないセットの数を出す。
  *
- *   pnpm situations:coverage           一覧を出す
- *   pnpm situations:coverage --strict  未登録が1件でもあれば失敗（CPU-16 から CI で使う）
+ *   pnpm situations:coverage                         一覧を出す
+ *   pnpm situations:coverage --category 疑い,庇い    カテゴリを絞る（日本語の名前）
+ *   pnpm situations:coverage --assert                未登録が1件でもあれば失敗（--strict も同じ）
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import type { CpuLinesContent } from '../src/domain/content';
-import { jaOf } from '../src/domain/content';
+import { codeOf, jaOf, type CpuLinesContent } from '../src/domain/content';
 import { situationCoverage } from '../src/domain/cpu/situations';
+
+const args = process.argv.slice(2);
+const flag = (name: string) => args.includes(name);
+const value = (name: string) => {
+  const i = args.indexOf(name);
+  return i >= 0 ? args[i + 1] : undefined;
+};
 
 const content = JSON.parse(
   readFileSync(resolve(import.meta.dirname, '../content/cpu-lines.v2.json'), 'utf8'),
 ) as CpuLinesContent;
-const rows = situationCoverage(content.sets);
+const only = value('--category')
+  ?.split(',')
+  .map((ja) => {
+    const code = codeOf('cpuLineCategory', ja.trim());
+    if (!code) throw new Error(`知らないカテゴリ: ${ja}`);
+    return code;
+  });
+const rows = situationCoverage(content.sets).filter((r) => !only || only.includes(r.category));
 console.table(
   Object.fromEntries(
     rows.map((r) => [
@@ -22,6 +36,9 @@ console.table(
     ]),
   ),
 );
-const missing = rows.reduce((n, r) => n + r.unregistered.length, 0);
-console.info(`未登録 ${missing} / ${content.sets.length} セット`);
-if (process.argv.includes('--strict') && missing > 0) process.exit(1);
+const missing = rows.flatMap((r) => r.unregistered);
+const total = rows.reduce((n, r) => n + r.total, 0);
+console.info(
+  `未登録 ${missing.length} / ${total} セット${missing.length ? `（${missing.slice(0, 20).join('・')}${missing.length > 20 ? '…' : ''}）` : ''}`,
+);
+if ((flag('--assert') || flag('--strict')) && missing.length > 0) process.exit(1);
