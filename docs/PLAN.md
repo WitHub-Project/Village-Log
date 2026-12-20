@@ -840,7 +840,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm e2e tests/e2e/cpu-worker.spec.ts` が成功する（時間の計測を含む）
   - 参照: 設計 2.2・5.2、仕様 10
 
-- [ ] **APP-01** app/content（配信データとモデルの準備）`S`
+- [x] **APP-01** app/content（配信データとモデルの準備）`S`（完了 2026-12-21）
   - 依存: STO-06
   - 内容: 起動時の配信データの読み込み・検査・有効化、使っている版を settings に記録、更新の確認。埋め込みモデルの事前読み込みと進み具合の表示（読み込み中は規則ベースの分類で動く）
   - 完了条件: `pnpm test:browser src/app/content` が成功する
