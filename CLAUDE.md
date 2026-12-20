@@ -39,6 +39,6 @@
 ## 書き方の約束
 
 - テストは対象の隣に `*.test.ts`（Node）か `*.browser.test.ts`（実ブラウザ）として置く
-- fast-check 5 は `import * as fc from 'fast-check'`。`fc.assert` は常に Promise を返すので必ず `await` し、性質の関数は `{ ... }` のブロックで書く（値を返すと非同期の性質として扱われる）
+- fast-check 5 は `import * as fc from 'fast-check'`。`fc.assert` は常に Promise を返すので必ず `await` し、性質の関数は `{ ... }` のブロックで書く（値を返すと非同期の性質として扱われる）。`fc.sample` も Promise を返す
 - 層の別名は `@domain/*` `@app/*` `@storage/*` `@workers/*` `@ui/*`
 - コミットは `type(タスクID): 要約`（例: `feat(DOM-01): 基本の型を作る`）
