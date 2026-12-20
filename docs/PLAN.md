@@ -436,7 +436,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm test src/domain/inference/equivalence` が成功する（各1,000ケース以上）
   - 参照: 設計 12.1（推理の正解テスト）
 
-- [ ] **INF-04** 推理のベンチマーク `S`
+- [x] **INF-04** 推理のベンチマーク `S`（完了 2026-12-21）
   - 依存: INF-02
   - 内容: tinybench で9・12・15人村の重いケース（占い3CO・霊能2CO・騎士2CO など）を測り、JSON に出す。基準値 `docs/perf/baseline.json` より20%以上遅くなったら失敗にする
   - 完了条件: `pnpm bench:inference` が結果を出し、開発機で15人村が300ms以内

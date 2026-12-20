@@ -27,7 +27,8 @@
     "verify": "pnpm plan:check && pnpm lint && pnpm typecheck && pnpm test:coverage && pnpm test:browser && pnpm build && pnpm size",
     "plan:check": "node scripts/plan-check.mjs",
     "plan:next": "node scripts/plan-check.mjs --next",
-    "plan:done": "node scripts/plan-done.mjs"
+    "plan:done": "node scripts/plan-done.mjs",
+    "bench:inference": "tsx scripts/bench/inference.ts"
   },
   "dependencies": {
     "@preact/signals": "2.12.0",
@@ -53,6 +54,7 @@
     "playwright": "1.66.1",
     "prettier": "3.10.3",
     "size-limit": "14.3.0",
+    "tinybench": "6.2.5",
     "tsx": "4.23.16",
     "typescript": "6.0.3",
     "typescript-eslint": "8.76.0",
