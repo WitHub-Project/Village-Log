@@ -22,6 +22,9 @@ import { derive, type Rng, type RngFactory } from './rng';
  * 状態は値で、apply は新しい状態を返す（同じ入力・シードなら同じ流れ）。
  */
 
+/** エンジンの版（進行の規則を変えたら上げる。再現テストの正解ファイルに記録する）。 */
+export const ENGINE_VERSION = 1;
+
 export const MIN_ROUNDS = 3;
 export const MAX_ROUNDS = 8;
 

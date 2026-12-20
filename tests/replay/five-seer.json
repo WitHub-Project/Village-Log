@@ -1,0 +1,90 @@
+{
+  "name": "5人村（初日占いあり・初日襲撃あり）・あなたは占い師",
+  "versions": {
+    "engine": 1,
+    "cpuLines": "a799156a76e88d18",
+    "aiCore": "fake-ngram-1"
+  },
+  "setup": {
+    "roles": {
+      "werewolf": 1,
+      "seer": 1,
+      "madman": 1,
+      "villager": 2
+    },
+    "regulation": {
+      "firstNightSeer": "free",
+      "firstNightAttack": true
+    },
+    "seed": 11,
+    "rounds": 3,
+    "yourRole": "seer"
+  },
+  "commands": [
+    {
+      "type": "night",
+      "target": "B"
+    },
+    {
+      "type": "nextRound"
+    },
+    {
+      "type": "nextRound"
+    },
+    {
+      "type": "nextRound"
+    },
+    {
+      "type": "vote",
+      "target": "B"
+    }
+  ],
+  "expected": {
+    "winner": "wolf",
+    "days": 2,
+    "facts": [
+      "confirmed:{\"kind\":\"phase\",\"day\":0,\"phase\":\"night0\"}",
+      "confirmed:{\"kind\":\"phase\",\"day\":1,\"phase\":\"morning\"}",
+      "confirmed:{\"kind\":\"attack\",\"day\":1,\"target\":\"E\"}",
+      "confirmed:{\"kind\":\"phase\",\"day\":1,\"phase\":\"day\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"D\",\"mentions\":[\"A\"]}",
+      "confirmed:{\"kind\":\"co\",\"day\":1,\"by\":\"D\",\"role\":\"seer\"}",
+      "confirmed:{\"kind\":\"divine\",\"day\":1,\"by\":\"D\",\"target\":\"A\",\"result\":\"black\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"B\",\"mentions\":[\"A\"]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":1,\"from\":\"B\",\"to\":\"A\",\"type\":\"question\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"C\",\"mentions\":[\"A\"]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":1,\"from\":\"C\",\"to\":\"A\",\"type\":\"suspect\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"D\",\"mentions\":[\"C\"]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":1,\"from\":\"D\",\"to\":\"C\",\"type\":\"suspect\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"C\",\"mentions\":[]}",
+      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"D\",\"mentions\":[\"B\"]}",
+      "confirmed:{\"kind\":\"voteDeclare\",\"day\":1,\"by\":\"D\",\"target\":\"B\"}",
+      "confirmed:{\"kind\":\"phase\",\"day\":1,\"phase\":\"vote\"}",
+      "confirmed:{\"kind\":\"vote\",\"day\":1,\"by\":\"A\",\"target\":\"B\",\"runoff\":false}",
+      "confirmed:{\"kind\":\"vote\",\"day\":1,\"by\":\"B\",\"target\":\"A\",\"runoff\":false}",
+      "confirmed:{\"kind\":\"vote\",\"day\":1,\"by\":\"C\",\"target\":\"A\",\"runoff\":false}",
+      "confirmed:{\"kind\":\"vote\",\"day\":1,\"by\":\"D\",\"target\":\"C\",\"runoff\":false}",
+      "confirmed:{\"kind\":\"execute\",\"day\":1,\"target\":\"A\"}",
+      "confirmed:{\"kind\":\"phase\",\"day\":1,\"phase\":\"execution\"}",
+      "confirmed:{\"kind\":\"phase\",\"day\":1,\"phase\":\"night\"}",
+      "confirmed:{\"kind\":\"phase\",\"day\":2,\"phase\":\"morning\"}",
+      "confirmed:{\"kind\":\"attack\",\"day\":2,\"target\":\"D\"}",
+      "confirmed:{\"kind\":\"phase\",\"day\":2,\"phase\":\"ended\"}"
+    ],
+    "lines": [
+      "d1r1 D L-016 占い師よ。Aは黒。今日はこの人を吊りなさい",
+      "d1r1 B L-128 Aさん、なんでそう思ったの？",
+      "d1r2 C L-077 少しだけですが、Aさんが気になっています",
+      "d1r2 D L-077 Cが少し気になる",
+      "d1r3 C L-110 わたしは村人です。疑われる理由を教えてもらえますか",
+      "d1r3 D L-053 最後はBよ。これで終わらせるわ"
+    ],
+    "inference": {
+      "A": 0,
+      "B": 0,
+      "C": 1,
+      "D": 0,
+      "E": 0
+    }
+  }
+}

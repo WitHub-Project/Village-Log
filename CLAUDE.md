@@ -36,6 +36,8 @@
 | `pnpm verify` | 完了の定義の一式 |
 | `pnpm content:build` / `pnpm content:check [--release]` | 配信データを xlsx から作る／最新か確かめる |
 | `pnpm bench:inference` / `pnpm bench:cpu` | 推理と CPU の見立ての時間（基準値は `docs/perf/baseline.json`） |
+| `pnpm situations:coverage [--category 疑い,庇い] [--assert]` | CPU セリフの状況判定の登録漏れ |
+| `pnpm replay:update` | 再現テストの正解ファイル（`tests/replay/*.json`）を作り直す。版を上げたときだけ |
 | `pnpm plan:next` / `pnpm plan:check` / `pnpm plan:done <ID>` | 計画の操作 |
 
 ## 書き方の約束

@@ -33,7 +33,8 @@
     "bench:cpu": "tsx scripts/bench/cpu.ts",
     "content:build": "tsx scripts/content/build.ts",
     "content:check": "tsx scripts/content/build.ts --check",
-    "situations:coverage": "tsx scripts/situations-coverage.ts"
+    "situations:coverage": "tsx scripts/situations-coverage.ts",
+    "replay:update": "tsx scripts/replay-update.ts"
   },
   "dependencies": {
     "@preact/signals": "2.12.0",
