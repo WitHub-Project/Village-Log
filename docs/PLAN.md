@@ -356,7 +356,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm lint` が成功し、`pnpm lint:selftest` が見本の違反をすべて検出する
   - 参照: 設計 3
 
-- [ ] **BASE-06** 単体テストの環境（Node とブラウザ）を作る `S` ★
+- [x] **BASE-06** 単体テストの環境（Node とブラウザ）を作る `S` ★（完了 2026-12-21）
   - 依存: BASE-03
   - 内容: Vitest のプロジェクトを2つに分ける。`unit`（Node。domain・scripts）と `browser`（@vitest/browser-playwright。storage・workers・Web Crypto）。fast-check と fake-indexeddb を入れる。domain の行の網羅率90%をしきい値にする
   - 完了条件: `pnpm test` と `pnpm test:browser` が見本のテストで成功し、網羅率のレポートが出る
