@@ -400,7 +400,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm typecheck` と `pnpm test src/domain/types` が成功する（型テストは `expectTypeOf`）
   - 参照: 設計 4.1・4.2、仕様 5.1、GAP-09
 
-- [ ] **DOM-02** 事実ログ（追加だけ・取り消し・確認待ち）`S` ★
+- [x] **DOM-02** 事実ログ（追加だけ・取り消し・確認待ち）`S` ★（完了 2026-12-21）
   - 依存: DOM-01
   - 内容: append、retract（取り消しの事実を足す）、confirm・reject（確認待ち → 確定・却下）、reassignSpeaker（取り消し＋新しい話者の事実）、確定済みだけを返す関数。すべて純粋関数
   - 完了条件: `pnpm test src/domain/board` が成功する
