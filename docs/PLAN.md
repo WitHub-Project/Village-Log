@@ -344,7 +344,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm build` と `pnpm typecheck` が成功する
   - 参照: 設計 1.2
 
-- [ ] **BASE-04** ディレクトリの骨格と層の説明を置く `S` ★
+- [x] **BASE-04** ディレクトリの骨格と層の説明を置く `S` ★（完了 2026-12-21）
   - 依存: BASE-03
   - 内容: 設計 3 の木構造に §4 の補足を加えて作る（`src/domain/{board,rules,inference,utterance,advice,gm,cpu,seating,content,ports}`、`src/app/{solo,real,review,content,shared}`、`src/workers`、`src/storage`、`src/ui/{screens,seatmap,components}`、`src/sw.ts`、`content/`、`content-src/`、`assets-src/`、`eval/`、`scripts/`、`tests/{e2e,contract,replay,fixtures}`）。各層に README（責務と使ってよいもの。設計 3 の表）
   - 完了条件: `pnpm build` が成功し、各層に README.md がある
