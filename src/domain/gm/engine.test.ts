@@ -1,0 +1,191 @@
+import { describe, expect, it } from 'vitest';
+import { alivePlayers } from '../board/board';
+import { judgeWinner } from '../rules/victory';
+import { firstPlayers, P, regulationOf } from '../test-support/builders';
+import { testRng } from '../test-support/rng';
+import type { Fact, Regulation } from '../types';
+import {
+  apply,
+  awaiting,
+  boardOf,
+  nightCandidates,
+  roleOf,
+  runToInput,
+  startSolo,
+  type SoloBrain,
+  type SoloState,
+} from './engine';
+import { pick } from './rng';
+
+/** ランダムに動く仮の CPU。 */
+const randomBrain: SoloBrain = {
+  talk: ({ state, board, rng }) =>
+    alivePlayers(board)
+      .filter((p) => p !== state.you)
+      .map((by): Fact => ({ kind: 'talk', day: state.clock.day, by, mentions: [pick(rng, board.players)] })),
+  vote: ({ rng }, _voter, candidates) => pick(rng, candidates),
+  night: ({ rng }, _actor, _kind, candidates) => pick(rng, candidates),
+};
+
+const PRESETS: Regulation[] = [
+  regulationOf({ werewolf: 1, seer: 1, madman: 1, villager: 2 }, { firstNightSeer: 'random-white' }),
+  regulationOf({ werewolf: 1, seer: 1, villager: 3 }, { firstNightSeer: 'free', firstNightAttack: true }),
+  regulationOf(
+    { werewolf: 2, seer: 1, medium: 1, knight: 1, madman: 1, villager: 3 },
+    { firstNightSeer: 'random-white' },
+  ),
+  regulationOf(
+    { werewolf: 2, seer: 1, medium: 1, knight: 1, madman: 1, villager: 3 },
+    { runoffTie: 'random', consecutiveGuard: true },
+  ),
+  regulationOf(
+    { werewolf: 3, seer: 1, medium: 1, knight: 1, madman: 1, villager: 5 },
+    { firstNightSeer: 'random-white' },
+  ),
+];
+const total = (r: Regulation) => Object.values(r.roles).reduce((a, b) => a + b, 0);
+
+function start(
+  regulation: Regulation,
+  seed: number,
+  extra: Partial<Parameters<typeof startSolo>[0]> = {},
+): SoloState {
+  const players = firstPlayers(total(regulation));
+  return startSolo({ players, you: players[0]!, regulation, seed, rng: testRng, rounds: 3, ...extra });
+}
+
+/** あなたもランダムに入力して、最後まで進める。 */
+function playOut(state: SoloState, seed: number, limit = 5000): { state: SoloState; steps: number } {
+  const rng = testRng(seed ^ 0x9e3779b9);
+  let s = state;
+  for (let steps = 0; steps < limit; steps++) {
+    const w = awaiting(s);
+    if (w.kind === 'ended') return { state: s, steps };
+    if (w.kind === 'auto') s = apply(s, { type: 'advance' }, randomBrain);
+    else if (w.kind === 'talk')
+      s = apply(s, { type: rng.float() < 0.3 ? 'toVote' : 'nextRound' }, randomBrain);
+    else if (w.kind === 'vote') s = apply(s, { type: 'vote', target: pick(rng, w.candidates) }, randomBrain);
+    else s = apply(s, { type: 'night', target: pick(rng, w.candidates) }, randomBrain);
+  }
+  throw new Error(`終わらない（seed ${seed}）`);
+}
+
+describe('ランダムな CPU で1,000ゲーム', () => {
+  it('必ず終わり、勝敗は生存者の役職と合う', () => {
+    let village = 0;
+    for (let g = 0; g < 1000; g++) {
+      const regulation = PRESETS[g % PRESETS.length]!;
+      const { state } = playOut(start(regulation, g + 1), g + 1);
+      const board = boardOf(state);
+      const alive = alivePlayers(board);
+      expect(state.clock.phase).toBe('ended');
+      expect(state.winner).toBe(judgeWinner(alive.map((p) => roleOf(state, p))));
+      expect(state.log.at(-1)?.fact).toEqual({ kind: 'phase', day: state.clock.day, phase: 'ended' });
+      if (state.winner === 'village') village++;
+    }
+    expect(village).toBeGreaterThan(0);
+    expect(village).toBeLessThan(1000);
+  });
+});
+
+describe('進行', () => {
+  const nine = PRESETS[2]!;
+  it('初日の夜 → 朝（初日の襲撃なしは平和な朝）→ 昼の議論で止まる', () => {
+    const s = runToInput(start(nine, 5), randomBrain);
+    expect(s.clock).toEqual({ day: 1, phase: 'day' });
+    expect(awaiting(s)).toEqual({ kind: 'talk' });
+    expect(boardOf(s).deaths).toEqual([]);
+    const seer = s.players.find((p) => roleOf(s, p) === 'seer')!;
+    expect(s.secrets.knowledge[seer]!.privateResults).toHaveLength(1);
+  });
+  it('議論はラウンド数に達するか「投票へ」で投票に進む', () => {
+    let s = runToInput(start(nine, 5), randomBrain);
+    for (let i = 0; i < 2; i++) s = apply(s, { type: 'nextRound' }, randomBrain);
+    expect(s.clock.phase).toBe('day');
+    s = apply(s, { type: 'nextRound' }, randomBrain);
+    expect(s.clock.phase).toBe('vote');
+    const t = apply(runToInput(start(nine, 5), randomBrain), { type: 'toVote' }, randomBrain);
+    expect(t.clock.phase).toBe('vote');
+  });
+  it('あなたの発言は事実として残る（確認待ちも）', () => {
+    const s0 = runToInput(start(nine, 5), randomBrain);
+    const s = apply(
+      s0,
+      {
+        type: 'say',
+        facts: [
+          { fact: { kind: 'co', day: 1, by: P.A, role: 'seer' } },
+          {
+            fact: { kind: 'relation', day: 1, from: P.A, to: P.B, type: 'suspect' },
+            status: 'pending',
+            confidence: 0.6,
+          },
+        ],
+      },
+      randomBrain,
+    );
+    expect(s.log.slice(-2).map((e) => e.status)).toEqual(['confirmed', 'pending']);
+    expect(boardOf(s).cos).toEqual([expect.objectContaining({ by: P.A, role: 'seer' })]);
+  });
+  it('投票 → 処刑 → 夜 → 朝。霊能者は処刑された人の結果を知る', () => {
+    let s = apply(runToInput(start(nine, 11), randomBrain), { type: 'toVote' }, randomBrain);
+    const w = awaiting(s);
+    expect(w.kind).toBe('vote');
+    s = apply(s, { type: 'vote', target: P.B }, randomBrain);
+    s = runToInput(s, randomBrain);
+    const executed = boardOf(s).deaths.find((d) => d.cause === 'execute');
+    if (s.clock.phase === 'ended') return;
+    const medium = s.players.find((p) => roleOf(s, p) === 'medium')!;
+    if (executed && executed.target !== medium && s.clock.day === 2)
+      expect(s.secrets.knowledge[medium]!.privateResults).toContainEqual(
+        expect.objectContaining({ kind: 'medium', target: executed.target }),
+      );
+  });
+  it('同じシードと同じ入力なら同じ流れ', () => {
+    const a = playOut(start(nine, 42), 42).state;
+    const b = playOut(start(nine, 42), 42).state;
+    expect(a.log).toEqual(b.log);
+    expect(a.secrets).toEqual(b.secrets);
+  });
+  it('あなたが占い師なら夜に占い先を待つ（自分と死者は候補にない）', () => {
+    let s = runToInput(start(nine, 3, { yourRole: 'seer' }), randomBrain);
+    s = runToInput(apply(s, { type: 'toVote' }, randomBrain), randomBrain);
+    const v = awaiting(s);
+    if (v.kind === 'vote')
+      s = runToInput(apply(s, { type: 'vote', target: v.candidates[0]! }, randomBrain), randomBrain);
+    const w = awaiting(s);
+    if (w.kind !== 'night') return;
+    expect(w.action).toBe('divine');
+    expect(w.candidates).not.toContain(s.you);
+    expect(w.candidates.every((p) => alivePlayers(boardOf(s)).includes(p))).toBe(true);
+    const after = runToInput(apply(s, { type: 'night', target: w.candidates[0]! }, randomBrain), randomBrain);
+    expect(
+      after.secrets.knowledge[s.you]!.privateResults.some(
+        (r) => r.kind === 'divine' && r.target === w.candidates[0],
+      ),
+    ).toBe(true);
+  });
+  it('連続ガードなしの村では、前の夜に守った人を候補から外す', () => {
+    let s = start(nine, 9, { yourRole: 'knight' });
+    for (let i = 0; i < 400 && s.clock.phase !== 'ended'; i++) {
+      const w = awaiting(s);
+      if (w.kind === 'night' && w.action === 'guard') {
+        if (s.previousGuard !== undefined) expect(w.candidates).not.toContain(s.previousGuard);
+        s = apply(s, { type: 'night', target: w.candidates[0]! }, randomBrain);
+      } else if (w.kind === 'auto') s = apply(s, { type: 'advance' }, randomBrain);
+      else if (w.kind === 'talk') s = apply(s, { type: 'toVote' }, randomBrain);
+      else if (w.kind === 'vote') s = apply(s, { type: 'vote', target: w.candidates.at(-1)! }, randomBrain);
+      else if (w.kind === 'night') s = apply(s, { type: 'night', target: w.candidates[0]! }, randomBrain);
+    }
+    expect(s.clock.phase).toBe('ended');
+    expect(nightCandidates(s, s.you, 'guard')).toEqual([]);
+  });
+  it('受け付けない入力は例外', () => {
+    const s = runToInput(start(nine, 5), randomBrain);
+    expect(() => apply(s, { type: 'vote', target: P.B }, randomBrain)).toThrow('投票できない');
+    expect(() => apply(s, { type: 'advance' }, randomBrain)).toThrow('入力を待っている');
+    expect(() => start(nine, 1, { rounds: 2 })).toThrow('ラウンド');
+    const v = apply(s, { type: 'toVote' }, randomBrain);
+    expect(() => apply(v, { type: 'vote', target: P.A }, randomBrain)).toThrow('候補にない');
+  });
+});
