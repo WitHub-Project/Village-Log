@@ -1,0 +1,77 @@
+name: 毎夜の自動対戦
+
+# OPS-02（設計 12.1）。CPU 同士の自動対戦を、プリセット×難易度の行列で毎夜回し、結果を成果物に残して前回との差を出す。
+on:
+  schedule:
+    - cron: '30 17 * * *' # 日本時間の 2:30
+  workflow_dispatch:
+    inputs:
+      games:
+        description: 1つの組あたりの対戦数
+        default: '1000'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  selfplay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: ['9', '12']
+        difficulty: [easy, normal, hard]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: 自動対戦
+        run: >
+          pnpm selfplay --games ${{ github.event.inputs.games || '1000' }}
+          --preset ${{ matrix.preset }} --difficulty ${{ matrix.difficulty }} --assert
+      - name: 結果の名前をそろえる
+        if: always()
+        run: |
+          mkdir -p out
+          cp eval/reports/selfplay-*.json out/selfplay-${{ matrix.preset }}-${{ matrix.difficulty }}.json
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: selfplay-${{ matrix.preset }}-${{ matrix.difficulty }}
+          path: out/
+          retention-days: 90
+
+  compare:
+    needs: selfplay
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: 今回の結果
+        uses: actions/download-artifact@v8
+        with:
+          pattern: selfplay-*
+          path: current
+          merge-multiple: true
+      - name: 前回（成功した毎夜の実行）の結果
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p previous
+          run_id=$(gh run list --workflow selfplay-nightly.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId' || true)
+          if [ -n "$run_id" ]; then gh run download "$run_id" --pattern 'selfplay-*' --dir previous-raw || true; fi
+          find previous-raw -name '*.json' -exec cp {} previous/ \; 2>/dev/null || true
+      - name: 前回との差
+        run: pnpm exec tsx eval/selfplay/compare.ts previous current >> "$GITHUB_STEP_SUMMARY"

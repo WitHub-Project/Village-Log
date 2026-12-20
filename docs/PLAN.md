@@ -1211,6 +1211,10 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
 |---|---|---|---|
 | 2026-12-20 | — | 計画の初版を作成（入力資料の分析結果は付録B） | BASE-01 から着手 |
 | 2026-12-20 | BASE-01 | 6資料を取り込んだ。仕様書は読み直しても rev 238 のままで、XML も前回と同一。ロゴは画素を調べると元の名前と色が逆だったため、絵柄の色で名付け（`logo-inverted.png`→`logo-black.png`、`logo-optimized.png`→`logo-white.png`）、§1 を訂正した。SHA-256 は元の6点だけを載せた（Markdown は `core.autocrlf` で値が変わるため）。`pnpm verify` は BASE-08 で作るので未実施 | BASE-02 |
+| 2026-12-21 | EXT-01 | 🔗 ai-core のリポジトリと担当が未定。ai-core を使うタスク（EXT-02〜06・NLU-06 の埋め込み分類・REAL-02 の文字起こし）は、それまで規則の分類と仮の実装で進める | 人が決めたら EXT-02 から |
+| 2026-12-21 | REL-03 | 👤 配信データ（advices・cpu-lines・personalities・regulations・rules・dictionaries・characters）はすべて draft・未監修。監修者と承認日を xlsx に入れてもらう | 監修後に `pnpm content:build` |
+| 2026-12-21 | OPS-01 | `.github/dependabot.yml` を置いた。👤 GitHub Packages を読むシークレット `GH_PACKAGES_TOKEN`（Dependabot 用）の登録と、リポジトリ設定で Dependabot security updates を有効にすることが必要。試しの PR は Dependabot の初回の実行で作られる | 人がシークレットを登録 |
+| 2026-12-21 | CPU-16 | 12人村の初級（36.9%）と上級（62.8%）は目標の端に近い。CPU の振る舞いを変えたら `pnpm selfplay --games 1000 --preset 9,12 --difficulty all --assert` を回す（毎夜の自動対戦 OPS-02 でも見る） | — |
 
 ---
 

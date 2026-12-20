@@ -1,0 +1,43 @@
+# 依存の更新（OPS-01。仕様 3.4）。版は完全に固定しているので、Dependabot が固定のまま版を上げる PR を作る。
+# - 共通ライブラリ ai-core（@withub-project/ai-core。GitHub Packages）は新しい版が出るたびに PR
+#   （GitHub Packages の認証シークレット GH_PACKAGES_TOKEN は人が登録する。PLAN §9）
+# - ほかの npm は、出てから30日たった版を1つの PR にまとめる（cooldown。おおむね月1回）
+#   セキュリティ更新はリポジトリ設定の Dependabot security updates で随時
+# - TypeScript の大きな版（7 系）は typescript-eslint が対応するまで上げない（PLAN §3.2）
+# 同じ npm・同じ場所の設定は1つしか書けないので、間隔は daily にして cooldown とまとめで調整する
+version: 2
+registries:
+  github-packages:
+    type: npm-registry
+    url: https://npm.pkg.github.com
+    token: ${{ secrets.GH_PACKAGES_TOKEN }}
+    replaces-base: false
+updates:
+  - package-ecosystem: npm
+    directory: /
+    registries:
+      - github-packages
+    schedule:
+      interval: daily
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore(OPS-01)
+    cooldown:
+      default-days: 30
+      exclude: ['@withub-project/*']
+    groups:
+      npm-monthly:
+        patterns: ['*']
+        exclude-patterns: ['@withub-project/*']
+    ignore:
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: chore(OPS-01)
+    groups:
+      actions:
+        patterns: ['*']
