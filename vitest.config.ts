@@ -19,7 +19,13 @@ export default mergeConfig(
       coverage: {
         provider: 'v8',
         include: ['src/**/*.{ts,tsx}'],
-        exclude: ['src/**/*.test.{ts,tsx}', 'src/**/*.bench.ts', 'src/**/README.md', 'src/main.tsx', 'src/sw.ts'],
+        exclude: [
+          'src/**/*.test.{ts,tsx}',
+          'src/**/*.bench.ts',
+          'src/**/README.md',
+          'src/main.tsx',
+          'src/sw.ts',
+        ],
         reporter: ['text-summary', 'html', 'json-summary'],
         thresholds: { 'src/domain/**': { lines: 90 } },
       },

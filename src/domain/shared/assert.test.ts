@@ -3,8 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { assertNever, invariant } from './assert';
 
 describe('invariant', () => {
-  it('条件が真なら何もしない', () => {
-    fc.assert(fc.property(fc.anything().filter(Boolean), (v) => {
+  it('条件が真なら何もしない', async () => {
+    await fc.assert(
+      fc.property(fc.anything().filter(Boolean), (v) => {
         invariant(v, 'x');
       }),
     );

@@ -362,7 +362,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm test` と `pnpm test:browser` が見本のテストで成功し、網羅率のレポートが出る
   - 参照: 設計 12.1
 
-- [ ] **BASE-07** 画面テストの環境を作る `S`
+- [x] **BASE-07** 画面テストの環境を作る `S`（完了 2026-12-21）
   - 依存: BASE-03
   - 内容: Playwright（Chromium・WebKit・Firefox、スマートフォンとタブレットの画面サイズ）、@axe-core/playwright。`vite preview` を起動して試す
   - 完了条件: `pnpm e2e` でトップ画面の表示テストが3エンジンで成功する
