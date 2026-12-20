@@ -763,7 +763,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm test src/domain/cpu/lines` が成功する
   - 参照: 設計 7.3、セリフライブラリ「性格の言い回し」
 
-- [ ] **CPU-13** 1ラウンドの組み立て `M` ★
+- [x] **CPU-13** 1ラウンドの組み立て `M` ★（完了 2026-12-21）
   - 依存: CPU-12, CPU-05, CPU-06, CPU-07, NLU-05
   - 内容: 各 CPU は0〜1回話す。順番は CO・結果報告 → 名指しされた人の回答 → 疑い・質問 → 同調・まとめ。セリフの中身は意図から事実（co・divine・relation など）にする（自分のセリフを解析し直さない）。名指しされた CPU は次のラウンドで必ず答える
   - 完了条件: `pnpm test src/domain/cpu/round` が成功し、`pnpm bench:cpu` で9人村の1ラウンドが開発機で0.5秒以内

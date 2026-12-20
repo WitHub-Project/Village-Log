@@ -72,7 +72,7 @@ export const TAG_OVERRIDES: Readonly<Record<string, UtteranceCategory>> = {
   // 役職CO
   CO撤回: 'coWithdraw',
   非CO宣言: 'nonCo',
-  非COを渋る: 'nonCo',
+  非COを渋る: 'hold',
   COを求める: 'question',
   霊能者のCOを求める: 'question',
   騎士は出ないで: 'proposeProgress',
