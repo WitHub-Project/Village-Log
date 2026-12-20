@@ -43,6 +43,9 @@ export function sampleContent(): { [K in ContentKind]: ContentOf<K> } {
       personalities: (['calm', 'bold', 'careful', 'chatty'] as const).map((id, i) => ({
         id,
         label: ['穏やか', '強気', '慎重', 'おしゃべり'][i]!,
+        description: '説明',
+        firstPerson: { male: 'わたし', female: 'わたし' },
+        callStyle: id === 'bold' ? ('plain' as const) : ('san' as const),
         speakProbability: [0.5, 0.6, 0.4, 0.8][i]!,
         suspicionThreshold: [0.4, 0.25, 0.4, 0.3][i]!,
         minEvidence: id === 'careful' ? 2 : 0,

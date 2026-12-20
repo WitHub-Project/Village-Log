@@ -1,0 +1,92 @@
+{
+  "kind": "personalities",
+  "schemaVersion": 1,
+  "contentVersion": "1.0.0",
+  "draft": true,
+  "personalities": [
+    {
+      "id": "calm",
+      "label": "穏やか",
+      "description": "やわらかく相手を気づかう",
+      "firstPerson": {
+        "male": "わたし",
+        "female": "わたし"
+      },
+      "callStyle": "san",
+      "speakProbability": 0.5,
+      "suspicionThreshold": 0.4,
+      "minEvidence": 0,
+      "opinionFlexibility": 0.7,
+      "fakeSeerRateAsWolf": 0.2,
+      "fakeRateAsMadman": 0.5,
+      "voice": {
+        "pitch": 0.9,
+        "rate": 0.85
+      },
+      "color": "#4cc38a"
+    },
+    {
+      "id": "bold",
+      "label": "強気",
+      "description": "言い切って場を引っぱる",
+      "firstPerson": {
+        "male": "俺",
+        "female": "私"
+      },
+      "callStyle": "plain",
+      "speakProbability": 0.6,
+      "suspicionThreshold": 0.25,
+      "minEvidence": 0,
+      "opinionFlexibility": 0.2,
+      "fakeSeerRateAsWolf": 0.6,
+      "fakeRateAsMadman": 0.8,
+      "voice": {
+        "pitch": 0.8,
+        "rate": 1
+      },
+      "color": "#f2626b"
+    },
+    {
+      "id": "careful",
+      "label": "慎重",
+      "description": "根拠を確かめてから話す",
+      "firstPerson": {
+        "male": "私",
+        "female": "私"
+      },
+      "callStyle": "san",
+      "speakProbability": 0.4,
+      "suspicionThreshold": 0.4,
+      "minEvidence": 2,
+      "opinionFlexibility": 0.4,
+      "fakeSeerRateAsWolf": 0.3,
+      "fakeRateAsMadman": 0.5,
+      "voice": {
+        "pitch": 1,
+        "rate": 0.92
+      },
+      "color": "#5b9cf0"
+    },
+    {
+      "id": "chatty",
+      "label": "おしゃべり",
+      "description": "明るく反応が大きい",
+      "firstPerson": {
+        "male": "ぼく",
+        "female": "あたし"
+      },
+      "callStyle": "san",
+      "speakProbability": 0.8,
+      "suspicionThreshold": 0.3,
+      "minEvidence": 0,
+      "opinionFlexibility": 0.8,
+      "fakeSeerRateAsWolf": 0.4,
+      "fakeRateAsMadman": 0.7,
+      "voice": {
+        "pitch": 1.2,
+        "rate": 1.15
+      },
+      "color": "#f5a04a"
+    }
+  ]
+}

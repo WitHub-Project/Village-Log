@@ -129,6 +129,9 @@ export const PersonalitiesSchema = v.pipe(
       v.strictObject({
         id: personality,
         label: text,
+        description: text,
+        firstPerson: v.strictObject({ male: text, female: text }),
+        callStyle: v.picklist(['san', 'plain']),
         speakProbability: probability,
         suspicionThreshold: probability,
         minEvidence: count,

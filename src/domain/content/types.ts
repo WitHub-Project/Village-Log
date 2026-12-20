@@ -137,6 +137,12 @@ export interface PersonalityParams {
   readonly id: Personality;
   /** 表示名（穏やか など）。 */
   readonly label: string;
+  /** 一言でいうと（表示用）。 */
+  readonly description: string;
+  /** 一人称（表示用）。 */
+  readonly firstPerson: { readonly male: string; readonly female: string };
+  /** 相手の呼び方（san は「〇〇さん」、plain は呼び捨て）。 */
+  readonly callStyle: 'san' | 'plain';
   /** 1ラウンドで発言する確率。 */
   readonly speakProbability: number;
   /** 疑いを口にする人狼度のしきい値（0〜1）。 */

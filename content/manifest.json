@@ -1,4 +1,13 @@
 {
   "schemaVersion": 1,
-  "files": []
+  "files": [
+    {
+      "kind": "personalities",
+      "contentVersion": "1.0.0",
+      "path": "personalities.v1.json",
+      "sha256": "f0b94a3402666d239a9310112f2d738fe18fa3940d14ae463ad8b8a578ebc661",
+      "bytes": 2156,
+      "draft": true
+    }
+  ]
 }
