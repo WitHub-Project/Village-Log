@@ -38,6 +38,7 @@
     "selfplay": "tsx eval/selfplay/cli.ts",
     "content:seed": "tsx scripts/content/seed.ts",
     "eval:dataset": "tsx scripts/eval/dataset-cli.ts",
+    "eval:extraction": "tsx scripts/eval/extraction-cli.ts",
     "assets:characters": "tsx scripts/assets/characters.ts"
   },
   "dependencies": {

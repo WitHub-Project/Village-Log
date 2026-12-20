@@ -16,4 +16,4 @@ Thumbs.db
 .env.*
 !.env.example
 eval/out/
-eval/reports/selfplay-*.json
+eval/reports/*.json

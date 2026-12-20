@@ -1,0 +1,17 @@
+// 見本の評価セット（EVAL-01）。手で作った発言。音声は入れない（DEC-12）。reference は実際に話した文（CER の正解）
+{"id":"S-01","transcript":"占い師COします。タクさんは白でした","reference":"占い師COします。タクさんは白でした","speaker":"A","day":1,"expected":{"category":"co","facts":[{"kind":"co","role":"seer"},{"kind":"divine","target":"D","result":"white"}]}}
+{"id":"S-02","transcript":"私も占い師です。レンさん黒","reference":"私も占い師です。レンさん黒です","speaker":"F","day":1,"expected":{"category":"co","facts":[{"kind":"co","role":"seer"},{"kind":"divine","target":"E","result":"black"}]}}
+{"id":"S-03","transcript":"霊能COです","speaker":"B","day":2,"expected":{"category":"co","facts":[{"kind":"co","role":"medium"}]}}
+{"id":"S-04","transcript":"昨日のルイさんは黒でした","reference":"昨日吊られたルイさんは黒でした","speaker":"B","day":2,"claimedRole":"medium","expected":{"category":"mediumReport","target":"H","facts":[{"kind":"medium","target":"H","result":"black"}]}}
+{"id":"S-05","transcript":"レンさんに投票します","speaker":"G","day":2,"expected":{"category":"voteDeclare","target":"E","facts":[{"kind":"voteDeclare","target":"E"}]}}
+{"id":"S-06","transcript":"ミオさんが怪しいと思う","reference":"ミオさんが怪しいと思う","speaker":"C","day":2,"expected":{"category":"suspect","target":"F","facts":[{"kind":"relation","from":"C","to":"F","type":"suspect"}]}}
+{"id":"S-07","transcript":"アリスさんは信じていいと思います","speaker":"I","day":2,"expected":{"category":"defend","target":"A","facts":[{"kind":"relation","from":"I","to":"A","type":"defend"}]}}
+{"id":"S-08","transcript":"ケイさんに同意です","speaker":"H","day":2,"expected":{"category":"agree","target":"G","facts":[{"kind":"relation","from":"H","to":"G","type":"agree"}]}}
+{"id":"S-09","transcript":"ハナさんはなぜそう思ったの？","speaker":"D","day":2,"expected":{"category":"question","target":"C","facts":[{"kind":"relation","from":"D","to":"C","type":"question"}]}}
+{"id":"S-10","transcript":"それは違うと思います","speaker":"E","day":2,"lastSpeaker":"C","expected":{"category":"object","target":"C","facts":[{"kind":"relation","from":"E","to":"C","type":"object"}]}}
+{"id":"S-11","transcript":"役職はありません。村人です","speaker":"G","day":1,"expected":{"category":"nonCo","facts":[{"kind":"nonCo"}]}}
+{"id":"S-12","transcript":"今日はグレーから吊りましょう","speaker":"A","day":2,"expected":{"category":"proposeProgress","facts":[]}}
+{"id":"S-13","transcript":"よろしくお願いします","speaker":"I","day":1,"expected":{"category":"chat","facts":[]}}
+{"id":"S-14","transcript":"たくさんに投票します","reference":"タクさんに投票します","speaker":"C","day":2,"expected":{"category":"voteDeclare","target":"D","facts":[{"kind":"voteDeclare","target":"D"}]}}
+{"id":"S-15","transcript":"昨夜はアリスさんを守りました","speaker":"C","day":3,"expected":{"category":"guardReport","target":"A","facts":[{"kind":"guardClaim","target":"A"}]}}
+{"id":"S-16","transcript":"占い師のCOを取り下げます","speaker":"F","day":2,"expected":{"category":"coWithdraw","facts":[{"kind":"coWithdraw"}]}}

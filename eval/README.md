@@ -19,3 +19,13 @@ pnpm selfplay --games 1000 --preset 9,12 --difficulty all --assert
 - 確認用（heldout）は、分類ごとにセット単位で約2割。同じ状況の言い回し違いが学習用と確認用の両方に入らない
 - アドバイス本文の「」内の発話例は、ラベルなし（`label: null`、`split: "unlabeled"`）で入れる。人がラベルを付けてから使う
 - 1行の形: `{"id","text","label","source","split"}`
+
+## 発言の抽出の評価（EVAL-01）
+
+`pnpm eval:extraction --dataset <名前>` で `eval/datasets/<名前>.extraction.jsonl` を採点する（見本は `sample`）。結果は `eval/reports/extraction-<名前>.json`（コミットしない）。
+
+- 1行1発言の JSONL（`//` で始まる行はコメント）。形: `{"id","transcript","reference"?,"speaker","day","lastSpeaker"?,"swipeTarget"?,"claimedRole"?,"expected":{"category","target"?,"facts":[...]}}`
+- `transcript` は文字起こし（手入力の評価では打った文）、`reference` は実際に話した文。音声そのものは入れない（DEC-12）
+- `expected.facts` は talk を除いた事実。関係（`relation`）以外は話し手が `by` になる。日は比べない
+- 出すもの: 分類の正解率・対象の正解率・事実の適合率と再現率と F1・CER（`reference` がある行の平均）・分類の取り違え
+- 名前は見本の9人（A アリス〜I ソウ）。練習会のデータは名前を置き換えてから入れる
