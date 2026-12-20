@@ -992,17 +992,17 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm situations:coverage --advice` が未登録数を出し、`pnpm test src/domain/advice/situations` が成功する
   - 参照: §2.2
 
-- [ ] **ADV-03** 状況判定① 共通 C01〜C31（31状況）`L`
+- [x] **ADV-03** 状況判定① 共通 C01〜C31（31状況）`L`（完了 2026-12-21）
   - 依存: ADV-02, INF-08, INF-09
   - 完了条件: `pnpm situations:coverage --advice --series C` の未登録が0件で、テストが成功する
   - 参照: 付録B.1
 
-- [ ] **ADV-04** 状況判定② 村人 V01〜V06・占い師 F01〜F07・霊能者 M01〜M04・騎士 K01〜K04（21状況）`M`
+- [x] **ADV-04** 状況判定② 村人 V01〜V06・占い師 F01〜F07・霊能者 M01〜M04・騎士 K01〜K04（21状況）`M`（完了 2026-12-21）
   - 依存: ADV-02
   - 完了条件: `pnpm situations:coverage --advice --series V,F,M,K` の未登録が0件で、テストが成功する
   - 参照: 付録B.1
 
-- [ ] **ADV-05** 状況判定③ 人狼 W01〜W10・狂人 X01〜X05（15状況）`M`
+- [x] **ADV-05** 状況判定③ 人狼 W01〜W10・狂人 X01〜X05（15状況）`M`（完了 2026-12-21）
   - 依存: ADV-02
   - 完了条件: `pnpm situations:coverage --advice --series W,X` の未登録が0件で、テストが成功する
   - 参照: 付録B.1

@@ -1,4 +1,13 @@
 import type { Situation } from '../../content';
+import { COMMON_JUDGES } from './common';
+import {
+  KNIGHT_JUDGES,
+  MADMAN_JUDGES,
+  MEDIUM_JUDGES,
+  SEER_JUDGES,
+  VILLAGER_JUDGES,
+  WEREWOLF_JUDGES,
+} from './roles';
 import {
   ADVICE_SERIES,
   seriesOf,
@@ -12,7 +21,15 @@ import {
  * 状況 ID → 判定関数の登録表（ADV-02。PLAN §2.2）。（状況×型×レベル）はちょうど1文なので、
  * アドバイスの選択の中心は「どの状況を選ぶか」になる。判定は ADV-03〜05 で系統ごとに足す。
  */
-export const ADVICE_JUDGES: Readonly<Record<string, AdviceJudge>> = {};
+export const ADVICE_JUDGES: Readonly<Record<string, AdviceJudge>> = {
+  ...COMMON_JUDGES,
+  ...VILLAGER_JUDGES,
+  ...SEER_JUDGES,
+  ...MEDIUM_JUDGES,
+  ...KNIGHT_JUDGES,
+  ...WEREWOLF_JUDGES,
+  ...MADMAN_JUDGES,
+};
 
 /** 当てはまる状況を強い順に返す。 */
 export function matchSituations(
