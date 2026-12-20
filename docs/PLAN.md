@@ -641,7 +641,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm test src/domain/inference/zero` が成功する
   - 参照: 設計 6.5、仕様 5.7
 
-- [ ] **INF-08** 矛盾検知 C-01〜C-10 `M`
+- [x] **INF-08** 矛盾検知 C-01〜C-10 `M`（完了 2026-12-21）
   - 依存: INF-02, RULE-01, CNT-01
   - 内容: 各ルールを `(board, regulation, config) => Finding[]`（種別は確定・注意、表示文つき）にし、レギュレーション別の有効・無効を設定から読む。列挙で内訳が残らない組み合わせからも「確定」の矛盾を導く
   - 完了条件: `pnpm test src/domain/inference/contradictions` が成功する（ルールごとに成り立つ例と成り立たない例）
