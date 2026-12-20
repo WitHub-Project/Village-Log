@@ -113,7 +113,8 @@ export function createCpuBrain(opts: CpuBrainOptions): CpuBrain {
       for (const r of board.relations.slice(seenRelations))
         if (r.from === state.you && (r.type === 'question' || r.type === 'suspect') && opts.profiles[r.to])
           addressed.set(r.to, [...(addressed.get(r.to) ?? []), { from: r.from, kind: r.type }]);
-      const cpus = alivePlayers(board).filter((p) => p !== state.you && opts.profiles[p]);
+      // プロフィールのある人だけ（自動対戦では、あなたの席も CPU が受け持つ）
+      const cpus = alivePlayers(board).filter((p) => opts.profiles[p] !== undefined);
       const plan = fakePlan(state);
       const round = state.round + 1;
       const result = runRound({

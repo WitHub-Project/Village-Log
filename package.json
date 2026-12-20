@@ -34,7 +34,8 @@
     "content:build": "tsx scripts/content/build.ts",
     "content:check": "tsx scripts/content/build.ts --check",
     "situations:coverage": "tsx scripts/situations-coverage.ts",
-    "replay:update": "tsx scripts/replay-update.ts"
+    "replay:update": "tsx scripts/replay-update.ts",
+    "selfplay": "tsx eval/selfplay/cli.ts"
   },
   "dependencies": {
     "@preact/signals": "2.12.0",
