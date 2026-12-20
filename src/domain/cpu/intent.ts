@@ -1,4 +1,4 @@
-import { activeCos, alivePlayers, resultsBy, type Board } from '../board';
+import { activeCos, alivePlayers, isAlive, resultsBy, type Board } from '../board';
 import type { CpuLineCategory, UtteranceCategory } from '../content';
 import { chance, weightedIndex } from '../gm/rng';
 import type { Ballot } from '../rules/progress';
@@ -188,6 +188,19 @@ export function decideIntent(ctx: PolicyContext, input: IntentInput): CpuIntent 
     options.push({ make: () => intent(ctx, 'question', { target: quiet[0]!, speak }), weight: 1.5 });
   if (input.you !== undefined && input.you !== self && alivePlayers(ctx.board).includes(input.you))
     options.push({ make: () => intent(ctx, 'question', { target: input.you!, speak }), weight: 0.5 });
+  // 庇う: 他の人に疑われているが、自分の見立てでは白い人（人狼は仲間を庇うこともある）
+  const mates = new Set(ctx.view.knowledge.wolfMates ?? []);
+  const defendable = suspectedByOthers
+    .map((r) => r.to)
+    .find(
+      (p) =>
+        p !== self && isAlive(ctx.board, p) && ((ctx.view.truth.result.wolf[p] ?? 0) <= 0.2 || mates.has(p)),
+    );
+  if (defendable !== undefined)
+    options.push({
+      make: () => intent(ctx, 'defend', { target: defendable, speak }),
+      weight: mates.has(defendable) ? 0.8 : 1.2,
+    });
   const agreeWith = suspectedByOthers.find((r) => r.to === suspect);
   if (agreeWith)
     options.push({

@@ -38,6 +38,73 @@ const rel = (from: PlayerId, to: PlayerId, type: 'suspect' | 'defend', day = 2):
 const vote = (target: PlayerId) => ({ category: 'voteDeclare' as const, target, voteFor: target });
 const guardK = { privateResults: [{ kind: 'guard' as const, day: 2, by: C, target: G }] };
 
+/** 疑いの場面（対象は H。根拠ごとに盤面を作る）。 */
+function suspectScenes(): SituationCase[] {
+  const sus = (facts: Fact[], extra: Partial<SituationCase> = {}): SituationCase => ({
+    self: G,
+    facts,
+    intent: { category: 'suspect', target: H },
+    ...extra,
+  });
+  const talk = (by: PlayerId, mentions: PlayerId[], day = 1): Fact => ({ kind: 'talk', day, by, mentions });
+  return [
+    sus([A, B, C, D, E, F, I].flatMap((p) => [talk(p, [A]), talk(p, [B])])),
+    sus([rel(H, A, 'suspect', 1), rel(H, A, 'defend', 1), rel(H, A, 'suspect', 2), rel(H, A, 'defend', 2)]),
+    sus([co(A, 'seer'), divine(A, D, 'black'), rel(H, D, 'defend', 1)]),
+    sus([
+      { kind: 'voteDeclare', day: 1, by: H, target: A },
+      { kind: 'vote', day: 1, by: H, target: B, runoff: false },
+    ]),
+    sus([
+      rel(H, A, 'agree' as 'defend', 1),
+      rel(H, B, 'agree' as 'defend', 1),
+      rel(H, C, 'agree' as 'defend', 2),
+    ]),
+    sus([]),
+    sus([rel(H, I, 'suspect', 1), { kind: 'attack', day: 2, target: I }]),
+    sus([rel(H, I, 'defend', 1), rel(I, H, 'defend', 1), rel(H, I, 'defend', 2)]),
+    {
+      self: A,
+      facts: [co(A, 'seer'), co(H, 'seer')],
+      knowledge: { privateResults: [{ kind: 'divine', day: 1, by: A, target: I, result: 'white' }] },
+      intent: { category: 'suspect', target: H },
+    },
+    { self: B, facts: [co(B, 'medium'), co(H, 'medium')], intent: { category: 'suspect', target: H } },
+    sus([rel(H, G, 'suspect')]),
+    sus([talk(H, [], 1), talk(H, [], 1), talk(H, [], 2)]),
+    sus([co(A, 'seer'), divine(A, H, 'white')]),
+    sus([rel(H, A, 'suspect'), rel(H, B, 'suspect'), rel(H, C, 'suspect')]),
+    sus(
+      [1, 2].flatMap((d): Fact[] => [
+        { kind: 'vote', day: d, by: H, target: A, runoff: false },
+        { kind: 'vote', day: d, by: I, target: A, runoff: false },
+      ]),
+      { day: 3 },
+    ),
+    sus([co(A, 'seer'), { kind: 'relation', day: 2, from: H, to: A, type: 'question' }]),
+    sus([co(C, 'knight'), { kind: 'relation', day: 2, from: H, to: C, type: 'question' }]),
+    sus([], { events: { finalDay: true } }),
+    sus([co(A, 'seer'), divine(A, D, 'black'), rel(H, D, 'defend', 1), rel(D, H, 'defend', 1)]),
+    sus([co(A, 'seer'), divine(A, H, 'black')]),
+    { self: G, intent: { category: 'suspect', target: H }, you: H },
+    sus([co(H, 'seer', 2)]),
+    {
+      self: A,
+      facts: [co(A, 'seer'), co(H, 'seer'), divine(H, I, 'white'), divine(H, B, 'white', 2)],
+      intent: { category: 'suspect', target: H },
+    },
+    sus([{ kind: 'relation', day: 2, from: I, to: H, type: 'question' }]),
+    sus([{ kind: 'voteDeclare', day: 2, by: H, target: I }]),
+    sus([talk(H, [A]), talk(H, [B])]),
+    sus(
+      [A, B, C, D].map((p) => talk(p, [H], 2)),
+      { day: 3 },
+    ),
+    sus([co(A, 'seer'), divine(A, D, 'black', 2), rel(H, D, 'suspect', 2)]),
+    sus([co(A, 'seer'), divine(A, H, 'black'), co(E, 'seer'), divine(E, I, 'black')]),
+  ];
+}
+
 const SCENES: SituationCase[] = [
   // 役職 CO
   {
@@ -296,6 +363,74 @@ const SCENES: SituationCase[] = [
     ],
     intent: { category: 'requestTarget' },
   },
+
+  // 疑い（CPU-08。疑いの理由は見立ての根拠から）
+  ...suspectScenes(),
+  // 庇い
+  {
+    self: A,
+    facts: [co(A, 'seer'), divine(A, H, 'white'), rel(I, H, 'suspect'), rel(B, H, 'suspect')],
+    intent: { category: 'defend', target: H },
+  },
+  {
+    self: G,
+    day: 1,
+    facts: [rel(H, G, 'defend', 1), rel(H, D, 'suspect', 1)],
+    intent: { category: 'defend', target: H },
+  },
+  {
+    self: G,
+    facts: [
+      { kind: 'execute', day: 1, target: H },
+      rel(G, H, 'suspect', 1),
+      co(B, 'medium', 2),
+      { kind: 'medium', day: 2, by: B, target: H, result: 'white' },
+    ],
+    intent: { category: 'defend', target: H },
+  },
+  { self: D, facts: [rel(G, E, 'suspect')], intent: { category: 'defend', target: E } },
+  { self: D, facts: [co(D, 'seer'), divine(D, G, 'white')], intent: { category: 'defend', target: G } },
+  {
+    self: A,
+    knowledge: { privateResults: [{ kind: 'divine', day: 1, by: A, target: H, result: 'white' }] },
+    intent: { category: 'defend', target: H },
+  },
+  {
+    self: G,
+    facts: [rel(H, I, 'suspect', 1), rel(H, I, 'defend', 2)],
+    intent: { category: 'defend', target: H },
+  },
+  {
+    self: A,
+    facts: [co(A, 'seer'), divine(A, D, 'black'), rel(H, D, 'defend', 1), rel(D, H, 'defend', 1)],
+    knowledge: { privateResults: [{ kind: 'divine', day: 1, by: A, target: D, result: 'black' }] },
+    intent: { category: 'suspect', target: H },
+  },
+  {
+    self: G,
+    facts: [co(A, 'seer'), divine(A, D, 'black'), rel(H, D, 'suspect')],
+    intent: { category: 'defend', target: H },
+  },
+  // 同調
+  {
+    self: G,
+    facts: [rel(H, I, 'suspect'), { kind: 'voteDeclare', day: 2, by: H, target: I }],
+    intent: { category: 'agree', target: H, target2: I },
+  },
+  {
+    self: G,
+    facts: [co(A, 'seer'), divine(A, I, 'black'), ...[B, C, D, E].map((f) => rel(f, I, 'suspect'))],
+    intent: { category: 'agree', target: A, target2: I },
+  },
+  { self: G, intent: { category: 'agree', target: H, target2: I } },
+  {
+    self: G,
+    day: 3,
+    facts: [{ kind: 'execute', day: 1, target: B }],
+    intent: { category: 'agree', target: H },
+  },
+  { self: G, intent: { category: 'agree', target: H }, you: H },
+  { self: G, facts: [co(A, 'seer')], knowledge: {}, intent: { category: 'agree', target: H, target2: I } },
 ];
 
 describe('当てはまったセットを文にできる', () => {
@@ -315,20 +450,7 @@ describe('当てはまったセットを文にできる', () => {
     }
   });
   it('登録した判定は、どれかの場面で一度は当てはまる', () => {
-    const scoped = Object.keys(SITUATION_JUDGES).filter((id) => {
-      const category = sets.find((s) => s.id === id)!.category;
-      return [
-        'roleCo',
-        'resultReport',
-        'morningReaction',
-        'executionReaction',
-        'lastWords',
-        'gameEnd',
-        'voteDeclare',
-        'proposeProgress',
-        'requestTarget',
-      ].includes(category);
-    });
+    const scoped = Object.keys(SITUATION_JUDGES);
     expect(scoped.filter((id) => !fired.has(id))).toEqual([]);
   });
 });

@@ -80,3 +80,20 @@ export function declarationsToday(s: SituationInput): Map<PlayerId, PlayerId> {
   for (const d of s.board.declarations) if (d.day === s.board.day) out.set(d.by, d.target);
   return out;
 }
+
+/** 話すときに使う見立て（人狼は仲間を知らない村人としての見立て）。 */
+export const seen = (s: SituationInput) =>
+  s.view.knowledge.role === 'werewolf' ? s.view.cover : s.view.truth;
+
+/** 見立ての根拠のうち、ある特徴（なければ undefined）。 */
+export const evidenceOf = (s: SituationInput, p: PlayerId, feature: string) =>
+  seen(s).players[p]?.evidence.find((e) => e.feature === feature);
+
+/** 自分以外が今日向けた関係。 */
+export const relationsToday = (s: SituationInput, type?: string) =>
+  s.board.relations.filter((r) => r.day === s.board.day && (type === undefined || r.type === type));
+
+/** 黒の結果が出ている人（死者を含む）。 */
+export const blacks = (s: SituationInput): PlayerId[] => [
+  ...new Set(s.board.results.filter((r) => r.result === 'black').map((r) => r.target)),
+];
