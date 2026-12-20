@@ -585,7 +585,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm test scripts/content/dictionaries` が成功する
   - 参照: 仕様 4、設計 7.1
 
-- [ ] **CNT-10** 発言分類の初期データ `S`
+- [x] **CNT-10** 発言分類の初期データ `S`（完了 2026-12-21）
   - 依存: CNT-04, NLU-03
   - 内容: CPU セリフ1,480文を NLU-03 の対応表で分類ラベル付きの例文にする（差し込み欄は仮の名前で埋める）。アドバイス本文の「」内の発話例も加える。学習用と確認用（held-out）に分けて `eval/datasets/utterances.seed.jsonl` に置く
   - 完了条件: `pnpm eval:dataset` が件数と分類ごとの分布を出す

@@ -36,7 +36,8 @@
     "situations:coverage": "tsx scripts/situations-coverage.ts",
     "replay:update": "tsx scripts/replay-update.ts",
     "selfplay": "tsx eval/selfplay/cli.ts",
-    "content:seed": "tsx scripts/content/seed.ts"
+    "content:seed": "tsx scripts/content/seed.ts",
+    "eval:dataset": "tsx scripts/eval/dataset-cli.ts"
   },
   "dependencies": {
     "@preact/signals": "2.12.0",
