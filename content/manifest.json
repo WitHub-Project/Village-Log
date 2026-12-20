@@ -29,8 +29,8 @@
       "kind": "rules",
       "contentVersion": "1.0.0",
       "path": "rules.v1.json",
-      "sha256": "a40f3b9ef1afb77eadc80d24a652898f8ef40aecba28d98fca5f79435df05545",
-      "bytes": 3214,
+      "sha256": "a6fcb47d39ed3859f0da2dfc4a063cc440234bbf23022e0566af12c8793b08b1",
+      "bytes": 3215,
       "draft": true
     }
   ]

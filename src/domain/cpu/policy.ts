@@ -1,6 +1,6 @@
 import { activeCos, alivePlayers, resultsBy, type Board } from '../board';
 import type { Difficulty, PersonalityParams } from '../content';
-import { pick, shuffle, type Rng } from '../gm/rng';
+import { chance, pick, shuffle, type Rng } from '../gm/rng';
 import { tally, type Ballot } from '../rules/progress';
 import {
   type ClaimableRole,
@@ -72,18 +72,36 @@ export function chooseVote(
   const truth = ctx.view.truth.result.wolf;
   const cover = ctx.view.cover.result.wolf;
   const profile = profileOf(ctx.difficulty);
+  // 初級の人狼は仲間を守らず、村人のふりの見立てのまま入れる
+  if (role === 'werewolf' && !profile.wolvesProtectMates) return argmax(pool, (p) => cover[p] ?? 0, ctx.rng);
   if (role === 'werewolf') {
     const m = mates(ctx);
     const { top, max } = tally(ballots);
     if (top.length === 1 && max >= 2 && m.has(top[0]!) && pool.includes(top[0]!)) return top[0];
     const notMates = pool.filter((p) => !m.has(p));
-    // 上級は仲間と票を分ける（仲間が入れた人は避ける）
-    const mateTargets = new Set(ballots.filter((b) => m.has(b.by)).map((b) => b.target));
-    const split = profile.splitWolfVotes ? notMates.filter((p) => !mateTargets.has(p)) : [];
+    // 上級は仲間と票を分ける: 仲間が上限まで入れた人は、自分の票がなくても吊れそう（2票以上の差で先頭）なら避ける。
+    // 票が要るときは合わせる
+    const mateVotes = new Map<PlayerId, number>();
+    const votes = new Map<PlayerId, number>();
+    for (const b of ballots) {
+      votes.set(b.target, (votes.get(b.target) ?? 0) + 1);
+      if (m.has(b.by)) mateVotes.set(b.target, (mateVotes.get(b.target) ?? 0) + 1);
+    }
+    const safelyAhead = (p: PlayerId) => {
+      const mine = votes.get(p) ?? 0;
+      const rival = Math.max(0, ...[...votes].filter(([q]) => q !== p).map(([, n]) => n));
+      return mine - rival >= 3;
+    };
+    const cap = profile.wolfVoteCap;
+    const split = cap > 0 ? notMates.filter((p) => (mateVotes.get(p) ?? 0) < cap || !safelyAhead(p)) : [];
     const choices = split.length ? split : notMates.length ? notMates : pool;
+    // 上級は自分の宣言どおりに入れる（宣言と違う投票は目立つ）
+    const declared = ballots.find((b) => b.by === ctx.view.self)?.target;
+    if (cap > 0 && declared !== undefined && choices.includes(declared)) return declared;
     return argmax(choices, (p) => cover[p] ?? 0, ctx.rng);
   }
-  if (role === 'madman') return argmax(pool, (p) => -(truth[p] ?? 0), ctx.rng);
+  // 初級の狂人は白い人を狙わず、村人と同じ見立てで入れる
+  if (role === 'madman' && profile.madmanTargetsWhites) return argmax(pool, (p) => -(truth[p] ?? 0), ctx.rng);
   const blacks = myBlacks(ctx).filter((p) => pool.includes(p));
   if (role === 'seer' && blacks.length) return argmax(blacks, (p) => truth[p] ?? 0, ctx.rng);
   // 上級は吊り数を数え、余裕があれば偽らしい占い師 CO から吊る
@@ -96,7 +114,12 @@ export function chooseVote(
     if (fakes.length && remainingExecutions(alive) > wolvesLeft)
       return argmax(fakes, (p) => truth[p] ?? 0, ctx.rng);
   }
-  return argmax(pool, (p) => truth[p] ?? 0, ctx.rng);
+  // 初級は迷ったら投票宣言の多い人に寄せる（あなたの宣言にもついてくる）
+  const crowd = (p: PlayerId) =>
+    profile.followCrowd > 0 && ballots.length
+      ? (profile.followCrowd * ballots.filter((b) => b.target === p).length) / ballots.length
+      : 0;
+  return argmax(pool, (p) => (truth[p] ?? 0) + crowd(p), ctx.rng);
 }
 
 // ---- 夜の行動 ----
@@ -260,7 +283,16 @@ export function fakeDivine(
   ctx: PolicyContext,
   reported: readonly PlayerId[] = [],
 ): { target: PlayerId; result: Color } | undefined {
-  const done = new Set([...reported, ...resultsBy(ctx.board, ctx.view.self, 'divine').map((r) => r.target)]);
+  const mine = resultsBy(ctx.board, ctx.view.self, 'divine');
+  // 初級の騙りは、ときどき前に占った人へ逆の結果を出す（C-03。確定情報だけでも偽物と分かる）
+  const again = mine.filter(
+    (r) => ctx.board.status[r.target]?.alive !== false && !reported.includes(r.target),
+  );
+  if (again.length && chance(ctx.rng, profileOf(ctx.difficulty).blunderRate)) {
+    const r = pick(ctx.rng, again);
+    return { target: r.target, result: r.result === 'black' ? 'white' : 'black' };
+  }
+  const done = new Set([...reported, ...mine.map((r) => r.target)]);
   const pool = others(ctx).filter((p) => !done.has(p) && !activeCos(ctx.board).some((c) => c.by === p));
   if (pool.length === 0) return undefined;
   const role = roleOf(ctx);

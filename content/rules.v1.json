@@ -112,7 +112,7 @@
   "displayStep": 0.05,
   "hiddenRoleWeights": {
     "seer": 0.05,
-    "medium": 0.5,
+    "medium": 0.25,
     "knight": 1
   },
   "adviceWeights": {

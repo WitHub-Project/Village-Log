@@ -21,8 +21,14 @@ export interface DifficultyProfile {
   readonly blunderRate: number;
   /** 騙りの確率にかける数。 */
   readonly fakeRateScale: number;
-  /** 人狼は仲間と同じ人に票を入れない（票を分ける）。 */
-  readonly splitWolfVotes: boolean;
+  /** 人狼は仲間と票を分ける: 仲間がこの数だけ入れた人には入れない（0 は分けない）。 */
+  readonly wolfVoteCap: number;
+  /** 人狼が投票で仲間を守る（仲間を避け、吊られそうな仲間には合わせる）。 */
+  readonly wolvesProtectMates: boolean;
+  /** 狂人が投票で白い人（村人らしい人）を狙う。 */
+  readonly madmanTargetsWhites: boolean;
+  /** 村人陣営の投票で、その日の投票宣言の多い人に寄せる重み（宣言の割合にかける）。 */
+  readonly followCrowd: number;
   /** 人狼陣営が数で上回ったら、自分からパワープレイを持ちかける。 */
   readonly powerPlay: boolean;
   /** 吊り数に余裕があれば、偽らしい占い師 CO を先に吊る（ローラー）。 */
@@ -33,9 +39,12 @@ export const DIFFICULTY_PROFILES: Readonly<Record<Difficulty, DifficultyProfile>
   easy: {
     useFeatures: false,
     useLines: false,
-    blunderRate: 0.25,
-    fakeRateScale: 0.5,
-    splitWolfVotes: false,
+    blunderRate: 1,
+    fakeRateScale: 0.1,
+    wolfVoteCap: 0,
+    wolvesProtectMates: false,
+    madmanTargetsWhites: false,
+    followCrowd: 1,
     powerPlay: false,
     countExecutions: false,
   },
@@ -44,7 +53,10 @@ export const DIFFICULTY_PROFILES: Readonly<Record<Difficulty, DifficultyProfile>
     useLines: false,
     blunderRate: 0,
     fakeRateScale: 1,
-    splitWolfVotes: false,
+    wolfVoteCap: 0,
+    wolvesProtectMates: true,
+    madmanTargetsWhites: true,
+    followCrowd: 0,
     powerPlay: false,
     countExecutions: false,
   },
@@ -53,7 +65,10 @@ export const DIFFICULTY_PROFILES: Readonly<Record<Difficulty, DifficultyProfile>
     useLines: true,
     blunderRate: 0,
     fakeRateScale: 1,
-    splitWolfVotes: true,
+    wolfVoteCap: 1,
+    wolvesProtectMates: true,
+    madmanTargetsWhites: true,
+    followCrowd: 0,
     powerPlay: true,
     countExecutions: true,
   },

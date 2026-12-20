@@ -83,4 +83,4 @@ export function specPersonality(id: Personality): PersonalityParams {
 }
 
 /** 潜伏の重みの初期値（ADR 0005。rules.v1.json と同じ値）。 */
-export const SPEC_HIDDEN_ROLE_WEIGHTS = { seer: 0.05, medium: 0.5, knight: 1 } as const;
+export const SPEC_HIDDEN_ROLE_WEIGHTS = { seer: 0.05, medium: 0.25, knight: 1 } as const;
