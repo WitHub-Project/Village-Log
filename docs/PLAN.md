@@ -561,7 +561,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm test scripts/content/personalities` が成功する
   - 参照: セリフライブラリ「性格の言い回し」、設計 7.3
 
-- [ ] **CNT-06** キャラクター名簿と肖像 `M`
+- [x] **CNT-06** キャラクター名簿と肖像 `M`（完了 2026-12-21）
   - 依存: CNT-02
   - 内容: `characters.v1.json`（12名: id・表示名（カナ）・ローマ字・性別・性格・副題（Gentle など）・肖像・色）。sharp で合成画像から12枚を切り出し（座標は `scripts/assets/crop-table.json`）、WebP の256px・512px を `public/characters/` に置く。ユウマ・アリスは chatty（GAP-02）。個別の原画が届いたら差し替える
   - 完了条件: `pnpm assets:characters` で12枚ができ、`pnpm test scripts/content/characters`（男女6名ずつ、性格3・3・4・2）が成功する

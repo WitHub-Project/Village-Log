@@ -7,6 +7,7 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import writeXlsxFile from 'write-excel-file/node';
+import { CHARACTER_HEADER, CHARACTER_ROWS, CHARACTER_SHEET } from './seed/characters';
 import { DICTIONARY_HEADER, DICTIONARY_ROWS, DICTIONARY_SHEET } from './seed/dictionaries';
 import { REGULATION_HEADER, REGULATION_ROWS, REGULATION_SHEET } from './seed/regulations';
 import {
@@ -24,6 +25,10 @@ const SEEDS: Readonly<Record<string, { file: string; sheets: readonly { name: st
   regulations: {
     file: 'content-src/regulations.xlsx',
     sheets: [{ name: REGULATION_SHEET, rows: [REGULATION_HEADER, ...REGULATION_ROWS] }],
+  },
+  characters: {
+    file: 'content-src/characters.xlsx',
+    sheets: [{ name: CHARACTER_SHEET, rows: [CHARACTER_HEADER, ...CHARACTER_ROWS] }],
   },
   dictionaries: {
     file: 'content-src/dictionaries.xlsx',

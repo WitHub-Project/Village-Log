@@ -1,0 +1,69 @@
+{
+  "source": "assets-src/characters/cpu12.jpg",
+  "width": 2720,
+  "height": 1530,
+  "size": 338,
+  "sizes": [256, 512],
+  "cards": [
+    {
+      "id": "taku",
+      "left": 127,
+      "top": 278
+    },
+    {
+      "id": "ren",
+      "left": 552,
+      "top": 278
+    },
+    {
+      "id": "gaku",
+      "left": 980,
+      "top": 278
+    },
+    {
+      "id": "sou",
+      "left": 1407,
+      "top": 278
+    },
+    {
+      "id": "kei",
+      "left": 1832,
+      "top": 278
+    },
+    {
+      "id": "yuma",
+      "left": 2257,
+      "top": 278
+    },
+    {
+      "id": "haru",
+      "left": 127,
+      "top": 922
+    },
+    {
+      "id": "hina",
+      "left": 552,
+      "top": 922
+    },
+    {
+      "id": "rui",
+      "left": 980,
+      "top": 922
+    },
+    {
+      "id": "mio",
+      "left": 1407,
+      "top": 922
+    },
+    {
+      "id": "chika",
+      "left": 1832,
+      "top": 922
+    },
+    {
+      "id": "alice",
+      "left": 2257,
+      "top": 922
+    }
+  ]
+}

@@ -1,0 +1,164 @@
+{
+  "kind": "characters",
+  "schemaVersion": 1,
+  "contentVersion": "1.0.0",
+  "draft": true,
+  "characters": [
+    {
+      "id": "taku",
+      "name": "タク",
+      "romaji": "Taku",
+      "gender": "male",
+      "personality": "calm",
+      "subtitle": "Gentle",
+      "portrait": {
+        "small": "characters/taku-256.webp",
+        "large": "characters/taku-512.webp"
+      },
+      "color": "#4cc38a"
+    },
+    {
+      "id": "ren",
+      "name": "レン",
+      "romaji": "Ren",
+      "gender": "male",
+      "personality": "bold",
+      "subtitle": "Aggressive",
+      "portrait": {
+        "small": "characters/ren-256.webp",
+        "large": "characters/ren-512.webp"
+      },
+      "color": "#f2626b"
+    },
+    {
+      "id": "gaku",
+      "name": "ガク",
+      "romaji": "Gaku",
+      "gender": "male",
+      "personality": "bold",
+      "subtitle": "Bold",
+      "portrait": {
+        "small": "characters/gaku-256.webp",
+        "large": "characters/gaku-512.webp"
+      },
+      "color": "#f2626b"
+    },
+    {
+      "id": "sou",
+      "name": "ソウ",
+      "romaji": "Sou",
+      "gender": "male",
+      "personality": "careful",
+      "subtitle": "Cautious",
+      "portrait": {
+        "small": "characters/sou-256.webp",
+        "large": "characters/sou-512.webp"
+      },
+      "color": "#5b9cf0"
+    },
+    {
+      "id": "kei",
+      "name": "ケイ",
+      "romaji": "Kei",
+      "gender": "male",
+      "personality": "careful",
+      "subtitle": "Prudent",
+      "portrait": {
+        "small": "characters/kei-256.webp",
+        "large": "characters/kei-512.webp"
+      },
+      "color": "#5b9cf0"
+    },
+    {
+      "id": "yuma",
+      "name": "ユウマ",
+      "romaji": "Yuma",
+      "gender": "male",
+      "personality": "chatty",
+      "subtitle": "Stylish",
+      "portrait": {
+        "small": "characters/yuma-256.webp",
+        "large": "characters/yuma-512.webp"
+      },
+      "color": "#f5a04a"
+    },
+    {
+      "id": "haru",
+      "name": "ハル",
+      "romaji": "Haru",
+      "gender": "female",
+      "personality": "calm",
+      "subtitle": "Gentle",
+      "portrait": {
+        "small": "characters/haru-256.webp",
+        "large": "characters/haru-512.webp"
+      },
+      "color": "#4cc38a"
+    },
+    {
+      "id": "hina",
+      "name": "ヒナ",
+      "romaji": "Hina",
+      "gender": "female",
+      "personality": "calm",
+      "subtitle": "Mild",
+      "portrait": {
+        "small": "characters/hina-256.webp",
+        "large": "characters/hina-512.webp"
+      },
+      "color": "#4cc38a"
+    },
+    {
+      "id": "rui",
+      "name": "ルイ",
+      "romaji": "Rui",
+      "gender": "female",
+      "personality": "bold",
+      "subtitle": "Aggressive",
+      "portrait": {
+        "small": "characters/rui-256.webp",
+        "large": "characters/rui-512.webp"
+      },
+      "color": "#f2626b"
+    },
+    {
+      "id": "mio",
+      "name": "ミオ",
+      "romaji": "Mio",
+      "gender": "female",
+      "personality": "careful",
+      "subtitle": "Cautious",
+      "portrait": {
+        "small": "characters/mio-256.webp",
+        "large": "characters/mio-512.webp"
+      },
+      "color": "#5b9cf0"
+    },
+    {
+      "id": "chika",
+      "name": "チカ",
+      "romaji": "Chika",
+      "gender": "female",
+      "personality": "careful",
+      "subtitle": "Prudent",
+      "portrait": {
+        "small": "characters/chika-256.webp",
+        "large": "characters/chika-512.webp"
+      },
+      "color": "#5b9cf0"
+    },
+    {
+      "id": "alice",
+      "name": "アリス",
+      "romaji": "Alice",
+      "gender": "female",
+      "personality": "chatty",
+      "subtitle": "Stylish",
+      "portrait": {
+        "small": "characters/alice-256.webp",
+        "large": "characters/alice-512.webp"
+      },
+      "color": "#f5a04a"
+    }
+  ]
+}
