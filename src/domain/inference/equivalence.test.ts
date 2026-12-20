@@ -120,6 +120,11 @@ function caseArb(n: number): fc.Arbitrary<Case> {
     const options: fc.Arbitrary<InferenceOptions> = fc.record({
       logMultipliers: fc.dictionary(pid, fc.double({ min: -1.5, max: 1.5, noNaN: true }), { maxKeys: n }),
       multiplierScope: fc.constantFrom('wolves' as const, 'wolfSide' as const),
+      hiddenRoleWeights: fc.record({
+        seer: fc.double({ min: 0.01, max: 1, noNaN: true }),
+        medium: fc.double({ min: 0.01, max: 1, noNaN: true }),
+        knight: fc.double({ min: 0.01, max: 1, noNaN: true }),
+      }),
     });
     return fc.record({
       n: fc.constant(n),

@@ -10,7 +10,7 @@ import {
   type Role,
 } from '../types';
 import { emptyClaimTruth, premisesOf, privateChecks, type Premises, type Result } from './premises';
-import type { InferenceOptions, InferenceResult } from './types';
+import { hiddenLogWeights, type InferenceOptions, type InferenceResult } from './types';
 
 /**
  * 高速な列挙（設計 6.1・6.2。INF-02）。
@@ -53,6 +53,8 @@ export interface EnumerationTable {
   readonly termFreeRoles: Uint8Array;
   /** 項ごとの CO 者の役職（CODE。添字は 項 × CO者数 ＋ CO者の番号）。 */
   readonly termClaimRoles: Uint8Array;
+  /** 項ごとの、本物が潜伏している役職（名乗っていない人が持つ役職。SPECIAL_BIT の和）。 */
+  readonly termHidden: Uint8Array;
   /** 項ごとの、本物の占い師・霊能者の CO 者の番号（いなければ -1）。 */
   readonly termSeer: Int8Array;
   readonly termMedium: Int8Array;
@@ -223,6 +225,7 @@ export function buildTable(premises: Premises, regulation: Regulation): Enumerat
   const termClaimRoles: number[] = [];
   const termSeer: number[] = [];
   const termMedium: number[] = [];
+  const termHidden: number[] = [];
 
   const specials = SPECIALS.filter((r) => regulation.roles[r] === 1);
   const roles = new Uint8Array(C);
@@ -248,7 +251,7 @@ export function buildTable(premises: Premises, regulation: Regulation): Enumerat
     const used = new Uint8Array(C);
     let seerAt = -1;
     let mediumAt = -1;
-    const place = (k: number, freeRoles: number, inFree: number): void => {
+    const place = (k: number, freeRoles: number, inFree: number, hiddenBits: number): void => {
       if (k === specials.length) {
         if (inFree > freeSize) return;
         if (neverLie) for (let c = 0; c < C; c++) if (inU[c] && !used[c]) return; // 村人陣営の CO 者は騙らない
@@ -261,12 +264,13 @@ export function buildTable(premises: Premises, regulation: Regulation): Enumerat
         termFreeRoles.push(freeRoles);
         termSeer.push(seerAt);
         termMedium.push(mediumAt);
+        termHidden.push(freeRoles | hiddenBits);
         for (let c = 0; c < C; c++) termClaimRoles.push(roles[c]!);
         return;
       }
       const r = specials[k]!;
       // 潜伏（残りの人のだれか）
-      place(k + 1, freeRoles | SPECIAL_BIT[r], inFree + 1);
+      place(k + 1, freeRoles | SPECIAL_BIT[r], inFree + 1, hiddenBits);
       // CO 者のだれか
       for (let c = 0; c < C; c++) {
         if (used[c] || !canHold(c, r)) continue;
@@ -274,14 +278,15 @@ export function buildTable(premises: Premises, regulation: Regulation): Enumerat
         roles[c] = CODE[r];
         if (r === 'seer') seerAt = c;
         if (r === 'medium') mediumAt = c;
-        place(k + 1, freeRoles, inFree);
+        const claimed = r !== 'madman' && (claimSets[c] as readonly string[]).includes(r);
+        place(k + 1, freeRoles, inFree, r === 'madman' || claimed ? hiddenBits : hiddenBits | SPECIAL_BIT[r]);
         if (r === 'seer') seerAt = -1;
         if (r === 'medium') mediumAt = -1;
         roles[c] = CODE.villager;
         used[c] = 0;
       }
     };
-    place(0, 0, 0);
+    place(0, 0, 0, 0);
   });
 
   const ws = Int32Array.from(wolfSets);
@@ -304,6 +309,7 @@ export function buildTable(premises: Premises, regulation: Regulation): Enumerat
     termClaimRoles: Uint8Array.from(termClaimRoles),
     termSeer: ts,
     termMedium: tm,
+    termHidden: Uint8Array.from(termHidden),
     structureKey: structureKeyOf(premises, regulation),
     wolfOk: wolfOkOf(ws, checks),
     termOk: termOkOf(ws, tw, ts, tm, checks),
@@ -384,6 +390,15 @@ export function evaluateTable(
   if (wolfSide && table.regulation.roles.madman)
     shift += Math.max(0, sorted[table.regulation.roles.werewolf] ?? 0);
   const eL = Float64Array.from(L, (x) => Math.exp(x));
+  // 潜伏の重み（termHidden の占い・霊能・騎士のビットから引く）
+  const hidden = hiddenLogWeights(options);
+  const hiddenFactor = Float64Array.from({ length: 16 }, (_, bits) =>
+    Math.exp(
+      (bits & SPECIAL_BIT.seer ? hidden.seer : 0) +
+        (bits & SPECIAL_BIT.medium ? hidden.medium : 0) +
+        (bits & SPECIAL_BIT.knight ? hidden.knight : 0),
+    ),
+  );
   const eLwolfSide = wolfSide ? eL : new Float64Array(n).fill(1);
 
   // 知識
@@ -450,7 +465,7 @@ export function evaluateTable(
     if (ways === 0) continue;
 
     // 重み（W の倍率 × CO 者・潜伏の狂人の倍率 × 配り方の数）
-    let factor = Math.exp(wolfSetLog[wi]!);
+    let factor = Math.exp(wolfSetLog[wi]!) * hiddenFactor[table.termHidden[t]! & 7]!;
     let claimMad = -1;
     for (let c = 0; c < C; c++)
       if (table.termClaimRoles[base + c] === CODE.madman) claimMad = index.get(claimants[c]!)!;

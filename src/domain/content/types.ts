@@ -236,6 +236,8 @@ export interface RulesContent extends ContentHeader<'rules'> {
   };
   /** 人狼度の表示の刻み（0.05）。 */
   readonly displayStep: number;
+  /** 役職の本物が潜伏している内訳の重み（0〜1。ADR 0005）。 */
+  readonly hiddenRoleWeights: { readonly seer: number; readonly medium: number; readonly knight: number };
   /** アドバイスの採点の重み（設計 7.2）。 */
   readonly adviceWeights: {
     readonly situation: number;

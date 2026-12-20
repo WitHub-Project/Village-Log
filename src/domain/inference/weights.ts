@@ -5,7 +5,7 @@ import { buildTable, evaluateTable, type EnumerationTable } from './enumerate';
 import { countFeatures, logMultipliersOf, strongestEvidence, type Evidence } from './features';
 import { DEFAULT_LINE_WEIGHTS, type LineWeights } from './lines';
 import { premisesOf } from './premises';
-import type { InferenceResult, MultiplierScope } from './types';
+import type { InferenceOptions, InferenceResult, MultiplierScope } from './types';
 
 /**
  * 重み付きの推理（設計 6.2、仕様 5.4・5.7。INF-05）。
@@ -22,6 +22,8 @@ export interface WeightOptions {
   /** 表示の刻み（既定 0.05）。 */
   readonly displayStep?: number;
   readonly scope?: MultiplierScope;
+  /** 役職の本物が潜伏している内訳の重み（rules.v1.json の hiddenRoleWeights。ADR 0005）。 */
+  readonly hiddenRoleWeights?: InferenceOptions['hiddenRoleWeights'];
   /** false なら特徴を使わず、確定情報だけで推理する（初級の CPU。仕様 6.6）。 */
   readonly useFeatures?: boolean;
   /** 列挙の表（CPU ごとの見立てで共有するとき）。 */
@@ -91,6 +93,7 @@ export function weighInference(
   const result = evaluateTable(table, knowledge, {
     logMultipliers: L,
     multiplierScope: opts.scope ?? 'wolves',
+    ...(opts.hiddenRoleWeights ? { hiddenRoleWeights: opts.hiddenRoleWeights } : {}),
   });
 
   const players: Record<PlayerId, Assessment> = {};

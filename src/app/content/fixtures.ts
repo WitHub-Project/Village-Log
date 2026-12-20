@@ -114,6 +114,7 @@ export function sampleContent(): { [K in ContentKind]: ContentOf<K> } {
       lineWeights: { defend: 1, agree: 0.5, sameVote: 0.5, suspect: -1 },
       thresholds: { autoConfirm: 0.9, classify: 0.5 },
       displayStep: 0.05,
+      hiddenRoleWeights: { seer: 0.05, medium: 0.5, knight: 1 },
       adviceWeights: { situation: 0.4, similarity: 0.3, pendingAction: 0.2, contradiction: 0.1, recentlyShown: -0.5 },
       recentWindowMs: 300000,
     },

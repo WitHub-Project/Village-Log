@@ -222,6 +222,11 @@ export const RulesSchema = v.strictObject({
   lineWeights: v.strictObject({ defend: v.number(), agree: v.number(), sameVote: v.number(), suspect: v.number() }),
   thresholds: v.strictObject({ autoConfirm: probability, classify: probability }),
   displayStep: v.pipe(v.number(), v.minValue(0.01), v.maxValue(0.5)),
+  hiddenRoleWeights: v.strictObject({
+    seer: v.pipe(v.number(), v.gtValue(0), v.maxValue(1)),
+    medium: v.pipe(v.number(), v.gtValue(0), v.maxValue(1)),
+    knight: v.pipe(v.number(), v.gtValue(0), v.maxValue(1)),
+  }),
   adviceWeights: v.strictObject({
     situation: v.number(),
     similarity: v.number(),

@@ -1,6 +1,7 @@
 import type { Board } from '../board';
 import { invariant } from '../shared/assert';
 import {
+  isClaimable,
   CLAIMABLE_ROLES,
   ROLES,
   teamOf,
@@ -11,7 +12,7 @@ import {
   type Role,
 } from '../types';
 import { emptyClaimTruth, premisesOf, privateChecks, type Premises, type Result } from './premises';
-import type { InferenceOptions, InferenceResult } from './types';
+import { hiddenLogWeights, type InferenceOptions, type InferenceResult } from './types';
 
 /** オラクルが扱う最大の人数（全列挙なので小さな村だけ。テストの正解に使う）。 */
 export const ORACLE_MAX_PLAYERS = 9;
@@ -40,6 +41,7 @@ export function oracleInfer(
 
   const scope = options.multiplierScope ?? 'wolves';
   const L = options.logMultipliers ?? {};
+  const hidden = hiddenLogWeights(options);
   const priv = privateChecks(knowledge);
 
   const wolfW = new Map<PlayerId, number>();
@@ -70,8 +72,11 @@ export function oracleInfer(
   // 対数の重み（倍率は範囲に入る役職の人にだけ掛かる）
   const logWeights = assignments.map((a) =>
     a.reduce((s, role, j) => {
+      const p = premises.players[j]!;
       const inScope = scope === 'wolves' ? role === 'werewolf' : teamOf(role) === 'wolf';
-      return inScope ? s + (L[premises.players[j]!] ?? 0) : s;
+      let x = inScope ? s + (L[p] ?? 0) : s;
+      if (isClaimable(role) && !premises.claimants[role].includes(p)) x += hidden[role];
+      return x;
     }, 0),
   );
   const max = logWeights.length ? Math.max(...logWeights) : 0;

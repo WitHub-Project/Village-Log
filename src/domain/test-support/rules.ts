@@ -1,4 +1,5 @@
-import type { ContradictionId, ContradictionRule, FeatureId } from '../content';
+import type { ContradictionId, ContradictionRule, FeatureId, PersonalityParams } from '../content';
+import type { Personality } from '../types';
 
 /** 特徴の倍率の初期値（仕様 5.4。確黒とのラインは仮に1.3）。rules.v1.json（CNT-08）と同じ値にする。 */
 export const SPEC_FEATURE_MULTIPLIERS: Readonly<Record<FeatureId, { readonly multiplier: number }>> = {
@@ -60,3 +61,26 @@ export const SPEC_CONTRADICTIONS: Readonly<Record<ContradictionId, Contradiction
     message: '今日は最終日。間違えると人狼の勝ち',
   },
 };
+
+/** 性格の数値（付録B.3。personalities.v1.json と同じ値）。 */
+export function specPersonality(id: Personality): PersonalityParams {
+  const i = { calm: 0, bold: 1, careful: 2, chatty: 3 }[id];
+  return {
+    id,
+    label: ['穏やか', '強気', '慎重', 'おしゃべり'][i]!,
+    description: '',
+    firstPerson: { male: 'わたし', female: 'わたし' },
+    callStyle: id === 'bold' ? 'plain' : 'san',
+    speakProbability: [0.5, 0.6, 0.4, 0.8][i]!,
+    suspicionThreshold: [0.4, 0.25, 0.4, 0.3][i]!,
+    minEvidence: id === 'careful' ? 2 : 0,
+    opinionFlexibility: [0.7, 0.2, 0.4, 0.8][i]!,
+    fakeSeerRateAsWolf: [0.2, 0.6, 0.3, 0.4][i]!,
+    fakeRateAsMadman: [0.5, 0.8, 0.5, 0.7][i]!,
+    voice: { pitch: 1, rate: 1 },
+    color: '#888888',
+  };
+}
+
+/** 潜伏の重みの初期値（ADR 0005。rules.v1.json と同じ値）。 */
+export const SPEC_HIDDEN_ROLE_WEIGHTS = { seer: 0.05, medium: 0.5, knight: 1 } as const;

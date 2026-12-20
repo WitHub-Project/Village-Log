@@ -10,6 +10,22 @@ export interface InferenceOptions {
   /** 各人の対数倍率 L_j（設計 6.2）。無ければ 0。 */
   readonly logMultipliers?: Readonly<Record<PlayerId, number>>;
   readonly multiplierScope?: MultiplierScope;
+  /**
+   * 役職の本物が潜伏している（CO も結果の申告もしていない）内訳に掛ける重み（0 より大きく 1 以下。既定は 1）。
+   * 本物の占い師はふつう初日に名乗るので、潜伏の内訳を軽くする（ADR 0005）。
+   */
+  readonly hiddenRoleWeights?: Readonly<Partial<Record<ClaimableRole, number>>>;
+}
+
+/** 潜伏の重みの対数（役職ごと）。 */
+export function hiddenLogWeights(options: InferenceOptions): Record<ClaimableRole, number> {
+  const out = { seer: 0, medium: 0, knight: 0 };
+  for (const r of ['seer', 'medium', 'knight'] as const) {
+    const w = options.hiddenRoleWeights?.[r] ?? 1;
+    if (!(w > 0 && w <= 1)) throw new Error(`潜伏の重みは 0 より大きく 1 以下（${r}: ${w}）`);
+    out[r] = Math.log(w);
+  }
+  return out;
 }
 
 /** 推理の結果（オラクルと高速版で同じ形）。 */
