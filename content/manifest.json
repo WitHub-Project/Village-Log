@@ -32,6 +32,14 @@
       "sha256": "a6fcb47d39ed3859f0da2dfc4a063cc440234bbf23022e0566af12c8793b08b1",
       "bytes": 3215,
       "draft": true
+    },
+    {
+      "kind": "dictionaries",
+      "contentVersion": "1.0.0",
+      "path": "dictionaries.v1.json",
+      "sha256": "02ca00612f8562be3dd14c3ae0b87afe65ce408111d26801d0f8efc8aa8b559c",
+      "bytes": 3013,
+      "draft": true
     }
   ]
 }

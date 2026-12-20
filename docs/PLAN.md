@@ -579,7 +579,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm test scripts/content/rules` が成功する
   - 参照: 仕様 5.3・5.4・5.5、設計 7.2
 
-- [ ] **CNT-09** 言い換え辞書 `S`
+- [x] **CNT-09** 言い換え辞書 `S`（完了 2026-12-21）
   - 依存: CNT-02
   - 内容: `content-src/dictionaries.xlsx` を正にして `dictionaries.v1.json` を作る。言い換え（占い→占い師、人外→人狼陣営、黒出し→黒判定など、仕様 4・設計 7.1 の例と追加分）、役職名の別名、白黒・投票の言い回し。draft（監修は REL-03）
   - 完了条件: `pnpm test scripts/content/dictionaries` が成功する
