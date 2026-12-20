@@ -529,7 +529,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
 
 #### 配信データ（CNT）
 
-- [ ] **CNT-01** 配信データの型とスキーマ、コード上の名前の対応表 `M`
+- [x] **CNT-01** 配信データの型とスキーマ、コード上の名前の対応表 `M`（完了 2026-12-21）
   - 依存: DOM-01
   - 内容: 型は `src/domain/content/types.ts`、Valibot のスキーマは `src/app/content/schema.ts`（型と一致することを型テストで保証する）。対象は advices・cpuLines・personalities・characters・regulations・rules・dictionaries・classifier・manifest。各ファイルに `schemaVersion`・`contentVersion`・`draft` を持たせる。日本語の値とコード名の対応（付録A）を一か所にまとめる
   - 完了条件: `pnpm test src/app/content/schema` が成功する（正しい例と誤った例）
