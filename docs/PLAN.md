@@ -338,7 +338,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm --version` が 12.30.1 を返し、`node --version` が v24 系。`corepack enable` が権限不足で失敗する Windows では `npm install -g pnpm@12.30.1` で入れる（版は packageManager と同じにする）
   - 参照: 仕様 3.4（版の固定）
 
-- [ ] **BASE-03** Vite・Preact・TypeScript の雛形を作る `S` ★
+- [x] **BASE-03** Vite・Preact・TypeScript の雛形を作る `S` ★（完了 2026-12-21）
   - 依存: BASE-02
   - 内容: §3.2 の版で vite・@preact/preset-vite・preact・@preact/signals・typescript を入れる。tsconfig は strict・noUncheckedIndexedAccess・exactOptionalPropertyTypes・verbatimModuleSyntax・noImplicitOverride。層ごとの別名（`@domain/*` `@app/*` `@storage/*` `@workers/*` `@ui/*`）。「Village Log」と出すだけの画面。Preact 11 と preset-vite の組み合わせに問題があれば 10 系の最終版に戻し、ADR に書く
   - 完了条件: `pnpm build` と `pnpm typecheck` が成功する
