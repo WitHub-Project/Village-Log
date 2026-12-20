@@ -14,6 +14,7 @@ describe('再現性（GM-04）', () => {
     expect(got.facts).toEqual(file.expected.facts);
     expect(got.lines).toEqual(file.expected.lines);
     expect(got.inference).toEqual(file.expected.inference);
+    expect(got.advice).toEqual(file.expected.advice);
     expect(got.winner).toBe(file.expected.winner);
     expect(got.days).toBe(file.expected.days);
   });

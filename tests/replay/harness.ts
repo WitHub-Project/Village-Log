@@ -6,9 +6,17 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { apply, awaiting, boardOf, ENGINE_VERSION, type SoloCommand } from '../../src/domain/gm/engine';
+import { adviceStages, selectAdvices } from '../../src/domain/advice';
+import type { AdvicesContent } from '../../src/domain/content';
+import { detectContradictions } from '../../src/domain/inference/contradictions';
 import { weighInference } from '../../src/domain/inference/weights';
+import { referenceRank } from '../../src/domain/ports/fakes';
 import { regulationOf } from '../../src/domain/test-support/builders';
-import { SPEC_FEATURE_MULTIPLIERS, SPEC_HIDDEN_ROLE_WEIGHTS } from '../../src/domain/test-support/rules';
+import {
+  SPEC_CONTRADICTIONS,
+  SPEC_FEATURE_MULTIPLIERS,
+  SPEC_HIDDEN_ROLE_WEIGHTS,
+} from '../../src/domain/test-support/rules';
 import { playSolo, soloGame } from '../../src/domain/test-support/solo';
 import type { Regulation, Role } from '../../src/domain/types';
 
@@ -19,6 +27,8 @@ export interface ReplayVersions {
   readonly engine: number;
   /** 配信データ（CPU のセリフ）の sha256 の先頭16文字。 */
   readonly cpuLines: string;
+  /** 配信データ（アドバイス）の sha256 の先頭16文字（ADV-07）。 */
+  readonly advices: string;
   /** 埋め込み（ai-core。いまはフェイク）の版。 */
   readonly aiCore: string;
 }
@@ -46,13 +56,20 @@ export interface ReplayOutcome {
   readonly lines: readonly string[];
   /** 最後の盤面での、あなたから見た人狼度（小数6桁）。 */
   readonly inference: Readonly<Record<string, number>>;
+  /** 最後の日の議論で、あなたに出すアドバイス（初心者・中級者。ADV-07）。 */
+  readonly advice: readonly string[];
 }
 
 export function currentVersions(): ReplayVersions {
-  const lines = readFileSync(resolve(ROOT, 'content/cpu-lines.v2.json'));
+  const hash = (path: string) =>
+    createHash('sha256')
+      .update(readFileSync(resolve(ROOT, path)))
+      .digest('hex')
+      .slice(0, 16);
   return {
     engine: ENGINE_VERSION,
-    cpuLines: createHash('sha256').update(lines).digest('hex').slice(0, 16),
+    cpuLines: hash('content/cpu-lines.v2.json'),
+    advices: hash('content/advices.v1.json'),
     // 推理とセリフは埋め込みを使わない（ADR 0006）。ai-core の本物をつないだら、その版を入れる
     aiCore: 'fake-ngram-1',
   };
@@ -74,7 +91,40 @@ function outcome(
     features: SPEC_FEATURE_MULTIPLIERS,
     hiddenRoleWeights: SPEC_HIDDEN_ROLE_WEIGHTS,
   });
+  const knowledge = end.secrets.knowledge[you]!;
+  const clock = { day: end.clock.day, phase: 'day' as const };
+  const input = {
+    clock,
+    board,
+    regulation,
+    you,
+    role: knowledge.role!,
+    knowledge,
+    inference: w,
+    findings: detectContradictions({
+      board,
+      regulation,
+      config: SPEC_CONTRADICTIONS,
+      knowledge,
+      inference: w.base,
+    }),
+    stages: adviceStages({ clock, board, regulation }),
+  };
+  const advices = JSON.parse(
+    readFileSync(resolve(ROOT, 'content/advices.v1.json'), 'utf8'),
+  ) as AdvicesContent;
+  const advice = (['beginner', 'intermediate'] as const).flatMap((level) =>
+    selectAdvices(advices, {
+      input,
+      nameOf: (p) => String(p),
+      level,
+      now: 0,
+      rank: referenceRank,
+      seed: setup.seed,
+    }).map((a) => `${level} ${a.advice.id} ${a.type} ${a.text} [${a.reasons.join('/')}]`),
+  );
   return {
+    advice,
     winner: end.winner!,
     days: end.clock.day,
     facts: end.log.map((e) => `${e.status}:${JSON.stringify(e.fact)}`),

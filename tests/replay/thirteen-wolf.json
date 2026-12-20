@@ -3,6 +3,7 @@
   "versions": {
     "engine": 1,
     "cpuLines": "a799156a76e88d18",
+    "advices": "5a97275fca7de6e5",
     "aiCore": "fake-ngram-1"
   },
   "setup": {
@@ -89,6 +90,14 @@
     }
   ],
   "expected": {
+    "advice": [
+      "beginner A-0122 ask 「Dさん、最後に何を見て考えが変わりましたか？」と聞きましょう [投票宣言と違う投票/矛盾]",
+      "beginner A-0118 organize 「DさんはMさんに入れると言っていましたが、Iさんに入れていました」と確認しましょう [投票宣言と違う投票/矛盾]",
+      "beginner A-0125 assert 「Dさんの票の動きは、Mさんを守ったように見えます」と見方を伝えましょう [投票宣言と違う投票/矛盾]",
+      "intermediate A-0126 assert 「今日は宣言した投票先を変えないことを、みんなで約束しよう」と提案しましょう [投票宣言と違う投票/矛盾]",
+      "intermediate A-0123 ask 「他にも宣言と違う投票をした人はいますか？」と確認しましょう [投票宣言と違う投票/矛盾]",
+      "intermediate A-0119 organize 「昨日の投票結果を宣言と比べてみよう」と提案しましょう [投票宣言と違う投票/矛盾]"
+    ],
     "winner": "village",
     "days": 5,
     "facts": [
