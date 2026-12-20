@@ -194,6 +194,9 @@ importers:
       preact:
         specifier: 11.3.0
         version: 11.3.0
+      pure-rand:
+        specifier: 8.4.2
+        version: 8.4.2
     devDependencies:
       '@axe-core/playwright':
         specifier: 4.14.1

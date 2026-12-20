@@ -597,7 +597,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm test src/domain/rules` が成功する（遷移表の全行）
   - 参照: 設計 4.2、仕様 6.1
 
-- [ ] **GM-01** シード付き乱数 `S`
+- [x] **GM-01** シード付き乱数 `S`（完了 2026-12-21）
   - 依存: DOM-01
   - 内容: domain に `Rng` のポートと系列の派生（`derive(seed, 用途, ...キー)`。配役／CPU・日・ラウンド／同点の決着）。実装は `src/app/shared/rng.ts`（pure-rand。版は完全に固定）、シードは `crypto.getRandomValues`。ゴールデン値テスト（決まったシードの最初の100値）
   - 完了条件: `pnpm test src/app/shared/rng` と `pnpm test src/domain/gm/rng` が成功する
