@@ -43,15 +43,17 @@ export const PROGRESS_JUDGES: Readonly<Record<string, Judge>> = {
       ? yes(0.6)
       : null;
   },
+  // 自分の白先が疑われているときだけ（投票先そのものは言わないので弱め）
   'L-056': (s) => {
     const white = s.board.results.find(
       (r) =>
         r.kind === 'divine' &&
         r.by === selfOf(s) &&
         r.result === 'white' &&
-        s.board.status[r.target]?.alive !== false,
+        s.board.status[r.target]?.alive !== false &&
+        s.board.relations.some((x) => x.to === r.target && x.type === 'suspect' && x.day === s.board.day),
     );
-    return white ? yes(0.3, { target: white.target }) : null;
+    return white ? yes(0.35, { target: white.target }) : null;
   },
 
   // ---- 進行提案 ----

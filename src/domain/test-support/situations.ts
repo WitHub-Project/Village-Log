@@ -36,8 +36,8 @@ export interface SituationCase {
   readonly you?: PlayerId;
 }
 
-/** 状況の候補（強い順）のセット ID と一致の中身。 */
-export function situationIds(sets: readonly CpuLineSet[], c: SituationCase) {
+/** 状況の候補（強い順）と、使った意図。 */
+export function situationSetup(sets: readonly CpuLineSet[], c: SituationCase) {
   const known = initialKnowledge(SIT.players, SIT.roles);
   const board = boardOf(SIT.players, [
     { kind: 'phase', day: c.day ?? 2, phase: c.phase ?? 'day' },
@@ -60,8 +60,14 @@ export function situationIds(sets: readonly CpuLineSet[], c: SituationCase) {
     utterance: 'chat',
     ...c.intent,
   };
-  return situationCandidates(
+  const candidates = situationCandidates(
     { board, view, intent, events: c.events ?? {}, ...(c.you !== undefined ? { you: c.you } : {}) },
     sets,
-  ).map((x) => ({ id: x.set.id, fallback: x.fallback, ...x.match }));
+  );
+  return { intent, candidates };
+}
+
+/** 状況の候補（強い順）のセット ID と一致の中身。 */
+export function situationIds(sets: readonly CpuLineSet[], c: SituationCase) {
+  return situationSetup(sets, c).candidates.map((x) => ({ id: x.set.id, fallback: x.fallback, ...x.match }));
 }

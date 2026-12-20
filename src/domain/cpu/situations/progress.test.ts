@@ -43,7 +43,9 @@ describe('投票宣言（CPU-07）', () => {
       { kind: 'co', day: 1, by: A, role: 'seer' },
       { kind: 'divine', day: 1, by: A, target: H, result: 'white' },
     ];
-    expect(find({ self: A, facts, intent: vote(D) }, 'L-056')?.target).toBe(H);
+    expect(find({ self: A, facts, intent: vote(D) }, 'L-056')).toBeUndefined();
+    const suspected: Fact[] = [...facts, { kind: 'relation', day: 2, from: I, to: H, type: 'suspect' }];
+    expect(find({ self: A, facts: suspected, intent: vote(D) }, 'L-056')?.target).toBe(H);
   });
 });
 

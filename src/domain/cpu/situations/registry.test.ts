@@ -102,7 +102,7 @@ describe('状況の候補', () => {
       utterance: 'co',
       claimRole: 'seer',
     });
-    expect(c.find((x) => x.set.id === 'L-017')?.match.target2).toBe(A);
+    expect(c.find((x) => x.set.id === 'L-017')?.match.target).toBe(A);
   });
   it('霊能黒で、同じ人に黒を出した占い師がいる → 「霊能黒（黒を出した占い師がいる）」', () => {
     const facts: Fact[] = [

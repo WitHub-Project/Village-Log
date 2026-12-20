@@ -92,6 +92,17 @@ function unreportedResult(ctx: PolicyContext, claiming?: ClaimableRole): CpuInte
   return undefined;
 }
 
+/** 報告していない護衛先（騎士で CO 済みのとき）。 */
+function unreportedGuard(ctx: PolicyContext): PlayerId | undefined {
+  const self = ctx.view.self;
+  if (ctx.view.knowledge.role !== 'knight') return undefined;
+  if (!activeCos(ctx.board, 'knight').some((c) => c.by === self)) return undefined;
+  const claimed = new Set(ctx.board.guardClaims.filter((g) => g.by === self).map((g) => g.day));
+  for (const r of ctx.view.knowledge.privateResults)
+    if (r.kind === 'guard' && !claimed.has(r.day)) return r.target;
+  return undefined;
+}
+
 /** 騙りの結果を今日まだ出していなければ、出す結果。 */
 function fakeResultDue(ctx: PolicyContext, claiming?: ClaimableRole): CpuIntent['result'] | undefined {
   const self = ctx.view.self;
@@ -143,6 +154,9 @@ export function decideIntent(ctx: PolicyContext, input: IntentInput): CpuIntent 
       ...intent(ctx, 'resultReport', { result, target: result.target, mustSpeak: true }),
       utterance: result.kind === 'medium' ? 'mediumReport' : 'divineReport',
     };
+  const guarded = unreportedGuard(ctx);
+  if (guarded !== undefined)
+    return { ...intent(ctx, 'resultReport', { target: guarded, mustSpeak: true }), utterance: 'guardReport' };
   // 2. 名指しへの回答（必ず話す）
   const asked = input.addressed?.at(-1);
   if (asked)

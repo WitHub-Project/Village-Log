@@ -1,0 +1,334 @@
+import { describe, expect, it } from 'vitest';
+import cpuLines from '../../../../content/cpu-lines.v2.json';
+import type { CpuLinesContent } from '../../content';
+import { P } from '../../test-support/builders';
+import { testRng } from '../../test-support/rng';
+import { situationSetup, type SituationCase } from '../../test-support/situations';
+import { PERSONALITIES, type Fact, type PlayerId } from '../../types';
+import { chooseLine } from '../lines';
+import { SITUATION_JUDGES } from './registry';
+
+/**
+ * 判定が当てはまったセットは、全ての性格×性別で文にでき、差し込み欄が残らず、自分の名前を言わない（CPU-04〜07 の見直し）。
+ * 登録した判定は、どれかの場面で一度は当てはまることも確かめる。
+ */
+const sets = (cpuLines as CpuLinesContent).sets;
+const { A, B, C, D, E, F, G, H, I } = P;
+const nameOf = (p: PlayerId) => `名${p}`;
+const co = (by: PlayerId, role: 'seer' | 'medium' | 'knight', day = 1): Fact => ({
+  kind: 'co',
+  day,
+  by,
+  role,
+});
+const divine = (by: PlayerId, target: PlayerId, result: 'white' | 'black', day = 1): Fact => ({
+  kind: 'divine',
+  day,
+  by,
+  target,
+  result,
+});
+const rel = (from: PlayerId, to: PlayerId, type: 'suspect' | 'defend', day = 2): Fact => ({
+  kind: 'relation',
+  day,
+  from,
+  to,
+  type,
+});
+const vote = (target: PlayerId) => ({ category: 'voteDeclare' as const, target, voteFor: target });
+const guardK = { privateResults: [{ kind: 'guard' as const, day: 2, by: C, target: G }] };
+
+const SCENES: SituationCase[] = [
+  // 役職 CO
+  {
+    self: A,
+    day: 1,
+    intent: {
+      category: 'roleCo',
+      claimRole: 'seer',
+      result: { kind: 'divine', target: G, color: 'white' },
+      target: G,
+    },
+  },
+  {
+    self: A,
+    intent: {
+      category: 'roleCo',
+      claimRole: 'seer',
+      result: { kind: 'divine', target: D, color: 'black' },
+      target: D,
+    },
+  },
+  { self: D, facts: [co(A, 'seer')], intent: { category: 'roleCo', claimRole: 'seer' } },
+  {
+    self: B,
+    facts: [co(E, 'medium')],
+    intent: {
+      category: 'roleCo',
+      claimRole: 'medium',
+      result: { kind: 'medium', target: H, color: 'white' },
+      target: H,
+    },
+  },
+  { self: C, knowledge: guardK, intent: { category: 'roleCo', claimRole: 'knight' } },
+  { self: F, intent: { category: 'roleCo' }, events: { finalDay: true } },
+  { self: D, intent: { category: 'roleCo' }, events: { powerPlay: true } },
+  { self: G, intent: { category: 'roleCo', utterance: 'coWithdraw' } },
+  { self: C, intent: { category: 'roleCo', utterance: 'nonCo' } },
+  { self: G, day: 1, intent: { category: 'roleCo' } },
+  {
+    self: G,
+    facts: [{ kind: 'execute', day: 1, target: H }],
+    intent: { category: 'roleCo' },
+    events: { executed: H },
+  },
+  // 結果報告
+  ...(['white', 'black'] as const).flatMap((color): SituationCase[] => [
+    {
+      self: A,
+      facts: [
+        co(A, 'seer'),
+        divine(A, I, 'white'),
+        co(E, 'seer'),
+        divine(E, G, 'white'),
+        rel(G, H, 'defend'),
+        rel(B, G, 'suspect'),
+        divine(A, F, 'black'),
+      ],
+      intent: {
+        category: 'resultReport',
+        utterance: 'divineReport',
+        result: { kind: 'divine', target: G, color },
+        target: G,
+      },
+    },
+    {
+      self: B,
+      facts: [
+        co(A, 'seer'),
+        divine(A, H, 'black'),
+        { kind: 'execute', day: 1, target: H },
+        co(B, 'medium', 2),
+      ],
+      intent: {
+        category: 'resultReport',
+        utterance: 'mediumReport',
+        result: { kind: 'medium', target: H, color },
+        target: H,
+      },
+    },
+  ]),
+  {
+    self: C,
+    facts: [co(C, 'knight')],
+    knowledge: guardK,
+    intent: { category: 'resultReport', utterance: 'guardReport', target: G },
+  },
+  { self: C, facts: [co(C, 'knight')], intent: { category: 'resultReport', utterance: 'guardReport' } },
+  {
+    self: A,
+    facts: [co(A, 'seer'), divine(A, D, 'black'), rel(G, D, 'defend', 1)],
+    intent: {
+      category: 'resultReport',
+      utterance: 'divineReport',
+      result: { kind: 'divine', target: G, color: 'white' },
+      target: G,
+    },
+  },
+  // 朝の反応
+  { self: G, day: 1, intent: { category: 'morningReaction' } },
+  { self: G, intent: { category: 'morningReaction' }, events: { peaceful: true, finalDay: true } },
+  {
+    self: G,
+    facts: [co(A, 'seer'), divine(A, H, 'white'), rel(G, H, 'suspect', 1)],
+    intent: { category: 'morningReaction' },
+    events: { attacked: H },
+  },
+  { self: G, facts: [co(A, 'seer')], intent: { category: 'morningReaction' }, events: { attacked: A } },
+  { self: G, facts: [co(B, 'medium')], intent: { category: 'morningReaction' }, events: { attacked: B } },
+  { self: G, facts: [co(C, 'knight')], intent: { category: 'morningReaction' }, events: { attacked: C } },
+  {
+    self: D,
+    facts: [{ kind: 'execute', day: 1, target: E }],
+    intent: { category: 'morningReaction' },
+    events: { executed: E },
+  },
+  {
+    self: G,
+    facts: [
+      { kind: 'execute', day: 1, target: H },
+      co(B, 'medium', 2),
+      { kind: 'medium', day: 2, by: B, target: H, result: 'white' },
+    ],
+    intent: { category: 'morningReaction' },
+    events: { executed: H },
+  },
+  {
+    self: G,
+    facts: [co(B, 'medium'), { kind: 'execute', day: 1, target: H }],
+    intent: { category: 'morningReaction' },
+    events: { executed: H },
+  },
+  {
+    self: G,
+    day: 4,
+    facts: [H, I, A, C, B].map((target, i): Fact => ({
+      kind: i % 2 ? 'attack' : 'execute',
+      day: 1 + i,
+      target,
+    })),
+    intent: { category: 'morningReaction' },
+  },
+  // 処刑反応・遺言・勝敗
+  {
+    self: G,
+    facts: [co(A, 'seer'), divine(A, H, 'black')],
+    intent: { category: 'executionReaction' },
+    events: { executed: H, runoff: true },
+  },
+  { self: D, intent: { category: 'executionReaction' }, events: { executed: E } },
+  { self: H, intent: { category: 'executionReaction' }, events: { executed: G } },
+  { self: G, intent: { category: 'executionReaction' }, events: { executed: G, beingExecuted: true } },
+  {
+    self: H,
+    facts: [
+      { kind: 'execute', day: 1, target: G },
+      co(B, 'medium', 2),
+      { kind: 'medium', day: 2, by: B, target: G, result: 'white' },
+    ],
+    intent: { category: 'executionReaction' },
+    events: { executed: G },
+  },
+  {
+    self: G,
+    facts: [{ kind: 'vote', day: 2, by: H, target: G, runoff: false }],
+    intent: { category: 'lastWords' },
+    events: { beingExecuted: true },
+    you: H,
+  },
+  { self: D, intent: { category: 'lastWords' }, events: { beingExecuted: true } },
+  { self: C, facts: [co(C, 'knight')], intent: { category: 'lastWords' }, events: { beingExecuted: true } },
+  {
+    self: A,
+    facts: [co(A, 'seer'), divine(A, D, 'black')],
+    intent: { category: 'lastWords' },
+    events: { beingExecuted: true },
+  },
+  { self: G, intent: { category: 'gameEnd' }, events: { winner: 'village' }, you: H },
+  {
+    self: D,
+    day: 5,
+    facts: [A, B, C, G, H].map((target, i): Fact => ({
+      kind: i % 2 ? 'attack' : 'execute',
+      day: 1 + i,
+      target,
+    })),
+    intent: { category: 'gameEnd' },
+    events: { winner: 'wolf' },
+  },
+  { self: G, intent: { category: 'gameEnd' }, events: { winner: 'wolf' } },
+  { self: D, intent: { category: 'gameEnd' }, events: { winner: 'village' } },
+  // 投票宣言
+  { self: G, facts: [co(A, 'seer'), divine(A, D, 'black')], intent: vote(D) },
+  { self: G, phase: 'runoff', intent: vote(H), events: { finalDay: true } },
+  {
+    self: G,
+    facts: [
+      { kind: 'voteDeclare', day: 2, by: H, target: I },
+      { kind: 'voteDeclare', day: 2, by: B, target: I },
+      { kind: 'voteDeclare', day: 2, by: G, target: H },
+    ],
+    intent: vote(I),
+  },
+  { self: G, facts: [co(A, 'seer'), co(E, 'seer')], intent: vote(E) },
+  { self: A, facts: [co(A, 'seer'), divine(A, H, 'white'), rel(I, H, 'suspect')], intent: vote(D) },
+  // 進行提案・占い先希望
+  { self: G, intent: { category: 'proposeProgress' } },
+  { self: G, day: 1, intent: { category: 'proposeProgress' } },
+  {
+    self: G,
+    facts: [co(A, 'seer'), divine(A, D, 'black')],
+    intent: { category: 'proposeProgress' },
+    events: { runoff: true },
+  },
+  {
+    self: A,
+    knowledge: { privateResults: [{ kind: 'divine', day: 1, by: A, target: G, result: 'white' }] },
+    intent: { category: 'executionReaction' },
+    events: { executed: G },
+  },
+  {
+    self: G,
+    facts: [
+      co(A, 'seer'),
+      divine(A, D, 'black'),
+      co(E, 'seer'),
+      divine(E, H, 'black'),
+      rel(H, A, 'suspect'),
+      ...[B, C, D, I, F].map((f) => rel(f, G, 'suspect')),
+    ],
+    intent: { category: 'proposeProgress' },
+  },
+  {
+    self: A,
+    facts: [co(A, 'seer')],
+    knowledge: { privateResults: [{ kind: 'divine', day: 1, by: A, target: H, result: 'white' }] },
+    intent: { category: 'proposeProgress' },
+  },
+  {
+    self: G,
+    facts: [
+      co(A, 'seer'),
+      co(E, 'seer'),
+      divine(E, I, 'white'),
+      rel(H, G, 'suspect'),
+      { kind: 'relation', day: 1, from: B, to: F, type: 'defend' },
+    ],
+    intent: { category: 'requestTarget' },
+  },
+  {
+    self: G,
+    day: 3,
+    facts: [
+      { kind: 'talk', day: 2, by: H, mentions: [] },
+      { kind: 'talk', day: 2, by: A, mentions: [B] },
+      { kind: 'talk', day: 2, by: B, mentions: [A] },
+    ],
+    intent: { category: 'requestTarget' },
+  },
+];
+
+describe('当てはまったセットを文にできる', () => {
+  const fired = new Set<string>();
+  it.each(SCENES.map((s, i) => [i, s] as const))('場面 %i', (_, scene) => {
+    const { intent, candidates } = situationSetup(sets, scene);
+    for (const c of candidates) {
+      if (!c.fallback) fired.add(c.set.id);
+      for (const personality of PERSONALITIES)
+        for (const gender of ['male', 'female'] as const) {
+          const line = chooseLine({ intent, candidates: [c], personality, gender, rng: testRng(1), nameOf });
+          expect(line, `${c.set.id} ${personality}/${gender}`).toBeDefined();
+          expect(line!.text, c.set.id).not.toMatch(/[{}]/);
+          expect(line!.mentions, `${c.set.id} は自分の名前を言わない`).not.toContain(scene.self);
+          for (const p of line!.mentions) expect(line!.text).toContain(nameOf(p));
+        }
+    }
+  });
+  it('登録した判定は、どれかの場面で一度は当てはまる', () => {
+    const scoped = Object.keys(SITUATION_JUDGES).filter((id) => {
+      const category = sets.find((s) => s.id === id)!.category;
+      return [
+        'roleCo',
+        'resultReport',
+        'morningReaction',
+        'executionReaction',
+        'lastWords',
+        'gameEnd',
+        'voteDeclare',
+        'proposeProgress',
+        'requestTarget',
+      ].includes(category);
+    });
+    expect(scoped.filter((id) => !fired.has(id))).toEqual([]);
+  });
+});

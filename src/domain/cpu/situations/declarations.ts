@@ -12,20 +12,21 @@ export const DECLARATION_JUDGES: Readonly<Record<string, Judge>> = {
   'L-017': (s) => {
     if (s.intent.claimRole !== 'seer') return null;
     const [rival] = rivals(s, 'seer');
-    return rival !== undefined ? yes(0.9, { target2: rival }) : null;
+    return rival !== undefined ? yes(0.9, { target: rival }) : null;
   },
   'L-018': (s) => (s.intent.claimRole === 'seer' && s.board.day >= 2 && !s.intent.result ? yes(0.8) : null),
   'L-019': (s) => (s.intent.claimRole === 'medium' && s.intent.result ? yes(1) : null),
   'L-020': (s) => {
     if (s.intent.claimRole !== 'medium') return null;
     const [rival] = rivals(s, 'medium');
-    return rival !== undefined ? yes(0.9, { target2: rival }) : null;
+    return rival !== undefined ? yes(0.9, { target: rival }) : null;
   },
   'L-021': (s) => (s.intent.claimRole === 'knight' ? yes(1) : null),
-  'L-022': (s) =>
-    s.intent.claimRole === 'knight' && s.view.knowledge.privateResults.some((r) => r.kind === 'guard')
-      ? yes(0.7)
-      : null,
+  'L-022': (s) => {
+    if (s.intent.claimRole !== 'knight') return null;
+    const last = s.view.knowledge.privateResults.filter((r) => r.kind === 'guard').at(-1);
+    return last ? yes(0.7, { target: last.target }) : null;
+  },
   'L-023': (s) =>
     roleOf(s) === 'madman' && s.events.finalDay && s.intent.category === 'roleCo' ? yes(0.8) : null,
   'L-024': (s) =>
@@ -81,7 +82,9 @@ export const DECLARATION_JUDGES: Readonly<Record<string, Judge>> = {
   'L-038': (s) => {
     const r = s.intent.result;
     if (r?.kind !== 'divine' || r.color !== 'black') return null;
-    const defended = s.board.relations.find((x) => x.from === r.target && x.type === 'defend');
+    const defended = s.board.relations.find(
+      (x) => x.from === r.target && x.type === 'defend' && x.to !== s.view.self && x.to !== r.target,
+    );
     return defended ? yes(0.8, { target2: defended.to }) : null;
   },
   'L-039': (s) => {
@@ -107,7 +110,10 @@ export const DECLARATION_JUDGES: Readonly<Record<string, Judge>> = {
     const black = divinesOn(s, r.target).find((d) => d.result === 'black');
     return black ? yes(0.9, { target2: black.by }) : null;
   },
-  'L-045': (s) => (s.intent.utterance === 'guardReport' && claimedRole(s) === 'knight' ? yes(1) : null),
+  'L-045': (s) =>
+    s.intent.utterance === 'guardReport' && claimedRole(s) === 'knight' && s.intent.target !== undefined
+      ? yes(1)
+      : null,
   'L-046': (s) =>
     s.intent.category === 'resultReport' && claimedRole(s) === 'knight' && !s.intent.result ? yes(0.3) : null,
 };
