@@ -796,7 +796,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm test:browser src/storage/schema` が3エンジンで成功する
   - 参照: 設計 9、GAP-13・GAP-15
 
-- [ ] **STO-02** 秘匿情報の暗号化（SecretVault）`M`
+- [x] **STO-02** 秘匿情報の暗号化（SecretVault）`M`（完了 2026-12-21）
   - 依存: STO-01
   - 内容: §3.3(1) のとおりに作る。脅威モデルを ADR-0003 に書く。CryptoKey の保存と読み出しは実ブラウザで確かめる
   - 完了条件: `pnpm test:browser src/storage/secret-vault` が成功する（改ざんや別ゲームへの付け替えで復号に失敗する、終了後は平文になり鍵が消える）

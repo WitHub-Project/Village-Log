@@ -17,6 +17,7 @@ import {
   STORES_V1,
   utterancesOn,
   type FactRecord,
+  type SealedSecret,
   type VillageLogDb,
 } from './schema';
 
@@ -144,7 +145,7 @@ describe('IndexedDB のスキーマ v1（STO-01）', () => {
     await db.open();
     const stored = (await db.gameKeys.get(G))!.key;
     expect(stored.extractable).toBe(false);
-    const secret = (await db.gameSecrets.get([G, 'roles']))!;
+    const secret = (await db.gameSecrets.get([G, 'roles'])) as SealedSecret;
     const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: secret.iv }, stored, secret.data);
     expect(new TextDecoder().decode(plain)).toBe('秘密');
   });
