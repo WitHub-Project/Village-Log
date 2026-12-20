@@ -70,3 +70,20 @@ export function pairWeights(board: Board, weights: LineWeights = DEFAULT_LINE_WE
 export function lineBetween(lines: readonly Line[], x: PlayerId, y: PlayerId): number {
   return lines.find((l) => (l.a === x && l.b === y) || (l.a === y && l.b === x))?.weight ?? 0;
 }
+
+/**
+ * ラインの上位（仕様 5.5。INF-09）。重みが正の組を重い順に limit 組（既定3）。
+ * 同じ重みなら盤面の並びで先の組を先にする。死んだ人を含めるかは includeDead で選ぶ。
+ */
+export function topLines(
+  board: Board,
+  weights: LineWeights = DEFAULT_LINE_WEIGHTS,
+  opts: { readonly limit?: number; readonly includeDead?: boolean } = {},
+): Line[] {
+  const alive = (p: PlayerId) => opts.includeDead !== false || board.status[p]?.alive !== false;
+  const order = (l: Line) => board.players.indexOf(l.a) * board.players.length + board.players.indexOf(l.b);
+  return pairWeights(board, weights)
+    .filter((l) => l.weight > 0 && alive(l.a) && alive(l.b))
+    .sort((x, y) => y.weight - x.weight || order(x) - order(y))
+    .slice(0, opts.limit ?? 3);
+}

@@ -647,7 +647,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm test src/domain/inference/contradictions` が成功する（ルールごとに成り立つ例と成り立たない例）
   - 参照: 仕様 5.3、設計 6.5
 
-- [ ] **INF-09** ライン分析 `S`
+- [x] **INF-09** ライン分析 `S`（完了 2026-12-21）
   - 依存: INF-05
   - 内容: 関係グラフの辺の重みを二人ずつ合計して上位3組を返す。確黒とのラインを L_j の特徴にする
   - 完了条件: `pnpm test src/domain/inference/lines` が成功する

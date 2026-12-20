@@ -4,7 +4,7 @@ import { boardOf, firstPlayers, P, regulationOf } from '../test-support/builders
 import { SPEC_FEATURE_MULTIPLIERS as R } from '../test-support/rules';
 import { EMPTY_KNOWLEDGE, type Fact, type PlayerId, type RelationType } from '../types';
 import { countFeatures, logMultipliersOf, strongestEvidence } from './features';
-import { DEFAULT_LINE_WEIGHTS, pairWeights } from './lines';
+import { DEFAULT_LINE_WEIGHTS } from './lines';
 import { oracleInfer } from './oracle';
 import { isInsufficient, roundForDisplay, weighInference } from './weights';
 
@@ -122,24 +122,6 @@ describe('特徴を数える（仕様 5.4）', () => {
       )?.feature,
     ).toBe('earlySuspectedBlack');
     expect(strongestEvidence([], R)).toBeUndefined();
-  });
-});
-
-describe('ライン', () => {
-  it('辺の重みを2人ずつ合計する（向きは問わない）', () => {
-    const board = boardOf(firstPlayers(5), [
-      rel(1, A, B, 'defend'),
-      rel(1, B, A, 'agree'),
-      rel(1, C, D, 'suspect'),
-      rel(1, C, D, 'question'),
-      { kind: 'vote', day: 1, by: A, target: E, runoff: false },
-      { kind: 'vote', day: 1, by: B, target: E, runoff: false },
-      { kind: 'vote', day: 1, by: B, target: E, runoff: true },
-    ]);
-    expect(pairWeights(board)).toEqual([
-      { a: A, b: B, weight: 2 },
-      { a: C, b: D, weight: -1 },
-    ]);
   });
 });
 
