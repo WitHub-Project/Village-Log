@@ -1145,7 +1145,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm e2e tests/e2e/solo-voice.spec.ts` が成功する（台本のエンジン）
   - 参照: 仕様 6.3、F-22
 
-- [ ] **UX-03** 方位での座席マップの回転 `M`
+- [x] **UX-03** 方位での座席マップの回転 `M`（完了 2026-12-21）
   - 依存: REAL-04
   - 内容: 端末が水平（傾き15°以内）のときだけ DeviceOrientation の方位で回す。指で操作している間は止める。iPhone は初回に許可を求め、許可がなければ回転しない
   - 完了条件: `pnpm e2e tests/e2e/orientation.spec.ts` が成功する（センサーの値を擬似的に入れる）

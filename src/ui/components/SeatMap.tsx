@@ -1,4 +1,5 @@
 import { useRef, useState } from 'preact/hooks';
+import { unrotate } from '@app/real/orientation';
 import { pickSeatAt, type SeatModel } from '@app/real/seatmap';
 import s from './seatmap.module.css';
 
@@ -35,6 +36,10 @@ export interface SeatMapProps {
   readonly onReassign: (seat: string) => void;
   /** 音声入力がオフ・使えないときは中央ボタンを止める（席のタップと長押しも録音しない）。 */
   readonly voiceOff?: boolean;
+  /** 方位での回転（度。時計回りが正。UX-03）。 */
+  readonly rotation?: number;
+  /** 中央ボタンを押している間 true（回転を止める）。 */
+  readonly onHold?: (on: boolean) => void;
 }
 
 const VIEW = 2.7;
@@ -53,14 +58,25 @@ export function SeatMap(props: SeatMapProps) {
   const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
   const dragStart = useRef<{ x: number; y: number } | null>(null);
 
+  const rot = props.rotation ?? 0;
+  const t = (rot * Math.PI) / 180;
+  const place = (x: number, y: number) => ({
+    x: x * Math.cos(t) - y * Math.sin(t),
+    y: x * Math.sin(t) + y * Math.cos(t),
+  });
   const select = (seat: string | null) => {
     if (seat) vibrate(seats.find((x) => x.id === seat)?.vibrateMs ?? 30);
     props.onSpeaker(seat);
   };
 
   return (
-    <div class={s['map']} data-recording={props.recording}>
-      <svg class={s['table']} viewBox={`${-VIEW / 2} ${-VIEW / 2} ${VIEW} ${VIEW}`} aria-hidden="true">
+    <div class={s['map']} data-recording={props.recording} data-rotation={Math.round(rot)}>
+      <svg
+        class={s['table']}
+        style={{ transform: `rotate(${rot}deg)` }}
+        viewBox={`${-VIEW / 2} ${-VIEW / 2} ${VIEW} ${VIEW}`}
+        aria-hidden="true"
+      >
         <circle r="0.85" class={s['tableShape']} />
       </svg>
 
@@ -74,7 +90,7 @@ export function SeatMap(props: SeatMapProps) {
             key={seat.id}
             type="button"
             class={`${s['seat']} ${next ? s['next'] : ''} ${selected ? s['selected'] : ''}`}
-            style={{ left: pos(seat.x), top: pos(seat.y) }}
+            style={{ left: pos(place(seat.x, seat.y).x), top: pos(place(seat.x, seat.y).y) }}
             data-seat={seat.id}
             data-selected={selected ? 'true' : undefined}
             disabled={dead}
@@ -135,12 +151,14 @@ export function SeatMap(props: SeatMapProps) {
         onPointerDown={(e) => {
           (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
           swipe.current = { x: e.clientX, y: e.clientY, current: null };
+          props.onHold?.(true);
           props.onStart(null);
         }}
         onPointerMove={(e) => {
           const sw = swipe.current;
           if (!sw) return;
-          const next = pickSeatAt(seats, alive, e.clientX - sw.x, e.clientY - sw.y, sw.current);
+          const u = unrotate(e.clientX - sw.x, e.clientY - sw.y, rot);
+          const next = pickSeatAt(seats, alive, u.dx, u.dy, sw.current);
           if (next !== sw.current) {
             sw.current = next;
             select(next);
@@ -149,11 +167,13 @@ export function SeatMap(props: SeatMapProps) {
         onPointerUp={() => {
           if (!swipe.current) return;
           swipe.current = null;
+          props.onHold?.(false);
           props.onEnd();
         }}
         onPointerCancel={() => {
           if (!swipe.current) return;
           swipe.current = null;
+          props.onHold?.(false);
           props.onEnd();
         }}
       >

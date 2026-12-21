@@ -148,6 +148,8 @@ function Table({
           speaker={v.speaker}
           awaitingSpeaker={v.awaitingSpeaker}
           voiceOff={voiceOff}
+          rotation={screen.rotation}
+          onHold={(on) => play.hold(on)}
           {...(last
             ? { lastCard: { text: last.text, ...(last.speaker ? { speaker: last.speaker } : {}) } }
             : {})}
@@ -183,6 +185,19 @@ function Table({
               />
               音声入力
             </label>
+          )}
+          {screen.rotationState !== 'unsupported' && (
+            <label class={s['toggle']}>
+              <input
+                type="checkbox"
+                checked={screen.rotationState === 'on'}
+                onChange={(e) => run(() => play.setRotate(e.currentTarget.checked))}
+              />
+              方位で座席を回す（平らに置いたとき）
+            </label>
+          )}
+          {screen.rotationState === 'denied' && (
+            <p class={s['muted']}>方位の利用が許可されていないため、座席は回しません。</p>
           )}
           <label class={s['toggle']}>
             <input

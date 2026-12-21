@@ -21,6 +21,7 @@ import { seatModels, type SeatModel } from './seatmap';
 import { REAL_PHASE_LABELS, type RealView } from './session';
 import type { SpeechState } from './speech';
 import { keepAwake } from './wakelock';
+import { orientationRotation, type RotationState } from './orientation';
 
 /**
  * リアルのプレイ画面のモデル（REAL-06。仕様 2.1・2.3・8・8.1、F-06・F-07・F-09・F-11）。
@@ -56,6 +57,9 @@ export interface RealScreen {
   readonly voice: boolean;
   /** 最低輝度モード（UX-04）。 */
   readonly dim: boolean;
+  /** 方位での回転（度。UX-03）と、その状態。 */
+  readonly rotation: number;
+  readonly rotationState: RotationState;
   /** 電池の軽量モード（手入力だけ。UX-06）。 */
   readonly light: boolean;
   /** 電池が少ないので軽量モードを勧める。 */
@@ -90,6 +94,10 @@ export interface RealPlay {
   advance(): Promise<void>;
   setVoice(on: boolean): Promise<void>;
   setDim(on: boolean): Promise<void>;
+  /** 方位で回す（iPhone は初めに許可を求める。ボタンの操作の中で呼ぶ）。 */
+  setRotate(on: boolean): Promise<void>;
+  /** 中央ボタンを押している間は回転を止める。 */
+  hold(on: boolean): void;
   /** 軽量モードを勧められて断った。 */
   dismissLight(): void;
   /** プレイ画面を出している間だけ true（画面の点灯を保つ）。 */
@@ -185,6 +193,9 @@ function createPlay(
     if (s.kind === 'ready') void appDb().then((d) => putSetting(d, SPEECH_MODE_KEY, s.info.mode));
   });
 
+  // 方位での回転（UX-03）
+  const orient = orientationRotation();
+
   // 聞き取り中（音声入力がオンで、使える間）は画面を点けたまま保つ（REAL-10）
   const onScreen = signal(false);
   const listening = computed(
@@ -278,6 +289,8 @@ function createPlay(
       speech: opened.speech.state.value,
       voice: opts.voice.value,
       dim: opts.dim.value,
+      rotation: orient.rotation.value,
+      rotationState: orient.state.value,
       light: opts.light,
       suggestLight: opts.suggestLight.value,
       ...(notice
@@ -324,6 +337,13 @@ function createPlay(
     setOnScreen(on) {
       onScreen.value = on;
     },
+    async setRotate(on) {
+      if (on) await orient.enable();
+      else orient.disable();
+    },
+    hold(on) {
+      orient.hold(on);
+    },
     dismissLight() {
       opts.suggestLight.value = false;
     },
@@ -341,6 +361,7 @@ function createPlay(
       removeGone();
       stopAdvice();
       stopAwake();
+      orient.dispose();
       opened.close();
     },
   };
