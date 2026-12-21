@@ -1234,6 +1234,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
 | 2026-12-21 | UI-05 | CPU のセリフの差し込みで、あなたの名前が「あなた」なので「あなたさん」になる。設定で呼び名を決められるようにするか、セリフの側で二人称にするかを決める（配信データの監修 REL-03 と一緒に） | 人が決める |
 | 2026-12-21 | REL-05 | 👤 main の配信は `wrangler.jsonc`（Cloudflare Workers の Static Assets、village-log.withub.jp、Workers Builds）で用意済み。残りは PR ごとのプレビュー配信（いまは preview_urls: false）とその URL、`pnpm e2e:remote` で確かめる先の決定 | 人がプレビューの方式を決める |
 | 2026-12-21 | REL-05 | 👤 本番（village-log.withub.jp）のページに Cloudflare が Web Analytics のビーコン（static.cloudflareinsights.com/beacon.min.js）を差し込んでいる。CSP で止まるので外へは送られないが、外部の解析ツールは入れない約束なので、Cloudflare の管理画面で Web Analytics（RUM）の自動設定をこのサイトで切る。切るまで `pnpm e2e:remote tests/e2e/headers.spec.ts` は CSP 違反で落ちる（それが正しい） | 人が Cloudflare の設定を変える |
+| 2026-12-21 | REL-05 | 解析のビーコンの件は解決。Web Analytics のホスト名ごとの除外は Pro 以上でしか使えず、ゾーンで切るとほかのサイトも止まるため、ゾーンの設定は変えずにページへ `Cache-Control: no-transform` を付けた（GAP-31）。本番で差し込みが消え、`pnpm e2e:remote tests/e2e/headers.spec.ts` が通る | — |
 | 2026-12-21 | — | エージェントが進められるタスクはすべて完了（116/140）。残りの24件は人・外部の作業待ち: 👤 TV-04・TV-06・GATE-0・REL-03・REL-05・REL-06・GATE-1・EVAL-02・GATE-2・UX-07・GATE-3、🔗 EXT-01〜06・TV-05。それらを待つもの: NLU-06・UX-05（TV-05 の ai-core の初版）、REAL-11（TV-05・GATE-0）、EVAL-03（EVAL-02 の評価データ）、OPS-01（Dependabot の初回の PR とシークレット）、OPS-03（OPS-01） | 人・外部の作業が済んだら `pnpm plan:next` から |
 
 ---
