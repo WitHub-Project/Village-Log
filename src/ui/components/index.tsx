@@ -35,9 +35,14 @@ export function IconButton({
 }
 
 export function Card({ title, children }: { readonly title?: string; readonly children: ComponentChildren }) {
+  const id = useId();
   return (
-    <section class={s['card']}>
-      {title && <h2 class={s['cardTitle']}>{title}</h2>}
+    <section class={s['card']} {...(title ? { 'aria-labelledby': id } : {})}>
+      {title && (
+        <h2 id={id} class={s['cardTitle']}>
+          {title}
+        </h2>
+      )}
       {children}
     </section>
   );
