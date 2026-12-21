@@ -13,6 +13,7 @@ const diagnostics = {
   workerPing: root('diagnostics/worker-ping.html'),
   cpuWorker: root('diagnostics/cpu-worker.html'),
   brainWorker: root('diagnostics/brain-worker.html'),
+  speechWorker: root('diagnostics/speech-worker.html'),
   bench: root('bench.html'),
 };
 

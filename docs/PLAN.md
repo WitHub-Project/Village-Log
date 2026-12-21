@@ -1035,7 +1035,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm test src/domain/seating` が成功する
   - 参照: 設計 10.2、仕様 4.1
 
-- [ ] **REAL-02** speech Worker `M`
+- [x] **REAL-02** speech Worker `M`（完了 2026-12-21）
   - 依存: WRK-01, TV-01
   - 内容: SpeechEngine のポート（TV-01）を Worker の中で使う。ai-core が公開されるまでは ScriptedSpeechEngine で動かし、本物への差し替えは REAL-11 で行う。hints にプレイヤー名・読み・役職名、メモリの少ない端末は lowMemory、音声入力の画面を開いたときだけ起動して閉じたら終了、確定後に音声のバッファをゼロで埋めて捨てる。初回のモデル読み込みの案内（読み込み中も手入力で使える）
   - 完了条件: `pnpm e2e tests/e2e/speech-worker.spec.ts` が台本のエンジンで成功する
