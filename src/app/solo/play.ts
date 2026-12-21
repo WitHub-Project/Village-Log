@@ -14,8 +14,9 @@ import type { BrainApi } from '@workers/brain.worker';
 import type { CpuApi } from '@workers/cpu.worker';
 import { createSecretVault } from '@storage/secret-vault';
 import { getSetting, type VillageLogDb } from '@storage/schema';
+import { adviseNow, type ShownAdvice } from '../advice/advise';
 import { appContent, contentOf } from '../content/store';
-import { APP_VERSION } from '../settings';
+import { APP_VERSION, LEVEL_KEY, type UserLevel } from '../settings';
 import { appDb } from '../shell';
 import { soloSetupKey } from './pending';
 import { SoloSession, type CpuPort, type NewSoloGame, type SoloView } from './session';
@@ -74,6 +75,8 @@ export interface SoloScreen {
   readonly lastVote?: VoteAnnouncement;
   /** あなたが人狼で襲撃先を選ぶときの、仲間の希望。 */
   readonly wishes: readonly { readonly mate: string; readonly target: string }[];
+  /** 練習モードの発言アドバイス（3件まで。ADV-08）。 */
+  readonly advices: readonly ShownAdvice[];
   /** 練習モードの推理（表示用の人狼度）。 */
   readonly wolf?: Readonly<Record<string, number>>;
   readonly pending: readonly PendingConfirm[];
@@ -241,6 +244,7 @@ async function openNow(id: string): Promise<OpenResult> {
       log: v.log,
     });
     const history = await loadChat(db, gid, v);
+    const level = await getSetting<UserLevel>(db, LEVEL_KEY, 'beginner');
     return {
       kind: 'ready',
       play: createPlay({
@@ -251,6 +255,7 @@ async function openNow(id: string): Promise<OpenResult> {
         close,
         history,
         chars: chars.map((c) => c!),
+        advice: { advices: contentOf(boot, 'advices'), rules, level },
       }),
     };
   } catch (e) {
@@ -287,6 +292,7 @@ function createPlay(opts: {
   close: () => void;
   history: ChatLine[];
   chars: readonly Char[];
+  advice: Pick<Parameters<typeof adviseNow>[0], 'advices' | 'rules' | 'level'>;
 }): SoloPlay {
   const { db, session, setup, brain } = opts;
   const view = session.view;
@@ -375,6 +381,42 @@ function createPlay(opts: {
   };
   const stopInfer = setup.mode === 'practice' ? effect(refresh) : () => undefined;
 
+  // 練習モード: あなたが話せるときに、発言アドバイスを3件まで（出した文は少しの間出しにくくする）
+  const advices = signal<ShownAdvice[]>([]);
+  const shown: { adviceId: string; at: number }[] = [];
+  let adviceKey = '';
+  const stopAdvice =
+    setup.mode === 'practice'
+      ? effect(() => {
+          const v = view.value;
+          const canTalk = v.awaiting.kind === 'talk' && v.players.some((p) => p.you && p.alive);
+          const key = canTalk ? `${v.day}:${v.log.length}` : '';
+          if (key === adviceKey) return;
+          adviceKey = key;
+          if (!canTalk) {
+            advices.value = [];
+            return;
+          }
+          const now = Date.now();
+          const picked = adviseNow({
+            players: v.players.map((p) => p.id),
+            names: Object.fromEntries(v.players.map((p) => [p.id, p.name])),
+            you: v.you,
+            day: v.day,
+            phase: v.phase,
+            log: v.log,
+            regulation: setup.regulation,
+            knowledge: v.yourKnowledge,
+            ...opts.advice,
+            now,
+            seed: setup.seed + v.day * 100 + v.round,
+            shown,
+          });
+          for (const a of picked) shown.push({ adviceId: a.id, at: now });
+          advices.value = picked;
+        })
+      : () => undefined;
+
   const screen = computed((): SoloScreen => {
     const v = view.value;
     const nameOf = (p: string) => v.players.find((x) => x.id === p)?.name ?? p;
@@ -412,6 +454,7 @@ function createPlay(opts: {
       unreported,
       mates: (v.yourKnowledge.wolfMates ?? []).map(nameOf),
       wishes: wishes.value,
+      advices: advices.value,
       ...lastVoteOf(v, nameOf),
       ...(wolf.value ? { wolf: wolf.value } : {}),
       pending: pending.value.map(({ id, label }) => ({ id, label })),
@@ -519,6 +562,7 @@ function createPlay(opts: {
       stopChat();
       stopInfer();
       stopWishes();
+      stopAdvice();
       opts.close();
     },
   };

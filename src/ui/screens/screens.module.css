@@ -272,3 +272,8 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+.moment h3 {
+  margin: var(--space-2) 0;
+  font-size: var(--font-size);
+  color: var(--color-text-strong);
+}

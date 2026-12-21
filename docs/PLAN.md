@@ -1023,7 +1023,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm test src/domain/advice` と `pnpm test tests/replay` が成功する
   - 参照: 設計 7.2、仕様 5.6、F-11
 
-- [ ] **ADV-08** ソロの練習モードと振り返りへの組み込み `M`
+- [x] **ADV-08** ソロの練習モードと振り返りへの組み込み `M`（完了 2026-12-21）
   - 依存: ADV-07, UI-05, UI-09, WRK-02
   - 内容: 練習モードでアドバイス3件を下に重ねて出す。振り返りの「勝負どころ」を定型文で示す（仕様 6.7）
   - 完了条件: `pnpm e2e tests/e2e/practice-advice.spec.ts` が成功する

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Link, useLocation, useParams } from 'wouter-preact';
 import { openSoloPlay, type OpenResult, type SoloPlay as Play, type SoloScreen } from '@app/solo/play';
+import { ADVICE_TYPE_LABELS } from '@app/advice/advise';
 import { roleLabel, SOLO_ROLES } from '@app/solo/setup';
 import { Avatar, Button, Card, ChatLog, Sheet, Tag } from '../components';
 import { useSwipe } from '../components/swipe';
@@ -189,6 +190,16 @@ function Board({ play, id }: { readonly play: Play; readonly id: string }) {
             </Button>
           </form>
         </Card>
+      )}
+
+      {screen.advices.length > 0 && (
+        <section class={s['advice']} aria-label="アドバイス" aria-live="polite">
+          {screen.advices.map((a) => (
+            <p key={a.id}>
+              <Tag tone="advice">{ADVICE_TYPE_LABELS[a.type]}</Tag> {a.text}
+            </p>
+          ))}
+        </section>
       )}
 
       {w.kind === 'talk' && (

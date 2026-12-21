@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { useParams } from 'wouter-preact';
 import { loadReview, loadSoloStats, type ReviewLoad, type SoloStatsView } from '@app/review/load';
 import type { Review as ReviewData } from '@app/review/review';
+import { ADVICE_TYPE_LABELS } from '@app/advice/advise';
 import { roleLabel } from '@app/solo/setup';
 import { Card, Tag } from '../components';
 import { Page } from './Page';
@@ -39,6 +40,25 @@ export function Review() {
       )}
       {load?.kind === 'noRoles' && <p role="alert">全員の役職が分からないので、振り返りを作れません。</p>}
       {load?.kind === 'ready' && <ReviewBody review={load.review} winner={load.winner} />}
+      {load?.kind === 'ready' && load.moments.length > 0 && (
+        <Card title="勝負どころ">
+          {load.moments.map((m) => (
+            <section key={m.day} class={s['moment']} aria-label={`${m.day}日目の勝負どころ`}>
+              <h3>
+                {m.day}日目（{m.why}）
+              </h3>
+              <ul class={s['votes']}>
+                {m.advices.map((a) => (
+                  <li key={a.id}>
+                    <Tag tone="advice">{ADVICE_TYPE_LABELS[a.type]}</Tag>
+                    <span>{a.text}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </Card>
+      )}
       {load?.kind === 'ready' && load.pillar === 'solo' && stats && <Stats stats={stats} />}
     </Page>
   );

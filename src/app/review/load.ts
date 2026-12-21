@@ -6,7 +6,10 @@ import type { VillageLogDb } from '@storage/schema';
 import { appContent, contentOf } from '../content/store';
 import { appDb } from '../shell';
 import { soloStatsTable, totals, type SoloStatsRow } from '../stats/solo-stats';
-import { buildReview, type Review } from './review';
+import { LEVEL_KEY, type UserLevel } from '../settings';
+import { getSetting } from '@storage/schema';
+import { keyMoments, type KeyMoment } from './moments';
+import { buildReview, type Review, type ReviewInput } from './review';
 
 /**
  * 振り返りの画面が読むもの（UI-09。仕様 6.7）。終わったゲームだけ。
@@ -19,6 +22,8 @@ export type ReviewLoad =
   | {
       readonly kind: 'ready';
       readonly review: Review;
+      /** 勝負どころ（ADV-08）。 */
+      readonly moments: readonly KeyMoment[];
       readonly pillar: 'solo' | 'real';
       readonly endedAt?: number;
       readonly winner?: 'village' | 'wolf';
@@ -41,8 +46,9 @@ export async function loadReview(gameId: string, db?: VillageLogDb): Promise<Rev
     .open<Record<PlayerId, Knowledge>>(id, 'knowledge')
     .catch(() => undefined);
   const knowledge = opened ?? initialKnowledge(ids, roles);
-  const rules = contentOf(await appContent(), 'rules');
-  const review = buildReview({
+  const boot = await appContent();
+  const rules = contentOf(boot, 'rules');
+  const input: ReviewInput = {
     players: ids,
     names: Object.fromEntries(players.map((p) => [p.id, p.name])),
     roles,
@@ -52,10 +58,14 @@ export async function loadReview(gameId: string, db?: VillageLogDb): Promise<Rev
     knowledge,
     rules,
     ...(saved.game.winner ? { winner: saved.game.winner } : {}),
-  });
+  };
+  const review = buildReview(input);
+  const level = await getSetting<UserLevel>(d, LEVEL_KEY, 'beginner');
+  const moments = keyMoments(input, review, { advices: contentOf(boot, 'advices'), rules, level });
   return {
     kind: 'ready',
     review,
+    moments,
     pillar: saved.game.pillar,
     ...(saved.game.endedAt !== undefined ? { endedAt: saved.game.endedAt } : {}),
     ...(saved.game.winner ? { winner: saved.game.winner } : {}),
