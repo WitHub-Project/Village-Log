@@ -930,7 +930,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm e2e tests/e2e/settings.spec.ts` が成功する
   - 参照: 仕様 8
 
-- [ ] **UI-11** 主な流れの画面テスト `M` ★
+- [x] **UI-11** 主な流れの画面テスト `M` ★（完了 2026-12-21）
   - 依存: UI-03, UI-06, UI-07, UI-08, UI-09, UI-10
   - 内容: 固定シードと短い表示間隔で、ソロ1戦（設定 → 対戦 → 投票 → 夜 → 決着 → 振り返り）、途中で再読み込みして「続きから」、axe の違反0件を3エンジンで確かめる
   - 完了条件: `pnpm e2e tests/e2e/flows` が成功する
@@ -1225,6 +1225,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
 | 2026-12-21 | TV-04 | 👤 実機（iPhone・Android 4GB 級・iPad）で `pnpm dev:https` の `/bench.html` を開いて計測し、書き出した JSON を `docs/perf/devices-YYYYMMDD.json` に置く（手順は docs/dev/device-testing.md） | 人が実機で測る |
 | 2026-12-21 | REL-01 | COOP/COEP（DEC-14）は TV-06 の結果が出るまで付けたままにする（docs/hosting.md）。シングルスレッドで予算内なら外すか決める | TV-06 の後に見直す |
 | 2026-12-21 | UI-05 | CPU のセリフの差し込みで、あなたの名前が「あなた」なので「あなたさん」になる。設定で呼び名を決められるようにするか、セリフの側で二人称にするかを決める（配信データの監修 REL-03 と一緒に） | 人が決める |
+| 2026-12-21 | REL-05 | 👤 main の配信は `wrangler.jsonc`（Cloudflare Workers の Static Assets、village-log.withub.jp、Workers Builds）で用意済み。残りは PR ごとのプレビュー配信（いまは preview_urls: false）とその URL、`pnpm e2e:remote` で確かめる先の決定 | 人がプレビューの方式を決める |
 
 ---
 
