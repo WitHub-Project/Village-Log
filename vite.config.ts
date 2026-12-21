@@ -15,6 +15,7 @@ const diagnostics = {
   brainWorker: root('diagnostics/brain-worker.html'),
   speechWorker: root('diagnostics/speech-worker.html'),
   bench: root('bench.html'),
+  components: root('components.html'),
 };
 
 /** 層ごとの別名（tsconfig.json の paths と同じ）。 */

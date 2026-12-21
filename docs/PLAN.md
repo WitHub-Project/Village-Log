@@ -868,7 +868,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
 
 #### 画面（UI）
 
-- [ ] **UI-01** デザインの基本と部品 `M`
+- [x] **UI-01** デザインの基本と部品 `M`（完了 2026-12-21）
   - 依存: BASE-05
   - 内容: ダークテーマ固定（背景はほぼ黒、文字は暗めの灰、矛盾はオレンジ、アドバイスはライトブルー）、性格の色（DEC-10）、文字はシステムフォント、押せる大きさは48px以上。部品は Button・IconButton・Sheet・Card・Tag・Toast・Dialog・Tabs・Avatar（肖像）。チャットは aria-live。CSS Modules と CSS 変数。部品の見本ページを作る（DEC-01 の既定どおり Preact）
   - 完了条件: `pnpm e2e tests/e2e/components.spec.ts` が成功する（見本の表示と axe の違反0件）

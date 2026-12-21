@@ -1,7 +1,40 @@
+/* デザインの基本（UI-01。仕様 8.1、DEC-10）。ダークテーマ固定。色・大きさは CSS 変数で持つ。 */
 :root {
   color-scheme: dark;
+  /* 背景はほぼ黒、文字は暗めの灰 */
   --color-bg: #0b0b0d;
+  --color-surface: #16161a;
+  --color-surface-2: #202026;
+  --color-border: #34343c;
   --color-text: #c9c9cf;
+  --color-text-strong: #ececf0;
+  --color-muted: #9a9aa3;
+  --color-primary: #8ab4ff;
+  --color-on-primary: #0b0b0d;
+  /* 重要な通知だけ: 矛盾はオレンジ、アドバイスはライトブルー */
+  --color-contradiction: #ff9f43;
+  --color-advice: #7cc8ff;
+  --color-danger: #ff6b6b;
+  /* 性格の色（DEC-10: シートの4色をダークテーマ用に調整） */
+  --color-calm: #4cc38a;
+  --color-bold: #f2626b;
+  --color-careful: #5b9cf0;
+  --color-chatty: #f5a04a;
+  /* 大きさ */
+  --touch-min: 48px;
+  --center-button: 88px;
+  --radius: 12px;
+  --radius-small: 8px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --font-size: 16px;
+  --font-size-small: 14px;
+  --font-size-large: 20px;
+  --focus-ring: 0 0 0 3px #8ab4ffaa;
+
   background-color: var(--color-bg);
   color: var(--color-text);
   font-family:
@@ -10,6 +43,8 @@
     'Hiragino Sans',
     'Noto Sans JP',
     sans-serif;
+  font-size: var(--font-size);
+  line-height: 1.6;
 }
 
 body {
@@ -17,4 +52,16 @@ body {
   min-height: 100dvh;
   background-color: var(--color-bg);
   color: var(--color-text);
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
 }
