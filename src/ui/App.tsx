@@ -4,6 +4,7 @@ import { Button } from './components';
 import { Home } from './screens/Home';
 import { Page } from './screens/Page';
 import { Settings } from './screens/Settings';
+import { SoloSetup } from './screens/SoloSetup';
 
 /**
  * アプリの枠（UI-02。設計 10.1）。ハッシュルーターで9つの画面と「見つからないページ」。
@@ -34,9 +35,7 @@ export function App() {
     <Router hook={useHashLocation}>
       <Switch>
         <Route path="/" component={Home} />
-        <Route path="/solo/new">
-          <Page title="ソロの設定" />
-        </Route>
+        <Route path="/solo/new" component={SoloSetup} />
         <Route path="/solo/:id">
           <GamePage title="ソロの対戦" />
         </Route>

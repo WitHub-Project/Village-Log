@@ -1,0 +1,48 @@
+import { getSetting, putSetting } from '@storage/schema';
+import { appContent, contentOf } from '../content/store';
+import { appDb } from '../shell';
+import {
+  prepareSoloGame,
+  soloOptions,
+  type PendingSoloGame,
+  type PrepareResult,
+  type SoloChoice,
+  type SoloOptions,
+} from './setup';
+
+/**
+ * ソロの設定の読み書き（UI-04）。前回の選択を覚え、始めるゲームの設定を対戦の画面（UI-05）に渡す。
+ */
+const LAST_CHOICE_KEY = 'soloLastChoice';
+const pendingKey = (id: string) => `soloPending:${id}`;
+
+export interface SoloSetupData {
+  readonly options: SoloOptions;
+  /** 前回の選択（なければ初期値）。 */
+  readonly initial: SoloChoice;
+}
+
+export async function loadSoloSetup(): Promise<SoloSetupData> {
+  const boot = await appContent();
+  const options = soloOptions(contentOf(boot, 'regulations'), contentOf(boot, 'characters'));
+  const last = await getSetting<SoloChoice | undefined>(await appDb(), LAST_CHOICE_KEY, undefined);
+  const valid =
+    last && (last.regulationId === 'manual' || options.presets.some((p) => p.id === last.regulationId));
+  return { options, initial: valid ? { ...options.defaults, ...last } : options.defaults };
+}
+
+/** 確かめて保存し、ゲームの id を返す。 */
+export async function startSoloSetup(choice: SoloChoice, options: SoloOptions): Promise<PrepareResult> {
+  const seed = crypto.getRandomValues(new Uint32Array(1))[0]!;
+  const r = prepareSoloGame(choice, options, crypto.randomUUID(), seed);
+  if (!r.ok) return r;
+  const db = await appDb();
+  await putSetting(db, LAST_CHOICE_KEY, choice);
+  await putSetting(db, pendingKey(r.game.id), r.game);
+  return r;
+}
+
+/** 対戦の画面が、始めるゲームの設定を読む（UI-05）。 */
+export async function pendingSoloGame(id: string): Promise<PendingSoloGame | undefined> {
+  return getSetting<PendingSoloGame | undefined>(await appDb(), pendingKey(id), undefined);
+}
