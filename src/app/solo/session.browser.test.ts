@@ -249,6 +249,38 @@ describe('app/solo（APP-02）', () => {
     expect(await SoloSession.resume(deps(), { ...g, id: gameId('never-saved') })).toBeUndefined();
   }, 120_000);
 
+  it('1手の途中で閉じて事実と状態の片方だけが保存されていても、再開して先へ進める', async () => {
+    const db = await openDb(`solo-${crypto.randomUUID()}`);
+    opened.push(db);
+    let t = 0;
+    const deps = () => ({
+      db,
+      vault: createSecretVault(db),
+      cpu: cpuWorker(),
+      versions: { app: 't', engine: '1', content: 't', aiCore: 'fake' },
+      now: () => t++,
+      wait: () => Promise.resolve(),
+    });
+    const g = game(23);
+    const first = await SoloSession.create(deps(), g);
+    await first.advance();
+    await first.nextRound();
+    const log = first.view.value.log;
+    const facts = () => db.facts.where('gameId').equals(g.id).toArray();
+    const last = (await facts()).at(-1)!;
+
+    // 事実だけが先に保存された（状態にない事実がある）
+    await db.facts.add({ ...last, seq: undefined as never, id: 'zz-extra' as never });
+    // 状態にあるのに保存されていない事実がある
+    await db.facts.delete(last.seq!);
+
+    const again = (await SoloSession.resume(deps(), g))!;
+    expect((await facts()).map((f) => f.id)).toEqual(log.map((e) => e.id));
+    await again.nextRound();
+    expect(again.view.value.log.length).toBeGreaterThan(log.length);
+    expect((await facts()).map((f) => f.id)).toEqual(again.view.value.log.map((e) => e.id));
+  }, 60_000);
+
   it('同じシードなら同じ進行になる', async () => {
     const run = async () => {
       const db = await openDb(`solo-${crypto.randomUUID()}`);

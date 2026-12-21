@@ -174,7 +174,7 @@ export class SoloSession {
     const data = await deps.vault.open<SoloStateData>(game.id, 'soloState');
     if (!data) return undefined;
     const session = new SoloSession(deps, game, withRng(data));
-    session.#saved = data.log.length;
+    await session.#reconcileFacts(data.log);
     const said = await deps.db.utterances.where('gameId').equals(game.id).toArray();
     session.#utterances = said
       .filter((u) => u.lineId !== undefined && u.speaker !== undefined)
@@ -290,11 +290,28 @@ export class SoloSession {
   }
 
   async #persist() {
+    // 再開のために進行の状態まるごとを暗号化して置く（終わったら公開される）。
+    // 状態を先に置き、事実はその後に足す。途中で閉じても、再開のときに状態に合わせて直せる（#reconcileFacts）。
+    await this.deps.vault.seal(this.game.id, 'soloState', strip(this.#state));
     const fresh = this.#state.log.slice(this.#saved);
     if (fresh.length) await recordFacts(this.deps.db, this.game.id, fresh);
     this.#saved = this.#state.log.length;
-    // 再開のために進行の状態まるごとを暗号化して置く（終わったら公開される）
-    await this.deps.vault.seal(this.game.id, 'soloState', strip(this.#state));
+  }
+
+  /**
+   * 再開のとき、保存した事実を保存した状態に合わせる。1手の途中で閉じると、事実と状態の片方だけが
+   * 保存されていることがある。状態にない事実は消し、状態にあって保存されていない事実は足す。
+   */
+  async #reconcileFacts(log: SoloStateData['log']) {
+    const { db } = this.deps;
+    const stored = await db.facts.where('gameId').equals(this.game.id).toArray();
+    const want = new Set(log.map((e) => e.id));
+    const extra = stored.filter((f) => !want.has(f.id)).map((f) => f.seq!);
+    if (extra.length) await db.facts.bulkDelete(extra);
+    const have = new Set(stored.map((f) => f.id));
+    const missing = log.filter((e) => !have.has(e.id));
+    if (missing.length) await recordFacts(db, this.game.id, missing);
+    this.#saved = log.length;
   }
 
   async #saveSecrets() {
