@@ -1151,7 +1151,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm e2e tests/e2e/orientation.spec.ts` が成功する（センサーの値を擬似的に入れる）
   - 参照: 設計 10.2、仕様 4.1
 
-- [ ] **UX-04** 最低輝度モード `S`
+- [x] **UX-04** 最低輝度モード `S`（完了 2026-12-21）
   - 依存: REAL-06
   - 内容: プレイ画面の通知以外を更に暗くする
   - 完了条件: `pnpm e2e tests/e2e/dim-mode.spec.ts` が成功する

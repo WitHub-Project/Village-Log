@@ -207,3 +207,12 @@
   gap: var(--space-1);
   min-height: var(--touch-min);
 }
+/* 最低輝度モード（UX-04。仕様 8.1）: 通知のほかを更に暗くする */
+.table {
+  display: grid;
+  gap: var(--space-4);
+}
+.table[data-dim] > :not(.notices) {
+  filter: brightness(0.45);
+  transition: filter 200ms;
+}

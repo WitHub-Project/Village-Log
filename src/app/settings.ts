@@ -21,6 +21,8 @@ export interface AppSettings {
 /** 音声入力のオン・オフと、自動で決めた音声認識の方式（app/real/play が書く）。 */
 export const VOICE_KEY = 'voiceInput';
 export const SPEECH_MODE_KEY = 'speechMode';
+/** 最低輝度モード（プレイ画面の通知以外を更に暗く。UX-04）。 */
+export const DIM_KEY = 'dimMode';
 export const SPEECH_MODE_LABELS = {
   'native-local': '端末内の音声認識',
   whisper: '小型 Whisper（端末内）',

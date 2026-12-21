@@ -5,7 +5,7 @@ import type { Color, Fact, PlayerId, Role } from '@domain/types';
 import { getSetting, putSetting } from '@storage/schema';
 import { adviseNow, ADVICE_TYPE_LABELS, type ShownAdvice } from '../advice/advise';
 import { appContent, contentOf } from '../content/store';
-import { LEVEL_KEY, SPEECH_MODE_KEY, VOICE_KEY, type UserLevel } from '../settings';
+import { DIM_KEY, LEVEL_KEY, SPEECH_MODE_KEY, VOICE_KEY, type UserLevel } from '../settings';
 import { appDb } from '../shell';
 import { openReal, type OpenedReal } from './open';
 import { seatModels, type SeatModel } from './seatmap';
@@ -45,6 +45,8 @@ export interface RealScreen {
   readonly notifications: readonly RealNotification[];
   readonly speech: SpeechState;
   readonly voice: boolean;
+  /** 最低輝度モード（UX-04）。 */
+  readonly dim: boolean;
   readonly noticeText?: string;
   /** 次へ進む操作の名前。 */
   readonly advanceLabel: string;
@@ -74,6 +76,7 @@ export interface RealPlay {
   manual(input: ManualInput): Promise<void>;
   advance(): Promise<void>;
   setVoice(on: boolean): Promise<void>;
+  setDim(on: boolean): Promise<void>;
   /** プレイ画面を出している間だけ true（画面の点灯を保つ）。 */
   setOnScreen(on: boolean): void;
   close(): void;
@@ -116,9 +119,10 @@ async function create(id: string): Promise<RealOpen> {
   const rules = contentOf(boot, 'rules');
   const level = await getSetting<UserLevel>(db, LEVEL_KEY, 'beginner');
   const voice = signal(await getSetting<boolean>(db, VOICE_KEY, true));
+  const dim = signal(await getSetting<boolean>(db, DIM_KEY, false));
   return {
     kind: 'ready',
-    play: createPlay(id, opened, { rules, advices: contentOf(boot, 'advices'), level, voice }),
+    play: createPlay(id, opened, { rules, advices: contentOf(boot, 'advices'), level, voice, dim }),
   };
 }
 
@@ -130,6 +134,7 @@ function createPlay(
     advices: Parameters<typeof adviseNow>[0]['advices'];
     level: UserLevel;
     voice: Signal<boolean>;
+    dim: Signal<boolean>;
   },
 ): RealPlay {
   const { session } = opened;
@@ -238,6 +243,7 @@ function createPlay(
       notifications,
       speech: opened.speech.state.value,
       voice: opts.voice.value,
+      dim: opts.dim.value,
       ...(notice
         ? {
             noticeText:
@@ -281,6 +287,10 @@ function createPlay(
     advance: () => session.advance(),
     setOnScreen(on) {
       onScreen.value = on;
+    },
+    async setDim(on) {
+      opts.dim.value = on;
+      await putSetting(await appDb(), DIM_KEY, on);
     },
     async setVoice(on) {
       opts.voice.value = on;

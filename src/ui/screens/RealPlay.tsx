@@ -63,110 +63,119 @@ function Table({ play, id }: { readonly play: Play; readonly id: string }) {
 
   return (
     <Page title="リアルの村">
-      <nav aria-label="画面の切り替え" class={s['switch']}>
-        <Link href={`/game/${gid}/board`}>盤面</Link>
-        <Link href={`/game/${gid}/log`}>ログ</Link>
-      </nav>
-      <section class={s['status']} aria-label="いまの状況">
-        <span>{screen.title}</span>
-        {screen.mode === 'recorder' ? <Tag>記録係</Tag> : <Tag>支援</Tag>}
-        {v.recording && (
-          <span role="status" class={s['muted']}>
-            端末内で処理中・保存しません
-          </span>
-        )}
-      </section>
+      <div class={s['table']} data-dim={screen.dim ? 'true' : undefined}>
+        <nav aria-label="画面の切り替え" class={s['switch']}>
+          <Link href={`/game/${gid}/board`}>盤面</Link>
+          <Link href={`/game/${gid}/log`}>ログ</Link>
+        </nav>
+        <section class={s['status']} aria-label="いまの状況">
+          <span>{screen.title}</span>
+          {screen.mode === 'recorder' ? <Tag>記録係</Tag> : <Tag>支援</Tag>}
+          {v.recording && (
+            <span role="status" class={s['muted']}>
+              端末内で処理中・保存しません
+            </span>
+          )}
+        </section>
 
-      {(v.pending.length > 0 || v.undoable.length > 0) && (
-        <section aria-label="確認待ち" class={s['pendingList']}>
-          {v.pending.map((p) => (
-            <div key={p.factId} class={s['confirm']} role="group" aria-label={`確認: ${p.label}`}>
-              <span>{p.label}</span>
-              <Button onClick={() => run(() => play.confirm(p.factId, true))}>確定</Button>
-              <Button variant="ghost" onClick={() => run(() => play.confirm(p.factId, false))}>
-                違う
-              </Button>
-            </div>
-          ))}
-          {v.undoable.map((u) => (
-            <div key={u.factId} class={s['confirm']} role="group" aria-label={`自動で確定: ${u.label}`}>
-              <span>{u.label}（自動で確定）</span>
-              <Button variant="ghost" onClick={() => run(() => play.undo(u.factId))}>
-                取り消す
-              </Button>
-            </div>
+        {(v.pending.length > 0 || v.undoable.length > 0) && (
+          <section aria-label="確認待ち" class={s['pendingList']}>
+            {v.pending.map((p) => (
+              <div key={p.factId} class={s['confirm']} role="group" aria-label={`確認: ${p.label}`}>
+                <span>{p.label}</span>
+                <Button onClick={() => run(() => play.confirm(p.factId, true))}>確定</Button>
+                <Button variant="ghost" onClick={() => run(() => play.confirm(p.factId, false))}>
+                  違う
+                </Button>
+              </div>
+            ))}
+            {v.undoable.map((u) => (
+              <div key={u.factId} class={s['confirm']} role="group" aria-label={`自動で確定: ${u.label}`}>
+                <span>{u.label}（自動で確定）</span>
+                <Button variant="ghost" onClick={() => run(() => play.undo(u.factId))}>
+                  取り消す
+                </Button>
+              </div>
+            ))}
+          </section>
+        )}
+
+        <section aria-label="通知" aria-live="polite" class={s['notices']}>
+          {screen.noticeText && (
+            <p role="alert" class={s['mishear']}>
+              {screen.noticeText}
+            </p>
+          )}
+          {screen.notifications.map((n) => (
+            <p key={n.id} class={n.kind === 'contradiction' ? s['noticeContradiction'] : s['noticeAdvice']}>
+              <Tag tone={n.kind === 'contradiction' ? 'contradiction' : 'advice'}>
+                {n.kind === 'contradiction' ? '矛盾' : (n.tag ?? 'アドバイス')}
+              </Tag>{' '}
+              {n.text}
+            </p>
           ))}
         </section>
-      )}
 
-      <section aria-label="通知" aria-live="polite" class={s['notices']}>
-        {screen.noticeText && (
-          <p role="alert" class={s['mishear']}>
-            {screen.noticeText}
-          </p>
-        )}
-        {screen.notifications.map((n) => (
-          <p key={n.id} class={n.kind === 'contradiction' ? s['noticeContradiction'] : s['noticeAdvice']}>
-            <Tag tone={n.kind === 'contradiction' ? 'contradiction' : 'advice'}>
-              {n.kind === 'contradiction' ? '矛盾' : (n.tag ?? 'アドバイス')}
-            </Tag>{' '}
-            {n.text}
-          </p>
-        ))}
-      </section>
-
-      <SeatMap
-        seats={screen.seats}
-        players={screen.players}
-        next={v.next}
-        recording={v.recording}
-        speaker={v.speaker}
-        awaitingSpeaker={v.awaitingSpeaker}
-        voiceOff={voiceOff}
-        {...(last
-          ? { lastCard: { text: last.text, ...(last.speaker ? { speaker: last.speaker } : {}) } }
-          : {})}
-        onStart={(sp) => play.press(sp)}
-        onSpeaker={(sp) => play.setSpeaker(sp)}
-        onEnd={() => play.release()}
-        onAssign={(seat) => play.assign(seat)}
-        onReassign={(seat) => last && play.reassign(last.id, seat)}
-      />
-      {v.awaitingSpeaker && <p class={s['muted']}>話した人の席をタップしてください。</p>}
-
-      <section aria-label="記録" class={s['realLog']} tabIndex={0}>
-        {v.lines.length === 0 ? <p class={s['muted']}>まだ記録はありません。</p> : null}
-        <ChatLog
-          label="発言のログ"
-          items={v.lines.slice(-6).map((l) => ({
-            id: l.id,
-            speaker: l.name,
-            text: l.tags.length ? `${l.text}［${l.tags.join('・')}］` : l.text,
-          }))}
+        <SeatMap
+          seats={screen.seats}
+          players={screen.players}
+          next={v.next}
+          recording={v.recording}
+          speaker={v.speaker}
+          awaitingSpeaker={v.awaitingSpeaker}
+          voiceOff={voiceOff}
+          {...(last
+            ? { lastCard: { text: last.text, ...(last.speaker ? { speaker: last.speaker } : {}) } }
+            : {})}
+          onStart={(sp) => play.press(sp)}
+          onSpeaker={(sp) => play.setSpeaker(sp)}
+          onEnd={() => play.release()}
+          onAssign={(seat) => play.assign(seat)}
+          onReassign={(seat) => last && play.reassign(last.id, seat)}
         />
-      </section>
+        {v.awaitingSpeaker && <p class={s['muted']}>話した人の席をタップしてください。</p>}
 
-      <section aria-label="操作" class={s['controls']}>
-        <label class={s['toggle']}>
-          <input
-            type="checkbox"
-            checked={screen.voice}
-            onChange={(e) => run(() => play.setVoice(e.currentTarget.checked))}
+        <section aria-label="記録" class={s['realLog']} tabIndex={0}>
+          {v.lines.length === 0 ? <p class={s['muted']}>まだ記録はありません。</p> : null}
+          <ChatLog
+            label="発言のログ"
+            items={v.lines.slice(-6).map((l) => ({
+              id: l.id,
+              speaker: l.name,
+              text: l.tags.length ? `${l.text}［${l.tags.join('・')}］` : l.text,
+            }))}
           />
-          音声入力
-        </label>
-        <div class={s['buttons']} role="group" aria-label="手入力">
-          {(Object.keys(MANUAL_LABEL) as Manual[]).map((k) => (
-            <Button key={k} variant="ghost" onClick={() => setManual(k)}>
-              {MANUAL_LABEL[k]}
-            </Button>
-          ))}
-        </div>
-        <Button variant="primary" onClick={() => run(() => play.advance())}>
-          {screen.advanceLabel}
-        </Button>
-      </section>
+        </section>
 
+        <section aria-label="操作" class={s['controls']}>
+          <label class={s['toggle']}>
+            <input
+              type="checkbox"
+              checked={screen.voice}
+              onChange={(e) => run(() => play.setVoice(e.currentTarget.checked))}
+            />
+            音声入力
+          </label>
+          <label class={s['toggle']}>
+            <input
+              type="checkbox"
+              checked={screen.dim}
+              onChange={(e) => run(() => play.setDim(e.currentTarget.checked))}
+            />
+            最低輝度（通知のほかを暗くする）
+          </label>
+          <div class={s['buttons']} role="group" aria-label="手入力">
+            {(Object.keys(MANUAL_LABEL) as Manual[]).map((k) => (
+              <Button key={k} variant="ghost" onClick={() => setManual(k)}>
+                {MANUAL_LABEL[k]}
+              </Button>
+            ))}
+          </div>
+          <Button variant="primary" onClick={() => run(() => play.advance())}>
+            {screen.advanceLabel}
+          </Button>
+        </section>
+      </div>
       <ManualSheet
         key={manual ?? 'none'}
         kind={manual}
