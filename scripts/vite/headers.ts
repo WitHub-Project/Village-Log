@@ -41,3 +41,48 @@ export function securityHeaders(opts: HeaderOptions = {}): Record<string, string
     ...(opts.csp === false ? {} : { 'Content-Security-Policy': contentSecurityPolicy(opts.modelOrigin) }),
   };
 }
+
+/**
+ * Cloudflare Pages の `_headers`（REL-01。DEC-04）。すべての道にアプリと同じヘッダーを付ける。
+ * Service Worker と配信データは更新を確かめられるよう、キャッシュの指定も付ける。
+ */
+export function pagesHeadersFile(opts: HeaderOptions = {}): string {
+  const block = (path: string, headers: Record<string, string>) =>
+    [path, ...Object.entries(headers).map(([k, v]) => `  ${k}: ${v}`)].join('\n');
+  return (
+    [
+      block('/*', securityHeaders(opts)),
+      block('/sw.js', { 'Cache-Control': 'no-cache' }),
+      block('/content/manifest.json', { 'Cache-Control': 'no-cache' }),
+      block('/assets/*', { 'Cache-Control': 'public, max-age=31536000, immutable' }),
+    ].join('\n\n') + '\n'
+  );
+}
+
+/** `_headers` を読み、道ごとのヘッダーにする（テストで preview と比べる）。 */
+export function parseHeadersFile(text: string): Record<string, Record<string, string>> {
+  const out: Record<string, Record<string, string>> = {};
+  let current: Record<string, string> | undefined;
+  for (const line of text.split('\n')) {
+    if (line.trim() === '') continue;
+    if (!line.startsWith(' ')) {
+      current = {};
+      out[line.trim()] = current;
+      continue;
+    }
+    const i = line.indexOf(':');
+    if (current && i > 0) current[line.slice(0, i).trim()] = line.slice(i + 1).trim();
+  }
+  return out;
+}
+
+/** ビルドのときに dist/_headers を書くプラグイン（本番の配信先の設定）。 */
+export function pagesHeadersPlugin(opts: HeaderOptions = {}) {
+  return {
+    name: 'village-log-pages-headers',
+    apply: 'build' as const,
+    generateBundle(this: { emitFile(f: { type: 'asset'; fileName: string; source: string }): void }) {
+      this.emitFile({ type: 'asset', fileName: '_headers', source: pagesHeadersFile(opts) });
+    },
+  };
+}

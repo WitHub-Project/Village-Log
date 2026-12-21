@@ -28,3 +28,14 @@
 ## 開発サーバー
 
 `pnpm dev` / `pnpm dev:https` は COOP/COEP などを付けるが、CSP は付けない（Vite が差し込むスクリプトがあるため）。CSP を含めて確かめるときは `pnpm build && pnpm preview`。
+
+## 本番の配信先（REL-01。DEC-04: Cloudflare Pages）
+
+ビルドで `dist/_headers` を書く（`scripts/vite/headers.ts` の `pagesHeadersFile`。preview と同じヘッダー）。Cloudflare Pages はこのファイルを読んで、すべての道に上のヘッダーを付ける。あわせて:
+
+- `/sw.js` と `/content/manifest.json` は `Cache-Control: no-cache`（更新を確かめられるように）
+- `/assets/*` は中身のハッシュ付きの名前なので `max-age=31536000, immutable`
+
+`tests/e2e/headers.spec.ts` が、preview の応答ヘッダーと `dist/_headers` が同じであることを確かめる。
+
+COOP/COEP（DEC-14）は、TV-06 でシングルスレッドの推論が予算内と分かるまでは付けておく（付けていて困るのは、別のオリジンの画像などを CORP なしで読めないことだけで、いまは読んでいない）。

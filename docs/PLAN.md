@@ -936,7 +936,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
 
 #### 公開（Phase 1 は音声なしで公開する）
 
-- [ ] **REL-01** 本番のヘッダーと配信の設定 `M`
+- [x] **REL-01** 本番のヘッダーと配信の設定 `M`（完了 2026-12-21）
   - 依存: TV-03, BASE-08
   - 内容: 配信先（DEC-04）の設定ファイル（例 `public/_headers`）に CSP・Permissions-Policy・必要なら COOP/COEP（DEC-14）。外部の解析ツールを入れていないことを CSP で保証する
   - 完了条件: 本番と同じヘッダーを付けた `vite preview` で `pnpm e2e tests/e2e/headers.spec.ts` が成功する
@@ -1220,6 +1220,8 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
 | 2026-12-21 | ADV-06 | 差し込みなしの文に、元の資料の置き換えで語が重なったものがある（A-0558「投票を集めた投票を集めた人」、A-0602「発言の少ない発言の少ない人」）。content/*.json は手で直さないので、👤 監修（REL-03）で advices.xlsx の「差し込みなしの文」を直してもらう | 監修のときに直す |
 | 2026-12-21 | EVAL-02 | 👤 練習会で評価データを集める（音声はリポジトリに入れない。DEC-12）。形式と採点は EVAL-01 の `eval/datasets/<名前>.extraction.jsonl` と `pnpm eval:extraction` | 人がデータを集める |
 | 2026-12-21 | OPS-01 | Dependabot の PR はまだない（`gh pr list --author app/dependabot` が0件）。シークレットの登録と、Dependabot の初回の実行を待つ | PR ができたら完了にする |
+| 2026-12-21 | TV-04 | 👤 実機（iPhone・Android 4GB 級・iPad）で `pnpm dev:https` の `/bench.html` を開いて計測し、書き出した JSON を `docs/perf/devices-YYYYMMDD.json` に置く（手順は docs/dev/device-testing.md） | 人が実機で測る |
+| 2026-12-21 | REL-01 | COOP/COEP（DEC-14）は TV-06 の結果が出るまで付けたままにする（docs/hosting.md）。シングルスレッドで予算内なら外すか決める | TV-06 の後に見直す |
 
 ---
 

@@ -37,6 +37,20 @@ for (const path of PAGES)
     expect(violations).toEqual([]);
   });
 
+test('本番の _headers は preview のヘッダーと同じ（REL-01）', async ({ page, request }) => {
+  const res = await page.goto('/');
+  const text = await (await request.get('/_headers')).text();
+  const all = text.split('\n\n')[0]!.split('\n').slice(1);
+  const want = Object.fromEntries(
+    all.map((l) => {
+      const i = l.indexOf(':');
+      return [l.slice(0, i).trim().toLowerCase(), l.slice(i + 1).trim()];
+    }),
+  );
+  const got = res!.headers();
+  for (const [k, v] of Object.entries(want)) expect(got[k], k).toBe(v);
+});
+
 test('外への通信は CSP で止まる', async ({ page }) => {
   await page.goto('/');
   const blocked = await page.evaluate(async () => {

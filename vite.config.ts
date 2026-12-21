@@ -4,7 +4,7 @@ import basicSsl from '@vitejs/plugin-basic-ssl';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { contentPlugin } from './scripts/vite/content-plugin.ts';
-import { securityHeaders } from './scripts/vite/headers.ts';
+import { pagesHeadersPlugin, securityHeaders } from './scripts/vite/headers.ts';
 
 const src = (dir: string): string => fileURLToPath(new URL(`./src/${dir}`, import.meta.url));
 const root = (file: string): string => fileURLToPath(new URL(`./${file}`, import.meta.url));
@@ -36,6 +36,8 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     preact(),
     contentPlugin(root('content')),
+    // 本番の配信先（Cloudflare Pages）のヘッダー（REL-01）。preview と同じものを dist/_headers に書く
+    pagesHeadersPlugin(modelOrigin ? { modelOrigin } : {}),
     ...(mode === 'https' ? [basicSsl({ name: 'village-log-dev' })] : []),
     // PWA（REL-02。設計 11.3）。Service Worker は src/sw.ts（injectManifest）。登録は main.tsx が本番だけで行う
     VitePWA({
