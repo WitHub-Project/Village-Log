@@ -14,6 +14,6 @@ export const CHARACTER_ROWS: readonly (readonly string[])[] = [
   ['hina', 'ヒナ', 'Hina', '女性', '穏やか', 'Mild'],
   ['rui', 'ルイ', 'Rui', '女性', '強気', 'Aggressive'],
   ['mio', 'ミオ', 'Mio', '女性', '慎重', 'Cautious'],
-  ['chika', 'チカ', 'Chika', '女性', '慎重', 'Prudent'],
+  ['chika', 'サヤ', 'Saya', '女性', '慎重', 'Prudent'], // id は肖像の名前のまま（旧名チカ。UX-08）
   ['alice', 'アリス', 'Alice', '女性', 'おしゃべり', 'Stylish'],
 ];

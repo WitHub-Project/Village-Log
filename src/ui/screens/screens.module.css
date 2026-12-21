@@ -71,7 +71,8 @@
   display: grid;
   gap: var(--space-1);
 }
-.field select {
+.field select,
+.field input[type='text'] {
   min-height: var(--touch-min);
   background: var(--color-surface-2);
   color: var(--color-text-strong);

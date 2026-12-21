@@ -9,7 +9,17 @@ import {
   type SoloState,
 } from '@domain/gm/engine';
 import { alivePlayers, buildBoard } from '@domain/board/board';
-import type { FactEntry, GameId, Knowledge, PlayerId, Regulation, Role } from '@domain/types';
+import {
+  actorOf,
+  type FactEntry,
+  type FactId,
+  type GameId,
+  type Knowledge,
+  type PlayerId,
+  type Regulation,
+  type Role,
+} from '@domain/types';
+import type { QuestionTopic } from '@domain/cpu/intent';
 import type { Understanding } from '@domain/utterance/understand';
 import { createRng } from '@workers/rng';
 import type { CpuStepResult, CpuUtteranceOut, CpuWorkerSetup, SoloStateData } from '@workers/cpu.worker';
@@ -62,6 +72,8 @@ export interface FreeTextResult {
   readonly said: readonly SaidFact[];
   /** 確認待ちの事実（「〇〇さんへの疑いですか？」）。 */
   readonly pending: readonly SaidFact[];
+  /** 足した事実の id（訂正に使う）。 */
+  readonly ids: readonly FactId[];
 }
 
 export interface NewSoloGame {
@@ -199,9 +211,22 @@ export class SoloSession {
 
   // ---- あなたの入力 ----
 
-  /** 定型ボタン（事実をそのまま作る）。自由入力は brain で分類した事実を渡す。 */
-  say(facts: readonly SaidFact[]): Promise<void> {
-    return this.#run({ type: 'say', facts }, { discardPrefetch: true });
+  /** 定型ボタン（事実をそのまま作る）。自由入力は brain で分類した事実を渡す。足した事実の id を返す（訂正に使う）。 */
+  async say(facts: readonly SaidFact[]): Promise<FactId[]> {
+    const before = this.#state.log.length;
+    await this.#run({ type: 'say', facts }, { discardPrefetch: true });
+    return this.#state.log
+      .slice(before)
+      .filter((e) => actorOf(e.fact) === this.#state.you)
+      .map((e) => e.id);
+  }
+  /** 質問（質問された CPU がラウンドを待たずに答え、ほかの CPU が反応することがある。UX-08）。 */
+  ask(facts: readonly SaidFact[], to: readonly PlayerId[], topic?: QuestionTopic): Promise<void> {
+    return this.#run({ type: 'ask', facts, to, ...(topic ? { topic } : {}) }, { discardPrefetch: true });
+  }
+  /** 訂正（あなたの直前の発言の事実を取り消す。UX-08）。 */
+  retract(ids: readonly FactId[]): Promise<void> {
+    return this.#run({ type: 'retract', ids }, { discardPrefetch: true });
   }
   /** 自由入力（brain で分類し、確定の事実を足す。確信度の低いものは確認待ちとして返す）。 */
   /** 自由入力・声（swipeTarget はスワイプした席。声で特定の人に質問するとき。仕様 6.3）。 */
@@ -222,8 +247,8 @@ export class SoloSession {
     const pending = u.facts
       .filter((f) => f.status === 'pending')
       .map((f) => ({ fact: f.fact, confidence: f.confidence }));
-    if (said.length) await this.say(said);
-    return { understanding: u, said, pending };
+    const ids = said.length ? await this.say(said) : [];
+    return { understanding: u, said, pending, ids };
   }
 
   /** CPU の発言のラウンドを1つ進める（セリフは間をあけて1件ずつ出す）。 */

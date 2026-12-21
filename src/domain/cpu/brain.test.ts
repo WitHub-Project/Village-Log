@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { apply, awaiting, boardOf } from '../gm/engine';
+import { alivePlayers } from '../board/board';
+import { apply, awaiting, boardOf, runToInput } from '../gm/engine';
 import { regulationOf } from '../test-support/builders';
 import { playSolo, scriptedCommand, soloGame } from '../test-support/solo';
 
@@ -93,5 +94,53 @@ describe('先読みの破棄（checkpoint）', () => {
     expect(speculated).toBeGreaterThan(0);
     expect(s.log).toEqual(end.log);
     expect(spec.brain.utterances).toEqual(plain.brain.utterances);
+  });
+});
+
+describe('あなたの質問への受け答え（UX-08）', () => {
+  it('質問した CPU がすぐ答え、次のラウンドで同じ質問に答え直さない', () => {
+    const { state, brain } = soloGame({ regulation: nine, seed: 4, yourRole: 'villager' });
+    let s = runToInput(state, brain);
+    const you = s.you;
+    const to = s.players[1]!;
+    const before = brain.utterances.length;
+    s = apply(
+      s,
+      {
+        type: 'ask',
+        facts: [{ fact: { kind: 'relation', day: s.clock.day, from: you, to, type: 'question' } }],
+        to: [to],
+        topic: 'suspect',
+      },
+      brain,
+    );
+    expect(brain.utterances[before]).toMatchObject({
+      speaker: to,
+      intent: { category: 'answer', target: you, topic: 'suspect' },
+    });
+    expect(s.round).toBe(0);
+    const next = brain.utterances.length;
+    apply(s, { type: 'nextRound' }, brain);
+    expect(
+      brain.utterances
+        .slice(next)
+        .some((u) => u.speaker === to && u.intent.category === 'answer' && u.intent.target === you),
+    ).toBe(false);
+  });
+  it('みんなへの質問には、生きている CPU が全員答える', () => {
+    const { state, brain } = soloGame({ regulation: nine, seed: 6, yourRole: 'villager' });
+    const s = runToInput(state, brain);
+    const cpus = alivePlayers(boardOf(s)).filter((p) => p !== s.you);
+    const before = brain.utterances.length;
+    apply(
+      s,
+      {
+        type: 'ask',
+        facts: [{ fact: { kind: 'talk', day: s.clock.day, by: s.you, mentions: [] } }],
+        to: cpus,
+      },
+      brain,
+    );
+    expect(brain.utterances.slice(before).map((u) => u.speaker)).toEqual(cpus);
   });
 });

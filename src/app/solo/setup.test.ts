@@ -87,4 +87,19 @@ describe('ソロの設定（UI-04）', () => {
     expect(big.ok === false && big.errors.some((e) => e.startsWith('CPU は'))).toBe(true);
     expect(run({ regulationId: 'unknown' })).toEqual({ ok: false, errors: ['役職の構成を選んでください'] });
   });
+
+  it('ニックネーム（UX-08）: 前後の空白を除いて使い、空なら付けない。長すぎる・CPU と同じ名前は始められない', () => {
+    const a = run({ nickname: '  まこ  ' });
+    expect(a.ok && a.game.nickname).toBe('まこ');
+    const b = run({ nickname: '' });
+    expect(b.ok && b.game.nickname).toBeUndefined();
+    expect(run({ nickname: 'あいうえおかきくけこさ' })).toEqual({
+      ok: false,
+      errors: ['ニックネームは10文字までです'],
+    });
+    expect(run({ nickname: opts.characters[0]!.name })).toEqual({
+      ok: false,
+      errors: ['ニックネームは CPU のキャラクターと違う名前にしてください'],
+    });
+  });
 });

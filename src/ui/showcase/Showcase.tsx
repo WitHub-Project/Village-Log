@@ -18,7 +18,7 @@ import {
 /** 部品の見本（UI-01。本番に含めない components.html が表示する）。 */
 const PEOPLE: { name: string; file: string; personality: Personality }[] = [
   { name: 'アリス', file: 'alice', personality: 'calm' },
-  { name: 'チカ', file: 'chika', personality: 'bold' },
+  { name: 'サヤ', file: 'chika', personality: 'bold' },
   { name: 'ガク', file: 'gaku', personality: 'careful' },
   { name: 'ハル', file: 'haru', personality: 'chatty' },
 ];
@@ -30,7 +30,7 @@ export function Showcase() {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [chat, setChat] = useState<ChatItem[]>([
     { id: '1', speaker: 'アリス', text: '占い師COします。タクさんは白でした', personality: 'calm' },
-    { id: '2', speaker: 'チカ', text: '対抗です。タクさんは黒', personality: 'bold' },
+    { id: '2', speaker: 'サヤ', text: '対抗です。タクさんは黒', personality: 'bold' },
   ]);
   const n = toasts.length;
   const addToast = () =>

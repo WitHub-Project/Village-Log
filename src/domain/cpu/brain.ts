@@ -1,6 +1,6 @@
 import { alivePlayers, declarationsOn, type Board } from '../board/board';
 import type { CpuLineSet, Difficulty, PersonalityParams } from '../content';
-import type { BrainContext, SoloBrain, SoloState } from '../gm/engine';
+import type { AskInput, BrainContext, SoloBrain, SoloState } from '../gm/engine';
 import { derive, pick } from '../gm/rng';
 import { isFinalDay } from '../rules/victory';
 import type { ClaimableRole, Fact, Gender, Personality, PlayerId } from '../types';
@@ -13,7 +13,7 @@ import {
   planFakeClaims,
   type PolicyContext,
 } from './policy';
-import { runRound, type CpuUtterance } from './round';
+import { runReply, runRound, type CpuSeat, type CpuUtterance } from './round';
 import type { SituationEvents } from './situations';
 import { cpuView, type ViewOptions } from './view';
 
@@ -38,7 +38,7 @@ export interface CpuBrainOptions {
   readonly nameOf: (p: PlayerId) => string;
 }
 
-export interface CpuBrain extends SoloBrain {
+export interface CpuBrain extends Required<SoloBrain> {
   /** これまでの CPU の発言（日・ラウンドつき）。 */
   readonly utterances: readonly (CpuUtterance & { readonly day: number; readonly round: number })[];
   /** 必ず話すはずが文にできなかった意図。 */
@@ -129,6 +129,37 @@ export function createCpuBrain(opts: CpuBrainOptions): CpuBrain {
     };
   };
 
+  /** あなたからの名指し（前に見た後に足された関係）を、次のラウンドで答えることに加える。日が変わったら忘れる。 */
+  const takeYours = (state: SoloState, board: Board, ask?: AskInput) => {
+    if (state.clock.day !== day) {
+      day = state.clock.day;
+      addressed = new Map();
+    }
+    for (const r of board.relations.slice(seenRelations))
+      if (
+        r.from === state.you &&
+        (r.type === 'question' || r.type === 'suspect') &&
+        opts.profiles[r.to] &&
+        !(r.type === 'question' && ask?.to.includes(r.to))
+      )
+        addressed.set(r.to, [...(addressed.get(r.to) ?? []), { from: r.from, kind: r.type }]);
+  };
+
+  /** 生きている CPU の席（プロフィールのある人だけ。自動対戦では、あなたの席も CPU が受け持つ）。 */
+  const seatsOf = (state: SoloState, board: Board): CpuSeat[] => {
+    const plan = fakePlan(state);
+    return alivePlayers(board)
+      .filter((p) => opts.profiles[p] !== undefined)
+      .map((id) => ({
+        id,
+        personality: opts.profiles[id]!.personality,
+        params: opts.profiles[id]!.params,
+        gender: opts.profiles[id]!.gender,
+        knowledge: state.secrets.knowledge[id]!,
+        fakeAs: plan[id] ?? null,
+      }));
+  };
+
   return {
     checkpoint,
     utterances,
@@ -137,29 +168,12 @@ export function createCpuBrain(opts: CpuBrainOptions): CpuBrain {
 
     talk(ctx) {
       const { state, board } = ctx;
-      if (state.clock.day !== day) {
-        day = state.clock.day;
-        addressed = new Map();
-      }
-      // あなたからの名指し（前のラウンドの後に足された関係）
-      for (const r of board.relations.slice(seenRelations))
-        if (r.from === state.you && (r.type === 'question' || r.type === 'suspect') && opts.profiles[r.to])
-          addressed.set(r.to, [...(addressed.get(r.to) ?? []), { from: r.from, kind: r.type }]);
-      // プロフィールのある人だけ（自動対戦では、あなたの席も CPU が受け持つ）
-      const cpus = alivePlayers(board).filter((p) => opts.profiles[p] !== undefined);
-      const plan = fakePlan(state);
+      takeYours(state, board);
       const round = state.round + 1;
       const result = runRound({
         board,
         regulation: state.regulation,
-        cpus: cpus.map((id) => ({
-          id,
-          personality: opts.profiles[id]!.personality,
-          params: opts.profiles[id]!.params,
-          gender: opts.profiles[id]!.gender,
-          knowledge: state.secrets.knowledge[id]!,
-          fakeAs: plan[id] ?? null,
-        })),
+        cpus: seatsOf(state, board),
         seats: state.players,
         round,
         ...(round >= state.rounds ? { lastRound: true } : {}),
@@ -180,6 +194,39 @@ export function createCpuBrain(opts: CpuBrainOptions): CpuBrain {
       const facts: Fact[] = [];
       for (const u of result.utterances) {
         utterances.push({ ...u, day: state.clock.day, round });
+        facts.push(...u.facts);
+      }
+      seenRelations = board.relations.length + facts.filter((f) => f.kind === 'relation').length;
+      return facts;
+    },
+
+    reply(ctx, ask) {
+      const { state, board } = ctx;
+      // 質問された CPU はいま答えるので、その質問は次のラウンドに持ち越さない
+      takeYours(state, board, ask);
+      const key = ['reply', state.clock.day, state.round, board.relations.length] as const;
+      const result = runReply({
+        board,
+        regulation: state.regulation,
+        cpus: seatsOf(state, board),
+        seats: state.players,
+        you: state.you,
+        to: ask.to,
+        ...(ask.topic ? { topic: ask.topic } : {}),
+        recentSets,
+        events: eventsOf(state, board),
+        sets: opts.sets,
+        view: opts.view,
+        ...(opts.difficulty ? { difficulty: opts.difficulty } : {}),
+        rngOf: (p) => state.rng(derive(state.seed, 'cpu', ...key, state.players.indexOf(p))),
+        rng: state.rng(derive(state.seed, 'cpu', ...key)),
+        nameOf: opts.nameOf,
+      });
+      for (const [p, list] of result.addressed) addressed.set(p, [...(addressed.get(p) ?? []), ...list]);
+      recentSets = new Map(result.recentSets);
+      const facts: Fact[] = [];
+      for (const u of result.utterances) {
+        utterances.push({ ...u, day: state.clock.day, round: state.round });
         facts.push(...u.facts);
       }
       seenRelations = board.relations.length + facts.filter((f) => f.kind === 'relation').length;

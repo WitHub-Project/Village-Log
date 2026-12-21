@@ -1,9 +1,12 @@
 import { computed, effect, signal, type ReadonlySignal } from '@preact/signals';
 import type { CpuProfile } from '@domain/cpu';
 import { ENGINE_VERSION, type Awaiting, type SaidFact } from '@domain/gm/engine';
+import { questionTopicOf } from '@domain/cpu/topic';
 import {
   ROLE_LABELS,
+  ROLES,
   type Fact,
+  type FactId,
   type GameId,
   type PlayerId,
   type PrivateResult,
@@ -58,8 +61,19 @@ export interface PendingConfirm {
   readonly label: string;
 }
 
+export interface RoleCount {
+  readonly role: Role;
+  readonly label: string;
+  readonly count: number;
+}
+
 export interface SoloScreen {
   readonly gameId: string;
+  /** この村の役職の人数（役職の順。0人の役職は除く）と全員の人数。 */
+  readonly roleCounts: readonly RoleCount[];
+  readonly playerCount: number;
+  /** あなたの直前の発言を訂正できる（そのあと誰もまだ話していない）。 */
+  readonly canCorrect: boolean;
   readonly day: number;
   readonly phase: string;
   readonly round: number;
@@ -111,7 +125,10 @@ export interface SoloPlay {
   co(role: Role): Promise<void>;
   report(): Promise<void>;
   suspect(target: string): Promise<void>;
-  question(target: string): Promise<void>;
+  /** 質問する（target は相手の id か、みんな＝ASK_ALL）。text は書いた質問（空なら定型の問い）。 */
+  question(target: string, text?: string): Promise<void>;
+  /** 直前の発言を取り消す。自由入力・声の発言なら、その文を返す（書き直せるように）。 */
+  correct(): Promise<string | undefined>;
   declareVote(target: string): Promise<void>;
   sayText(text: string, swipeTarget?: string): Promise<void>;
   /** 声で話す（UX-02）: 押す・スワイプの席（null は全員）・離す。 */
@@ -133,6 +150,10 @@ export type OpenResult =
   | { readonly kind: 'cannotResume' };
 
 const COLOR = { white: '白', black: '黒' } as const;
+/** 「みんな」への質問。 */
+export const ASK_ALL = 'all';
+/** 質問の文を書かなかったときの問い。 */
+export const DEFAULT_QUESTION = 'いまどう考えていますか？';
 const RELATION_LABEL = {
   suspect: '疑い',
   question: '質問',
@@ -182,7 +203,7 @@ async function openNow(id: string): Promise<OpenResult> {
   const rules = contentOf(boot, 'rules');
   const chars = setup.characters.map((c) => characters.find((x) => x.id === c));
   if (chars.some((c) => !c)) return { kind: 'missing' };
-  const names = ['あなた', ...chars.map((c) => c!.name)];
+  const names = [setup.nickname ?? 'あなた', ...chars.map((c) => c!.name)];
   const players = names.map((_, i) => `p${i + 1}` as PlayerId);
   const profiles: Record<PlayerId, CpuProfile> = {};
   chars.forEach((c, i) => {
@@ -358,6 +379,10 @@ function createPlay(opts: {
   });
   let starting: Promise<boolean> = Promise.resolve(false);
   const pending = signal<(PendingConfirm & { fact: Fact; confidence: number })[]>([]);
+  // 直前のあなたの発言（訂正で取り消す。誰かが話したり進めたりしたら消す）
+  const lastMine = signal<
+    { chatId: string; ids: readonly FactId[]; text: string; free: boolean } | undefined
+  >(undefined);
   const wishes = signal<{ mate: string; target: string }[]>([]);
   let wishKey = '';
   const stopWishes = effect(() => {
@@ -485,6 +510,13 @@ function createPlay(opts: {
       .map((r) => ({ target: nameOf(r.target), result: r.result }));
     return {
       gameId: v.gameId,
+      roleCounts: ROLES.filter((r) => setup.regulation.roles[r] > 0).map((r) => ({
+        role: r,
+        label: ROLE_LABELS[r],
+        count: setup.regulation.roles[r],
+      })),
+      playerCount: v.players.length,
+      canCorrect: lastMine.value !== undefined && v.awaiting.kind === 'talk',
       day: v.day,
       phase: v.phase,
       round: v.round,
@@ -532,11 +564,11 @@ function createPlay(opts: {
   const you = () => view.value.you;
   const day = () => view.value.day;
   const nameOf = (p: string) => view.value.players.find((x) => x.id === p)?.name ?? p;
-  const addMine = async (text: string) => {
+  const addMine = async (text: string): Promise<string> => {
     const line: ChatLine = {
       id: `you-${mine++}-${Date.now()}`,
       speaker: you(),
-      name: 'あなた',
+      name: nameOf(you()),
       text,
       you: true,
       day: day(),
@@ -551,13 +583,23 @@ function createPlay(opts: {
       speakerStatus: 'known',
       text,
     });
+    return line.id;
   };
   const say = async (text: string, facts: Fact[]) => {
-    await addMine(text);
+    lastMine.value = undefined;
+    const chatId = await addMine(text);
     const mentions = facts.flatMap((f) => ('target' in f ? [f.target] : 'to' in f ? [f.to] : []));
     const talk: Fact = { kind: 'talk', day: day(), by: you(), mentions };
-    await session.say([...facts, talk].map((fact): SaidFact => ({ fact })));
+    const ids = await session.say([...facts, talk].map((fact): SaidFact => ({ fact })));
+    lastMine.value = { chatId, ids, text, free: false };
   };
+  /** 進める操作（次へ・投票へ・投票・夜の行動）。訂正はもうできない。 */
+  const moving =
+    <A extends unknown[]>(fn: (...args: A) => Promise<void>) =>
+    (...args: A): Promise<void> => {
+      lastMine.value = undefined;
+      return fn(...args);
+    };
 
   const play: SoloPlay = {
     screen,
@@ -587,11 +629,46 @@ function createPlay(opts: {
         { kind: 'relation', day: day(), from: you(), to: t as PlayerId, type: 'suspect' },
       ]),
     ),
-    question: act((t: string) =>
-      say(`${nameOf(t)}さんに質問です。いまどう考えていますか？`, [
-        { kind: 'relation', day: day(), from: you(), to: t as PlayerId, type: 'question' },
-      ]),
-    ),
+    question: act(async (t: string, typed = '') => {
+      lastMine.value = undefined;
+      const all = t === ASK_ALL;
+      const to = all ? view.value.players.filter((p) => !p.you && p.alive).map((p) => p.id) : [t as PlayerId];
+      const body = typed.trim() || DEFAULT_QUESTION;
+      // 誰に聞いたか分かるように、書いた文に相手の名前がなければ前に付ける
+      const text = all
+        ? body.includes('みんな')
+          ? body
+          : `みんな、${body}`
+        : body.includes(nameOf(t))
+          ? body
+          : `${nameOf(t)}さん、${body}`;
+      await addMine(text);
+      const facts: Fact[] = all
+        ? [{ kind: 'talk', day: day(), by: you(), mentions: [] }]
+        : [
+            { kind: 'relation', day: day(), from: you(), to: t as PlayerId, type: 'question' },
+            { kind: 'talk', day: day(), by: you(), mentions: [t as PlayerId] },
+          ];
+      await session.ask(
+        facts.map((fact): SaidFact => ({ fact })),
+        to,
+        questionTopicOf(body),
+      );
+    }),
+    correct: async () => {
+      let restored: string | undefined;
+      await act(async () => {
+        const m = lastMine.value;
+        if (!m) return;
+        lastMine.value = undefined;
+        if (m.ids.length) await session.retract(m.ids);
+        chat.value = chat.value.filter((c) => c.id !== m.chatId);
+        pending.value = [];
+        await db.utterances.delete(`${view.value.gameId}:${m.chatId}`);
+        if (m.free) restored = m.text;
+      })();
+      return restored;
+    },
     declareVote: act((t: string) =>
       say(`${nameOf(t)}さんに投票します`, [
         { kind: 'voteDeclare', day: day(), by: you(), target: t as PlayerId },
@@ -600,8 +677,10 @@ function createPlay(opts: {
     sayText: act(async (text: string, swipeTarget?: string) => {
       const trimmed = text.trim();
       if (!trimmed) return;
-      await addMine(trimmed);
+      lastMine.value = undefined;
+      const chatId = await addMine(trimmed);
       const r = await session.sayText(trimmed, swipeTarget ? { swipeTarget: swipeTarget as PlayerId } : {});
+      lastMine.value = { chatId, ids: r.ids, text: trimmed, free: true };
       pending.value = [
         ...pending.value,
         ...r.pending.map((p, i) => ({
@@ -649,15 +728,21 @@ function createPlay(opts: {
     confirm: act(async (id: string, yes: boolean) => {
       const p = pending.value.find((x) => x.id === id);
       pending.value = pending.value.filter((x) => x.id !== id);
-      if (p && yes) await session.say([{ fact: p.fact, confidence: p.confidence }]);
+      if (p && yes) {
+        const ids = await session.say([{ fact: p.fact, confidence: p.confidence }]);
+        const m = lastMine.value;
+        if (m) lastMine.value = { ...m, ids: [...m.ids, ...ids] };
+      }
     }),
-    next: act(() => session.nextRound()),
-    toVote: act(async () => {
-      pending.value = [];
-      await session.toVote();
-    }),
-    vote: act((t: string) => session.vote(t as PlayerId)),
-    night: act((t: string) => session.night(t as PlayerId)),
+    next: moving(act(() => session.nextRound())),
+    toVote: moving(
+      act(async () => {
+        pending.value = [];
+        await session.toVote();
+      }),
+    ),
+    vote: moving(act((t: string) => session.vote(t as PlayerId))),
+    night: moving(act((t: string) => session.night(t as PlayerId))),
     close() {
       stopChat();
       stopInfer();
