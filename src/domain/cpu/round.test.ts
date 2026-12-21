@@ -3,8 +3,9 @@ import { applyFact, emptyBoard } from '../board/board';
 import { P } from '../test-support/builders';
 import { factId, type Fact, type PlayerId } from '../types';
 import { roundInput, roundSets } from '../test-support/round';
-import type { CpuIntent } from './intent';
-import { factsOfLine, runRound, type RoundResult } from './round';
+import { testRng } from '../test-support/rng';
+import type { CpuIntent, QuestionTopic } from './intent';
+import { factsOfLine, runReply, runRound, type ReplyInput, type RoundResult } from './round';
 
 const day1: Fact[] = [{ kind: 'phase', day: 1, phase: 'day' }];
 const seerK = (seer: PlayerId, target: PlayerId) => ({
@@ -156,5 +157,76 @@ describe('文が言ったことだけを事実にする', () => {
         'villager',
       ),
     ).toContainEqual({ kind: 'relation', day: 2, from: P.D, to: P.E, type: 'question' });
+  });
+});
+
+describe('あなたの質問への受け答え（UX-08）', () => {
+  function replyInput(
+    facts: readonly Fact[],
+    to: readonly PlayerId[],
+    opts: { seed?: number; topic?: QuestionTopic } = {},
+  ): ReplyInput {
+    const r = roundInput(facts, opts.seed !== undefined ? { seed: opts.seed } : {});
+    return {
+      board: r.board,
+      regulation: r.regulation,
+      cpus: r.cpus,
+      seats: r.seats,
+      you: r.players[0]!,
+      to,
+      ...(opts.topic ? { topic: opts.topic } : {}),
+      sets: r.sets,
+      view: r.view,
+      rngOf: r.rngOf,
+      rng: testRng((opts.seed ?? 1) + 7),
+      nameOf: r.nameOf,
+    };
+  }
+  const day2: Fact[] = [...day1, { kind: 'phase', day: 2, phase: 'day' }];
+
+  it('質問された CPU がすぐ答える（話題に合う答え）', () => {
+    const facts: Fact[] = [...day2, { kind: 'relation', day: 2, from: P.A, to: P.H, type: 'question' }];
+    const r = runReply(replyInput(facts, [P.H], { topic: 'vote' }));
+    expect(r.utterances[0]).toMatchObject({
+      speaker: P.H,
+      intent: { category: 'answer', target: P.A, topic: 'vote', mustSpeak: true },
+    });
+    expect(r.utterances.length).toBeLessThanOrEqual(2);
+    expect(r.recentSets.get(P.H)!.get(r.utterances[0]!.line.setId)).toBe(0);
+  });
+  it('みんなへの質問は、生きている CPU が席順に1人ずつ答える', () => {
+    const cpus = roundInput(day1).players.slice(1);
+    const r = runReply(replyInput(day1, cpus));
+    expect(r.utterances.map((u) => u.speaker)).toEqual(cpus);
+    expect(r.utterances.every((u) => u.intent.category === 'answer')).toBe(true);
+    expect(r.addressed.size).toBe(0);
+  });
+  it('答えを聞いたほかの CPU が1人まで反応し、疑われた人は次のラウンドで言い返す', () => {
+    const facts: Fact[] = [
+      ...day1,
+      { kind: 'co', day: 1, by: P.B, role: 'seer' },
+      { kind: 'divine', day: 1, by: P.B, target: P.H, result: 'black' },
+      { kind: 'relation', day: 1, from: P.A, to: P.H, type: 'question' },
+    ];
+    let reacted = 0;
+    for (let seed = 1; seed <= 30; seed++) {
+      const r = runReply(replyInput(facts, [P.H], { seed }));
+      expect(r.utterances[0]!.speaker).toBe(P.H);
+      const rest = r.utterances.slice(1);
+      expect(rest.length).toBeLessThanOrEqual(1);
+      for (const u of rest) {
+        reacted++;
+        expect(u.speaker).not.toBe(P.H);
+        expect(['agree', 'suspect']).toContain(u.intent.category);
+        if (u.intent.category === 'suspect') {
+          expect(u.intent.target).toBe(P.H);
+          expect(r.addressed.get(P.H)).toEqual([{ from: u.speaker, kind: 'suspect' }]);
+        } else expect(u.intent.target).toBe(P.H);
+      }
+    }
+    expect(reacted).toBeGreaterThan(0);
+  });
+  it('質問された人が生きていない・CPU でなければ誰も答えない', () => {
+    expect(runReply(replyInput(day1, [P.A])).utterances).toEqual([]);
   });
 });

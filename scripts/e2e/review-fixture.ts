@@ -14,7 +14,7 @@ const root = resolve(import.meta.dirname, '../..');
 const reg = (regulations as unknown as RegulationsContent).presets.find((p) => p.id === 'v9')!;
 const { state: start, brain, players } = soloGame({ regulation: reg, seed: 7 });
 const { state } = playSolo(start, brain);
-const NAMES = ['あなた', 'タク', 'レン', 'ミオ', 'アリス', 'ケイ', 'ハル', 'チカ', 'ガク'];
+const NAMES = ['あなた', 'タク', 'レン', 'ミオ', 'アリス', 'ケイ', 'ハル', 'サヤ', 'ガク'];
 const gameId = 'review-fixture';
 const at0 = Date.UTC(2026, 11, 20, 3);
 

@@ -1,6 +1,13 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Link, useLocation, useParams } from 'wouter-preact';
-import { openSoloPlay, type OpenResult, type SoloPlay as Play, type SoloScreen } from '@app/solo/play';
+import {
+  ASK_ALL,
+  DEFAULT_QUESTION,
+  openSoloPlay,
+  type OpenResult,
+  type SoloPlay as Play,
+  type SoloScreen,
+} from '@app/solo/play';
 import { ADVICE_TYPE_LABELS } from '@app/advice/advise';
 import { roleLabel, SOLO_ROLES } from '@app/solo/setup';
 import { Avatar, Button, Card, ChatLog, Sheet, Tag } from '../components';
@@ -22,6 +29,15 @@ const PHASE: Record<string, string> = {
 };
 const NIGHT_ACTION = { attack: '襲撃する人', divine: '占う人', guard: '守る人' } as const;
 const COLOR = { white: '白', black: '黒' } as const;
+/** 質問の例（押すと質問の内容に入る。書き換えてよい）。 */
+const QUESTION_EXAMPLES = [
+  ['誰に投票する？', '誰に投票するつもりですか？'],
+  ['誰が怪しい？', '誰がいちばん怪しいと思いますか？'],
+  ['役職は？', '役職を持っていますか？'],
+  ['その理由は？', 'そう考えた理由を教えてください'],
+  ['本物の占い師は？', 'どの占い師が本物だと思いますか？'],
+  ['占いの結果は？', '占いや霊能の結果を教えてください'],
+] as const;
 
 /** ソロの対戦（UI-05。仕様 6.3・8）。 */
 export function SoloPlay() {
@@ -71,6 +87,10 @@ const PICKER_TITLE = {
 function Board({ play, id }: { readonly play: Play; readonly id: string }) {
   const [screen, setScreen] = useState<SoloScreen>(play.screen.value);
   const [picker, setPicker] = useState<Picker>();
+  /** 質問の相手を選んだあと、質問の内容を書くところ。 */
+  const [asking, setAsking] = useState<{ readonly target: string; readonly name: string } | undefined>();
+  const [question, setQuestion] = useState('');
+  const [notice, setNotice] = useState('');
   const [text, setText] = useState('');
   const [talkByVoice, setTalkByVoice] = useState(false);
   const [, navigate] = useLocation();
@@ -82,6 +102,23 @@ function Board({ play, id }: { readonly play: Play; readonly id: string }) {
   const busy = screen.busy;
   const others = screen.players.filter((p) => !p.you && p.alive);
   const run = (f: () => Promise<void>) => void f().catch(() => undefined);
+  const ask = () => {
+    if (!asking) return;
+    const { target } = asking;
+    const body = question;
+    setAsking(undefined);
+    setQuestion('');
+    setNotice('');
+    run(() => play.question(target, body));
+  };
+  const correct = () =>
+    run(async () => {
+      const back = await play.correct();
+      if (back !== undefined) setText(back);
+      setNotice(
+        back !== undefined ? '直前の発言を取り消しました。書き直して送れます' : '直前の発言を取り消しました',
+      );
+    });
 
   return (
     <Page title="ソロの対戦">
@@ -98,7 +135,28 @@ function Board({ play, id }: { readonly play: Play; readonly id: string }) {
         {screen.mode === 'practice' && <Tag>練習</Tag>}
         {screen.mates.length > 0 && <span class={s['muted']}>仲間: {screen.mates.join('・')}</span>}
         {busy && <span class={s['muted']}>進行中…</span>}
+        {screen.day > 1 && (
+          <span class={s['muted']}>
+            配役: {screen.roleCounts.map((r) => `${r.label}${r.count}`).join('・')}
+          </span>
+        )}
       </section>
+
+      {screen.day <= 1 && (
+        <Card title={`この村の役職（${screen.playerCount}人）`}>
+          <ul class={s['roleCounts']} aria-label="役職の人数">
+            {screen.roleCounts.map((r) => (
+              <li key={r.role}>
+                {r.label} <strong>{r.count}人</strong>
+              </li>
+            ))}
+          </ul>
+          <p class={s['muted']}>
+            あなたは{screen.yourRoleLabel}です。この中に人狼が
+            {screen.roleCounts.find((r) => r.role === 'werewolf')?.count ?? 0}人まぎれています。
+          </p>
+        </Card>
+      )}
 
       <ul class={s['seats']} aria-label="プレイヤー">
         {screen.players.map((p) => (
@@ -146,6 +204,11 @@ function Board({ play, id }: { readonly play: Play; readonly id: string }) {
 
       {talk && (
         <Card title="発言する">
+          <p class={s['muted']}>
+            {busy
+              ? 'みんなが話しています…'
+              : `あなたの番です。話すことを選ぶか書いてください。質問すると相手がすぐ答えます。「次へ」でみんなが順に話します（${screen.round + 1}/${screen.rounds}ラウンド）。`}
+          </p>
           <div class={s['buttons']}>
             <Button disabled={busy} onClick={() => setPicker('co')}>
               CO
@@ -167,13 +230,22 @@ function Board({ play, id }: { readonly play: Play; readonly id: string }) {
             <Button disabled={busy} onClick={() => setPicker('declareVote')}>
               投票先を言う
             </Button>
+            <Button disabled={busy || !screen.canCorrect} onClick={correct}>
+              訂正
+            </Button>
           </div>
+          {notice && (
+            <p class={s['muted']} role="status">
+              {notice}
+            </p>
+          )}
           <form
             class={s['input']}
             onSubmit={(e) => {
               e.preventDefault();
               const t = text;
               setText('');
+              setNotice('');
               run(() => play.sayText(t));
             }}
           >
@@ -328,21 +400,74 @@ function Board({ play, id }: { readonly play: Play; readonly id: string }) {
                   {roleLabel(r)}
                 </Button>
               ))
-            : others.map((p) => (
+            : [
+                ...(picker === 'question' ? [{ id: ASK_ALL, name: 'みんな' }] : []),
+                ...others.map((p) => ({ id: p.id, name: p.name })),
+              ].map((p) => (
                 <Button
                   key={p.id}
                   onClick={() => {
                     const kind = picker;
                     setPicker(undefined);
+                    setNotice('');
                     if (kind === 'suspect') run(() => play.suspect(p.id));
-                    else if (kind === 'question') run(() => play.question(p.id));
-                    else if (kind === 'declareVote') run(() => play.declareVote(p.id));
+                    else if (kind === 'question') {
+                      setQuestion('');
+                      setAsking({ target: p.id, name: p.id === ASK_ALL ? 'みんな' : `${p.name}さん` });
+                    } else if (kind === 'declareVote') run(() => play.declareVote(p.id));
                   }}
                 >
                   {p.name}
                 </Button>
               ))}
         </div>
+      </Sheet>
+
+      <Sheet
+        open={asking !== undefined}
+        title={asking ? `${asking.name}への質問` : ''}
+        onClose={() => setAsking(undefined)}
+      >
+        <form
+          class={s['ask']}
+          onSubmit={(e) => {
+            e.preventDefault();
+            ask();
+          }}
+        >
+          <fieldset class={s['examples']}>
+            <legend class={s['muted']}>質問の例（押すと下に入ります）</legend>
+            <div class={s['buttons']}>
+              {QUESTION_EXAMPLES.map(([label, body]) => (
+                <Button key={label} variant="ghost" onClick={() => setQuestion(body)}>
+                  {label}
+                </Button>
+              ))}
+            </div>
+          </fieldset>
+          <label class={s['field']}>
+            質問の内容
+            <textarea
+              rows={2}
+              value={question}
+              placeholder={DEFAULT_QUESTION}
+              onInput={(e) => setQuestion(e.currentTarget.value)}
+            />
+          </label>
+          <div class={s['buttons']}>
+            <Button type="submit" variant="primary" disabled={busy}>
+              質問する
+            </Button>
+            <Button
+              onClick={() => {
+                setAsking(undefined);
+                setPicker('question');
+              }}
+            >
+              相手を選び直す
+            </Button>
+          </div>
+        </form>
       </Sheet>
     </Page>
   );

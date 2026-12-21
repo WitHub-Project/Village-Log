@@ -5,3 +5,4 @@ export * from './lines';
 export * from './round';
 export * from './brain';
 export * from './difficulty';
+export * from './topic';

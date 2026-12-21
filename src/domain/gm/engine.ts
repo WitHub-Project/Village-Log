@@ -1,5 +1,6 @@
 import { alivePlayers, buildBoard, type Board } from '../board/board';
-import { append, type FactLog } from '../board/log';
+import { append, retract, retractedIds, type FactLog } from '../board/log';
+import type { QuestionTopic } from '../cpu/intent';
 import {
   decideVote,
   progress,
@@ -11,7 +12,16 @@ import {
 import { requiredNightActions, resolveNight, validateNightAction, type NightContext } from '../rules/night';
 import { judgeWinner, type Winner } from '../rules/victory';
 import { invariant } from '../shared/assert';
-import type { Fact, NightAction, NightActionKind, PlayerId, Regulation, Role } from '../types';
+import {
+  actorOf,
+  type Fact,
+  type FactId,
+  type NightAction,
+  type NightActionKind,
+  type PlayerId,
+  type Regulation,
+  type Role,
+} from '../types';
 import { deal, firstNightReveal, withPrivateResults, type GmSecrets } from './deal';
 import { derive, type Rng, type RngFactory } from './rng';
 
@@ -87,6 +97,15 @@ export interface SaidFact {
 export type SoloCommand =
   /** あなたの発言（理解した事実）。 */
   | { readonly type: 'say'; readonly facts: readonly SaidFact[] }
+  /** あなたの質問（質問の事実）。質問された CPU がラウンドを待たずに答える（UX-08）。 */
+  | {
+      readonly type: 'ask';
+      readonly facts: readonly SaidFact[];
+      readonly to: readonly PlayerId[];
+      readonly topic?: QuestionTopic;
+    }
+  /** あなたの直前の発言の訂正（その事実を取り消す。UX-08）。 */
+  | { readonly type: 'retract'; readonly ids: readonly FactId[] }
   /** CPU の発言のラウンドを進める（「次へ」）。 */
   | { readonly type: 'nextRound' }
   /** 議論を打ち切って投票へ（「投票へ」）。 */
@@ -95,6 +114,12 @@ export type SoloCommand =
   | { readonly type: 'night'; readonly target: PlayerId }
   /** GM が自動で進める段階を1つ進める。 */
   | { readonly type: 'advance' };
+
+/** 質問された CPU（1人か、みんな）と、質問の話題。 */
+export interface AskInput {
+  readonly to: readonly PlayerId[];
+  readonly topic?: QuestionTopic;
+}
 
 export interface BrainContext {
   readonly state: SoloState;
@@ -106,6 +131,8 @@ export interface BrainContext {
 export interface SoloBrain {
   /** CPU の1ラウンド分の発言（公開する事実）。 */
   talk(ctx: BrainContext): readonly Fact[];
+  /** あなたの質問への受け答え（公開する事実）。なければ誰も答えない。 */
+  reply?(ctx: BrainContext, ask: AskInput): readonly Fact[];
   vote(ctx: BrainContext, voter: PlayerId, candidates: readonly PlayerId[]): PlayerId;
   /** 夜の行動の対象（襲撃は人狼の1人が、仲間の希望をまとめて出す）。 */
   night(ctx: BrainContext, actor: PlayerId, kind: NightActionKind, candidates: readonly PlayerId[]): PlayerId;
@@ -330,6 +357,32 @@ export function apply(state: SoloState, command: SoloCommand, brain: SoloBrain):
       invariant(wait.kind === 'talk', `いまは発言できない（${phase}）`);
       invariant(aliveSet(state).has(state.you), '亡くなった人は発言できない');
       return record(state, command.facts);
+    case 'ask': {
+      invariant(wait.kind === 'talk', `いまは発言できない（${phase}）`);
+      const alive = aliveSet(state);
+      invariant(alive.has(state.you), '亡くなった人は発言できない');
+      invariant(
+        command.to.length > 0 && command.to.every((p) => p !== state.you && alive.has(p)),
+        '質問の相手が生きているほかの人でない',
+      );
+      const asked = record(state, command.facts);
+      const ask: AskInput = { to: command.to, ...(command.topic ? { topic: command.topic } : {}) };
+      const facts =
+        brain.reply?.(brainCtx(asked, rngFor(asked, 'talk', 'reply', asked.log.length)), ask) ?? [];
+      return record(asked, confirmed(facts));
+    }
+    case 'retract': {
+      invariant(wait.kind === 'talk', `いまは訂正できない（${phase}）`);
+      const gone = retractedIds(state.log);
+      let { log, at } = state;
+      for (const id of command.ids) {
+        const entry = log.find((e) => e.id === id);
+        invariant(entry !== undefined && !gone.has(id), `取り消せる事実がない（${id}）`);
+        invariant(actorOf(entry.fact) === state.you, `あなたの発言でない（${id}）`);
+        log = retract(log, id, at++).log;
+      }
+      return { ...state, log, at };
+    }
     case 'nextRound': {
       invariant(wait.kind === 'talk', `いまは議論の段階でない（${phase}）`);
       const facts = brain.talk(brainCtx(state, rngFor(state, 'talk', state.round)));

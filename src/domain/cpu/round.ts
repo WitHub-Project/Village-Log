@@ -1,8 +1,8 @@
 import { buildTable } from '../inference/enumerate';
 import { premisesOf } from '../inference/premises';
-import type { Board } from '../board';
+import { isAlive, type Board } from '../board';
 import type { CpuLineSet, Difficulty, PersonalityParams, UtteranceCategory } from '../content';
-import type { Rng } from '../gm/rng';
+import { chance, type Rng } from '../gm/rng';
 import type { Ballot } from '../rules/progress';
 import {
   RELATION_TYPES,
@@ -16,8 +16,9 @@ import {
   type Regulation,
   type Role,
 } from '../types';
+import { utteranceCategoryOf } from '../utterance/categories';
 import { blunder, profileOf } from './difficulty';
-import { decideIntent, orderIntents, type Addressed, type CpuIntent } from './intent';
+import { decideIntent, orderIntents, type Addressed, type CpuIntent, type QuestionTopic } from './intent';
 import { chooseLine, type ChosenLine } from './lines';
 import { QUESTION_TOPICS, situationCandidates, STANCE_OF_SET, type SituationEvents } from './situations';
 import { cpuView, type CpuView, type ViewOptions } from './view';
@@ -221,4 +222,138 @@ export function runRound(input: RoundInput): RoundResult {
         ]);
   }
   return { utterances, failures, addressed: nextAddressed, recentSets: recent, views };
+}
+
+export interface ReplyInput {
+  readonly board: Board;
+  readonly regulation: Regulation;
+  /** 生きている CPU。 */
+  readonly cpus: readonly CpuSeat[];
+  /** 席順（答える順番）。 */
+  readonly seats: readonly PlayerId[];
+  /** 質問したあなた。 */
+  readonly you: PlayerId;
+  /** 質問された CPU（1人か、みんな）。 */
+  readonly to: readonly PlayerId[];
+  /** 質問の話題（分からなければなし）。 */
+  readonly topic?: QuestionTopic;
+  readonly recentSets?: ReadonlyMap<PlayerId, ReadonlyMap<string, number>>;
+  readonly events?: SituationEvents;
+  readonly sets: readonly CpuLineSet[];
+  readonly view: ViewOptions;
+  readonly difficulty?: Difficulty;
+  /** CPU ごとのセリフの乱数。 */
+  readonly rngOf: (cpu: PlayerId) => Rng;
+  /** 反応するかどうかの乱数。 */
+  readonly rng: Rng;
+  readonly nameOf: (p: PlayerId) => string;
+}
+
+export interface ReplyResult {
+  readonly utterances: readonly CpuUtterance[];
+  /** 次のラウンドで答える名指し（反応で疑われた人）。 */
+  readonly addressed: ReadonlyMap<PlayerId, readonly Addressed[]>;
+  readonly recentSets: ReadonlyMap<PlayerId, ReadonlyMap<string, number>>;
+}
+
+/**
+ * あなたの質問への受け答え（UX-08）。ラウンドを待たずに、質問された CPU がすぐ答える。
+ * 1人への質問なら、答えを聞いたほかの CPU が1人まで反応する:
+ * 答えで名前の出た人を自分も疑っていれば同意し、そうでなく答えた人が怪しく見えていれば、答えた人を疑う。
+ * みんなへの質問は、生きている CPU が席順に1人ずつ答える（反応はなし）。
+ * 疑われた人は、次のラウンドで言い返す。
+ */
+export function runReply(input: ReplyInput): ReplyResult {
+  const { board, regulation, you } = input;
+  const table = buildTable(premisesOf(board), regulation);
+  const seatOf = new Map(input.cpus.map((c) => [c.id, c]));
+  const viewOf = (cpu: CpuSeat) =>
+    cpuView(
+      board,
+      regulation,
+      cpu.knowledge,
+      { ...input.view, ...(input.difficulty ? { difficulty: input.difficulty } : {}) },
+      table,
+    );
+  const recent = new Map<PlayerId, Map<string, number>>();
+  for (const cpu of input.cpus) {
+    const before = input.recentSets?.get(cpu.id) ?? new Map<string, number>();
+    recent.set(cpu.id, new Map(before));
+  }
+  const utterances: CpuUtterance[] = [];
+  const speak = (cpu: CpuSeat, view: CpuView, intent: CpuIntent): CpuUtterance | undefined => {
+    const candidates = situationCandidates(
+      { board, view, intent, events: input.events ?? {}, you },
+      input.sets,
+    );
+    const line = chooseLine({
+      intent,
+      candidates,
+      personality: cpu.personality,
+      gender: cpu.gender,
+      recentSets: recent.get(cpu.id)!,
+      rng: input.rngOf(cpu.id),
+      nameOf: input.nameOf,
+    });
+    if (!line) return undefined;
+    const set = input.sets.find((s) => s.id === line.setId)!;
+    const facts = factsOfLine(board.day, intent, set, line, cpu.knowledge.role ?? 'villager');
+    const u: CpuUtterance = { speaker: cpu.id, intent, line, facts };
+    utterances.push(u);
+    recent.get(cpu.id)!.set(line.setId, 0);
+    return u;
+  };
+  const make = (
+    self: PlayerId,
+    category: 'answer' | 'agree' | 'suspect',
+    extra: Partial<CpuIntent>,
+  ): CpuIntent => ({
+    self,
+    speak: true,
+    mustSpeak: category === 'answer',
+    category,
+    utterance: utteranceCategoryOf(category, ''),
+    priority: category === 'answer' ? 3 : 2,
+    ...extra,
+  });
+
+  const asked = input.seats.filter((p) => input.to.includes(p) && seatOf.has(p));
+  for (const id of asked) {
+    const cpu = seatOf.get(id)!;
+    speak(
+      cpu,
+      viewOf(cpu),
+      make(id, 'answer', { target: you, ...(input.topic ? { topic: input.topic } : {}) }),
+    );
+  }
+
+  const addressed = new Map<PlayerId, Addressed[]>();
+  const answered = asked.length === 1 ? utterances.find((u) => u.speaker === asked[0]) : undefined;
+  if (answered) {
+    const a = answered.speaker;
+    // 答えで名前の出た人（あなたと答えた人のほか）
+    const named = answered.line.mentions.find((p) => p !== you && p !== a && isAlive(board, p));
+    let best: { cpu: CpuSeat; view: CpuView; intent: CpuIntent; score: number } | undefined;
+    for (const id of input.seats) {
+      const cpu = seatOf.get(id);
+      if (!cpu || id === a) continue;
+      const view = viewOf(cpu);
+      const seen = cpu.knowledge.role === 'werewolf' ? view.cover : view.truth;
+      const mates = new Set(cpu.knowledge.wolfMates ?? []);
+      const wolf = (p: PlayerId) => seen.result.wolf[p] ?? 0;
+      const threshold = cpu.params.suspicionThreshold;
+      let option: { intent: CpuIntent; score: number } | undefined;
+      if (named !== undefined && named !== id && !mates.has(named) && wolf(named) >= threshold)
+        option = { intent: make(id, 'agree', { target: a, target2: named }), score: wolf(named) };
+      else if (!mates.has(a) && wolf(a) >= threshold)
+        option = { intent: make(id, 'suspect', { target: a }), score: wolf(a) };
+      if (option && (!best || option.score > best.score)) best = { cpu, view, ...option };
+    }
+    if (best && chance(input.rng, Math.max(0.5, best.cpu.params.speakProbability))) {
+      const u = speak(best.cpu, best.view, best.intent);
+      if (u && best.intent.category === 'suspect' && u.facts.some((f) => f.kind === 'relation'))
+        addressed.set(a, [{ from: best.cpu.id, kind: 'suspect' }]);
+    }
+  }
+  return { utterances, addressed, recentSets: recent };
 }

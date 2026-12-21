@@ -3,6 +3,7 @@ import { useLocation } from 'wouter-preact';
 import { loadSoloSetup, startSoloSetup, type SoloSetupData } from '@app/solo/pending';
 import {
   MANUAL,
+  NICKNAME_MAX,
   prepareSoloGame,
   regulationOf,
   roleLabel,
@@ -59,6 +60,20 @@ function SoloSetupForm({ data }: { readonly data: SoloSetupData }) {
         start();
       }}
     >
+      <Card title="あなた">
+        <label class={s['field']}>
+          あなたのニックネーム
+          <input
+            type="text"
+            value={choice.nickname ?? ''}
+            placeholder="あなた"
+            autoComplete="nickname"
+            onInput={(e) => set({ nickname: e.currentTarget.value })}
+          />
+        </label>
+        <p class={s['help']}>CPU があなたを呼ぶ名前です（{NICKNAME_MAX}文字まで。空なら「あなた」）。</p>
+      </Card>
+
       <Card title="人数と役職">
         <label class={s['field']}>
           構成

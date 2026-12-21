@@ -21,7 +21,7 @@ describe('キャラクター名簿と肖像（CNT-06）', () => {
     const by = (p: string) => cs.filter((c) => c.personality === p).map((c) => c.name);
     expect(by('calm')).toEqual(['タク', 'ハル', 'ヒナ']);
     expect(by('bold')).toEqual(['レン', 'ガク', 'ルイ']);
-    expect(by('careful')).toEqual(['ソウ', 'ケイ', 'ミオ', 'チカ']);
+    expect(by('careful')).toEqual(['ソウ', 'ケイ', 'ミオ', 'サヤ']);
     expect(by('chatty')).toEqual(['ユウマ', 'アリス']);
     // 色は性格の色
     expect(new Set(cs.filter((c) => c.personality === 'calm').map((c) => c.color)).size).toBe(1);

@@ -180,6 +180,49 @@ describe('進行', () => {
     expect(s.clock.phase).toBe('ended');
     expect(nightCandidates(s, s.you, 'guard')).toEqual([]);
   });
+  it('質問すると、ラウンドを進めずに質問された CPU が答える（UX-08）', () => {
+    const s0 = runToInput(start(nine, 5), randomBrain);
+    const asks: unknown[] = [];
+    const brain: SoloBrain = {
+      ...randomBrain,
+      reply: ({ state }, ask) => {
+        asks.push(ask);
+        return ask.to.map((by): Fact => ({ kind: 'talk', day: state.clock.day, by, mentions: [state.you] }));
+      },
+    };
+    const question: Fact = { kind: 'relation', day: 1, from: P.A, to: P.B, type: 'question' };
+    const s = apply(s0, { type: 'ask', facts: [{ fact: question }], to: [P.B], topic: 'vote' }, brain);
+    expect(asks).toEqual([{ to: [P.B], topic: 'vote' }]);
+    expect(s.round).toBe(s0.round);
+    expect(s.log.slice(-2).map((e) => e.fact)).toEqual([
+      question,
+      { kind: 'talk', day: 1, by: P.B, mentions: [P.A] },
+    ]);
+    // reply のない CPU は答えない
+    expect(apply(s0, { type: 'ask', facts: [{ fact: question }], to: [P.B] }, randomBrain).log).toHaveLength(
+      s0.log.length + 1,
+    );
+    expect(() => apply(s0, { type: 'ask', facts: [], to: [P.A] }, brain)).toThrow('質問の相手');
+    expect(() => apply(s0, { type: 'ask', facts: [], to: [] }, brain)).toThrow('質問の相手');
+  });
+  it('訂正すると、あなたの直前の発言を取り消す（UX-08）', () => {
+    const s0 = runToInput(start(nine, 5), randomBrain);
+    const s1 = apply(
+      s0,
+      { type: 'say', facts: [{ fact: { kind: 'co', day: 1, by: P.A, role: 'seer' } }] },
+      randomBrain,
+    );
+    const id = s1.log.at(-1)!.id;
+    expect(boardOf(s1).cos).toHaveLength(1);
+    const s2 = apply(s1, { type: 'retract', ids: [id] }, randomBrain);
+    expect(boardOf(s2).cos).toEqual([]);
+    expect(s2.log.at(-1)!.fact).toEqual({ kind: 'retract', factId: id });
+    expect(() => apply(s2, { type: 'retract', ids: [id] }, randomBrain)).toThrow('取り消せる事実がない');
+    const cpu = s0.log.find((e) => e.fact.kind === 'phase')!.id;
+    expect(() => apply(s1, { type: 'retract', ids: [cpu] }, randomBrain)).toThrow('あなたの発言でない');
+    const v = apply(s1, { type: 'toVote' }, randomBrain);
+    expect(() => apply(v, { type: 'retract', ids: [id] }, randomBrain)).toThrow('訂正できない');
+  });
   it('受け付けない入力は例外', () => {
     const s = runToInput(start(nine, 5), randomBrain);
     expect(() => apply(s, { type: 'vote', target: P.B }, randomBrain)).toThrow('投票できない');

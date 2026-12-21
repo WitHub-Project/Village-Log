@@ -18,6 +18,8 @@ export type SoloMode = 'battle' | 'practice';
 export const ROUNDS_MIN = 3;
 export const ROUNDS_MAX = 8;
 export const MANUAL = 'manual';
+/** ニックネームの長さの上限。 */
+export const NICKNAME_MAX = 10;
 
 export interface SoloChoice {
   /** プリセットの id か、手動（MANUAL）。 */
@@ -30,6 +32,8 @@ export interface SoloChoice {
   readonly mode: SoloMode;
   /** CPU のキャラクター（おまかせか、id の一覧）。 */
   readonly cpu: 'auto' | readonly string[];
+  /** あなたのニックネーム（空なら「あなた」）。 */
+  readonly nickname?: string;
 }
 
 export interface SoloOptions {
@@ -54,6 +58,7 @@ export function soloOptions(regs: RegulationsContent, chars: CharactersContent):
       rounds: 5,
       mode: 'battle',
       cpu: 'auto',
+      nickname: '',
     },
   };
 }
@@ -85,6 +90,8 @@ export interface PendingSoloGame {
   readonly yourRole?: Role;
   /** CPU のキャラクターの id（席順。あなたの次から）。 */
   readonly characters: readonly string[];
+  /** あなたのニックネーム（なければ「あなた」）。 */
+  readonly nickname?: string;
   readonly seed: number;
   /** CPU のセリフの間（ミリ秒。既定 1500。画面テストで縮める）。 */
   readonly lineIntervalMs?: number;
@@ -114,6 +121,10 @@ export function prepareSoloGame(
   if (!DIFFICULTIES.includes(choice.difficulty)) errors.push('難易度が不正です');
   if (!Number.isInteger(choice.rounds) || choice.rounds < ROUNDS_MIN || choice.rounds > ROUNDS_MAX)
     errors.push(`議論は${ROUNDS_MIN}〜${ROUNDS_MAX}ラウンドです`);
+  const nickname = (choice.nickname ?? '').trim();
+  if ([...nickname].length > NICKNAME_MAX) errors.push(`ニックネームは${NICKNAME_MAX}文字までです`);
+  if (opts.characters.some((c) => c.name === nickname))
+    errors.push('ニックネームは CPU のキャラクターと違う名前にしてください');
   let characters: readonly string[];
   if (choice.cpu === 'auto') {
     characters = shuffle(
@@ -139,6 +150,7 @@ export function prepareSoloGame(
       mode: choice.mode,
       ...(choice.yourRole !== 'auto' ? { yourRole: choice.yourRole } : {}),
       characters,
+      ...(nickname ? { nickname } : {}),
       seed,
     },
   };
