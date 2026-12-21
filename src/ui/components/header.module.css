@@ -1,0 +1,41 @@
+/* 画面の上のヘッダー（UX-09。ADR 0016）。高さはスマートフォンで 56px、ロゴは左に置く。 */
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  box-sizing: border-box;
+  height: calc(var(--header-height) + env(safe-area-inset-top, 0px));
+  padding-top: env(safe-area-inset-top, 0px);
+  background: #0a0b12e6;
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--color-border);
+  box-shadow: 0 1px 0 #8e1f2f40;
+  transition: transform 250ms ease;
+}
+/* 隠すときは上へ引っ込める（場所は空けたまま。先頭では隠さない） */
+.hidden {
+  transform: translateY(-100%);
+}
+.inner {
+  display: flex;
+  align-items: center;
+  height: var(--header-height);
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0 var(--space-4);
+}
+.home {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min);
+  border-radius: var(--radius-small);
+}
+.logo {
+  display: block;
+  width: auto;
+  height: 34px;
+}
+/* リアルの最低輝度モードでは、ヘッダーも通知以外と同じく暗くする（仕様 8.1） */
+:global(body:has([data-dim])) .header {
+  filter: brightness(0.45);
+}

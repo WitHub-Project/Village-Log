@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { Link, useLocation, useParams } from 'wouter-preact';
 import {
   ASK_ALL,
@@ -84,6 +84,32 @@ const PICKER_TITLE = {
   co: '何の役職で CO する？',
 };
 
+/** 議論の枠の下端からこれ以内なら、新しい発言に合わせて下へ送る（上を読み返しているときは動かさない）。 */
+const FOLLOW_PX = 64;
+
+/**
+ * 議論の枠を、新しい発言が出るたびに下へ送る（UX-09）。発言は枠の下に順に足されるので、
+ * 読み返しているとき（下端から離れているとき）は動かさない。あなたの発言のときは必ず送る。
+ */
+function useFollowChat(chat: SoloScreen['chat']) {
+  const box = useRef<HTMLElement>(null);
+  const follow = useRef(true);
+  const count = chat.length;
+  const lastIsYou = chat[count - 1]?.you ?? false;
+  useEffect(() => {
+    const el = box.current;
+    if (!el || !(follow.current || lastIsYou)) return;
+    // すぐに送る（なめらかに送ると、途中で次の発言が来たときに読み返し中と見分けられない）。動きは吹き出しが出す
+    el.scrollTop = el.scrollHeight;
+    follow.current = true;
+  }, [count, lastIsYou]);
+  const onScroll = () => {
+    const el = box.current;
+    if (el) follow.current = el.scrollHeight - el.scrollTop - el.clientHeight <= FOLLOW_PX;
+  };
+  return { box, onScroll };
+}
+
 function Board({ play, id }: { readonly play: Play; readonly id: string }) {
   const [screen, setScreen] = useState<SoloScreen>(play.screen.value);
   const [picker, setPicker] = useState<Picker>();
@@ -97,6 +123,7 @@ function Board({ play, id }: { readonly play: Play; readonly id: string }) {
   const board = `/game/${encodeURIComponent(id)}/board`;
   useSwipe(() => navigate(board));
   useEffect(() => play.screen.subscribe(setScreen), [play]);
+  const follow = useFollowChat(screen.chat);
   const w = screen.awaiting;
   const talk = w.kind === 'talk' && screen.youAlive;
   const busy = screen.busy;
@@ -187,9 +214,9 @@ function Board({ play, id }: { readonly play: Play; readonly id: string }) {
         ))}
       </ul>
 
-      <section aria-label="議論" class={s['chat']} tabIndex={0}>
+      <section aria-label="議論" class={s['chat']} tabIndex={0} ref={follow.box} onScroll={follow.onScroll}>
         {screen.chat.length === 0 ? <p class={s['muted']}>まだ発言はありません。</p> : null}
-        <ChatLog label="議論のログ" items={screen.chat.map((c) => ({ ...c, speaker: c.name }))} />
+        <ChatLog label="議論のログ" bubbles items={screen.chat.map((c) => ({ ...c, speaker: c.name }))} />
       </section>
 
       {screen.pending.map((p) => (

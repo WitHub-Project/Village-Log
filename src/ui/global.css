@@ -1,16 +1,24 @@
-/* デザインの基本（UI-01。仕様 8.1、DEC-10）。ダークテーマ固定。色・大きさは CSS 変数で持つ。 */
+/*
+ * デザインの基本（UI-01。仕様 8.1、DEC-10）。ダークテーマ固定。色・大きさは CSS 変数で持つ。
+ * 人狼の雰囲気（UX-09。ADR 0016）: 月夜の村。夜空の紺がかった黒の地に、月の金を差し色にし、
+ * 見出しは明朝体。重要な通知（矛盾のオレンジ・アドバイスのライトブルー）の色は変えない。
+ */
 :root {
   color-scheme: dark;
-  /* 背景はほぼ黒、文字は暗めの灰 */
-  --color-bg: #0b0b0d;
-  --color-surface: #16161a;
-  --color-surface-2: #202026;
-  --color-border: #34343c;
-  --color-text: #c9c9cf;
-  --color-text-strong: #ececf0;
-  --color-muted: #9a9aa3;
-  --color-primary: #8ab4ff;
-  --color-on-primary: #0b0b0d;
+  /* 背景はほぼ黒（夜空の紺を少し混ぜる）、文字は暗めの灰（古い紙の色を少し混ぜる） */
+  --color-bg: #0a0b12;
+  --color-surface: #13151f;
+  --color-surface-2: #1c1f2d;
+  --color-border: #30344a;
+  --color-text: #c9c6bf;
+  --color-text-strong: #efe8da;
+  --color-muted: #9d9aa6;
+  /* 差し色は月の金 */
+  --color-primary: #e2c27c;
+  --color-primary-strong: #f0d595;
+  --color-on-primary: #17130a;
+  /* 飾りの血の赤（文字には使わない） */
+  --color-blood: #8e1f2f;
   /* 重要な通知だけ: 矛盾はオレンジ、アドバイスはライトブルー */
   --color-contradiction: #ff9f43;
   --color-advice: #7cc8ff;
@@ -20,9 +28,14 @@
   --color-bold: #f2626b;
   --color-careful: #5b9cf0;
   --color-chatty: #f5a04a;
+  /* 書体: 本文はゴシック、見出しは明朝 */
+  --font-body: system-ui, -apple-system, 'Hiragino Sans', 'Noto Sans JP', sans-serif;
+  --font-heading:
+    'Hiragino Mincho ProN', 'Yu Mincho', 'YuMincho', 'Noto Serif JP', 'Noto Serif CJK JP', serif;
   /* 大きさ */
   --touch-min: 48px;
   --center-button: 88px;
+  --header-height: 56px;
   --radius: 12px;
   --radius-small: 8px;
   --space-1: 4px;
@@ -33,16 +46,12 @@
   --font-size: 16px;
   --font-size-small: 14px;
   --font-size-large: 20px;
-  --focus-ring: 0 0 0 3px #8ab4ffaa;
+  --focus-ring: 0 0 0 3px #e2c27caa;
+  --shadow: 0 6px 20px #00000059;
 
   background-color: var(--color-bg);
   color: var(--color-text);
-  font-family:
-    system-ui,
-    -apple-system,
-    'Hiragino Sans',
-    'Noto Sans JP',
-    sans-serif;
+  font-family: var(--font-body);
   font-size: var(--font-size);
   line-height: 1.6;
 }
@@ -51,7 +60,30 @@ body {
   margin: 0;
   min-height: 100dvh;
   background-color: var(--color-bg);
+  /* 右上から月の明かり、足もとに赤い霧 */
+  background-image:
+    radial-gradient(circle at 88% -6%, #e2c27c1f 0, #e2c27c0a 22%, transparent 46%),
+    radial-gradient(ellipse 120% 50% at 50% 110%, #8e1f2f26 0, transparent 70%);
+  background-attachment: fixed;
+  background-repeat: no-repeat;
   color: var(--color-text);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+a {
+  color: var(--color-primary);
+}
+
+::selection {
+  background: #e2c27c55;
+  color: var(--color-text-strong);
 }
 
 :focus-visible {

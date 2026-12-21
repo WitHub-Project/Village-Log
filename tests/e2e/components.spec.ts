@@ -19,7 +19,7 @@ test('部品の見本: 表示・操作と、axe の違反0件（UI-01）', async
 
   // 背景はほぼ黒
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  expect(bg).toBe('rgb(11, 11, 13)');
+  expect(bg).toBe('rgb(10, 11, 18)');
 
   // タブは矢印で移る
   await page.getByRole('tab', { name: '盤面' }).focus();
