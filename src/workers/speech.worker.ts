@@ -8,6 +8,9 @@ import { exposeWorkerApi } from './client';
  * ai-core が公開されるまでは台本のエンジン（ScriptedSpeechEngine）で動かす。本物への差し替えは REAL-11。
  * 音声入力の画面を開いたときだけ起動し、閉じたら終了する（app/real/speech.ts）。
  */
+/** 音声認識のエンジンがまだない（REAL-11 まで）。 */
+export const SPEECH_UNAVAILABLE = 'この端末で使える音声認識のエンジンがまだありません';
+
 export interface SpeechWorkerInit {
   /** 認識の補正に使う語（プレイヤー名・読み・役職名。speechHints で作る）。 */
   readonly hints: readonly string[];
@@ -37,7 +40,11 @@ function need(): SpeechEngine {
 export const speechApi = {
   async init(opts: SpeechWorkerInit): Promise<SpeechInitResult & { readonly hints: number }> {
     engine?.dispose();
-    engine = new ScriptedSpeechEngine(opts.script ?? []);
+    engine = undefined;
+    // 本物のエンジン（REAL-11。ai-core の初版 TV-05 を待つ）が入るまでは、台本がなければ使えないと答える。
+    // 何も聞き取れない仮のエンジンを「使える」と見せない。
+    if (!opts.script) throw new Error(SPEECH_UNAVAILABLE);
+    engine = new ScriptedSpeechEngine(opts.script);
     const r = await engine.init({ lang: 'ja-JP', hints: opts.hints, lowMemory: opts.lowMemory });
     return { ...r, hints: opts.hints.length };
   },

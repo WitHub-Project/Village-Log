@@ -177,6 +177,8 @@ function Table({
         <section aria-label="操作" class={s['controls']}>
           {screen.light ? (
             <p class={s['muted']}>軽量モード（手入力だけ）。設定の画面で戻せます。</p>
+          ) : screen.speech.kind === 'failed' ? (
+            <p class={s['muted']}>音声入力は使えません（{screen.speech.error}）。手入力で記録できます。</p>
           ) : (
             <label class={s['toggle']}>
               <input

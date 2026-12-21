@@ -33,6 +33,7 @@ const seat = (page: Page, name: string) => page.getByRole('button', { name: new 
 
 /** 中央ボタンから席の方向へ滑らせて話す（離すまでに確かめる処理を挟める）。 */
 async function speakTo(page: Page, name: string, whileHeld?: () => Promise<void>) {
+  await page.getByRole('button', { name: /押して話す/ }).scrollIntoViewIfNeeded();
   const c = (await page.getByRole('button', { name: /押して話す/ }).boundingBox())!;
   const t = (await seat(page, name).boundingBox())!;
   const cx = c.x + c.width / 2;
@@ -158,4 +159,23 @@ test('記録係モードの村は「記録係」と出し、あなたの席を�
   await page.getByRole('button', { name: 'この村で始める' }).click();
   await expect(page.getByRole('region', { name: 'いまの状況' })).toContainText('記録係');
   await expect(page.getByRole('button', { name: /★/ })).toHaveCount(0);
+});
+
+test('音声認識のエンジンがない端末では、音声入力は使えないと出して手入力で続けられる（REAL-11 まで）', async ({
+  page,
+}) => {
+  await page.goto('/#/real/new');
+  await page.getByRole('radio', { name: /^記録係/ }).check();
+  const inputs = page.getByRole('textbox', { name: /^席\d+.*の名前$/ });
+  for (let i = 0; i < 9; i++) await inputs.nth(i).fill(`人${i + 1}`);
+  await page.getByRole('button', { name: 'この村で始める' }).click();
+  const controls = page.getByRole('region', { name: '操作' });
+  await expect(controls).toContainText(
+    '音声入力は使えません（この端末で使える音声認識のエンジンがまだありません）',
+  );
+  await expect(controls.getByRole('checkbox', { name: '音声入力' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '音声入力はオフ' })).toBeDisabled();
+  await expect(
+    controls.getByRole('group', { name: '手入力' }).getByRole('button', { name: 'CO' }),
+  ).toBeEnabled();
 });

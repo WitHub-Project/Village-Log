@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { putRecords } from './db';
 
 const NAMES = ['たく', 'あや', 'けん', 'みお', 'りく', 'ゆい', 'そう', 'はる', 'なな'];
 
@@ -42,6 +43,10 @@ test('聞き取り中は画面を点けたまま保ち、隠れたら外し、�
   page,
 }) => {
   await stubWakeLock(page);
+  // 音声認識のエンジン（台本）がある村で確かめる
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Village Log');
+  await putRecords(page, 'settings', [{ key: 'e2eSpeechScript', value: [] }]);
   await page.goto('/#/real/new');
   await page.getByRole('radio', { name: /^記録係/ }).check();
   const inputs = page.getByRole('textbox', { name: /^席\d+.*の名前$/ });

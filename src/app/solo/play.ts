@@ -509,7 +509,8 @@ function createPlay(opts: {
       mates: (v.yourKnowledge.wolfMates ?? []).map(nameOf),
       wishes: wishes.value,
       advices: advices.value,
-      ...(opts.speech
+      // 音声認識のエンジンがない端末（REAL-11 まで）では声で話す入口を出さない
+      ...(opts.speech && opts.speech.state.value.kind !== 'failed'
         ? {
             voice: {
               seats,
