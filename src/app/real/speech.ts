@@ -96,3 +96,14 @@ export function openSpeech(opts: OpenSpeechOptions): SpeechInput {
     },
   };
 }
+
+/** 音声入力を読み込まない（電池の軽量モード。UX-06）。Worker もモデルも作らない。 */
+export function noSpeech(): SpeechInput {
+  const state = signal<SpeechState>({ kind: 'closed' });
+  return {
+    state,
+    start: () => Promise.reject(new Error('軽量モードでは音声入力を使わない')),
+    stop: () => Promise.resolve({ final: null, segments: [], bufferCleared: true }),
+    close: () => undefined,
+  };
+}

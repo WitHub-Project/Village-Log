@@ -5,7 +5,16 @@ import type { Color, Fact, PlayerId, Role } from '@domain/types';
 import { getSetting, putSetting } from '@storage/schema';
 import { adviseNow, ADVICE_TYPE_LABELS, type ShownAdvice } from '../advice/advise';
 import { appContent, contentOf } from '../content/store';
-import { DIM_KEY, LEVEL_KEY, SPEECH_MODE_KEY, VOICE_KEY, type UserLevel } from '../settings';
+import {
+  DIM_KEY,
+  LEVEL_KEY,
+  LIGHT_KEY,
+  lowBattery,
+  saveLight,
+  SPEECH_MODE_KEY,
+  VOICE_KEY,
+  type UserLevel,
+} from '../settings';
 import { appDb } from '../shell';
 import { openReal, type OpenedReal } from './open';
 import { seatModels, type SeatModel } from './seatmap';
@@ -47,6 +56,10 @@ export interface RealScreen {
   readonly voice: boolean;
   /** 最低輝度モード（UX-04）。 */
   readonly dim: boolean;
+  /** 電池の軽量モード（手入力だけ。UX-06）。 */
+  readonly light: boolean;
+  /** 電池が少ないので軽量モードを勧める。 */
+  readonly suggestLight: boolean;
   readonly noticeText?: string;
   /** 次へ進む操作の名前。 */
   readonly advanceLabel: string;
@@ -77,6 +90,8 @@ export interface RealPlay {
   advance(): Promise<void>;
   setVoice(on: boolean): Promise<void>;
   setDim(on: boolean): Promise<void>;
+  /** 軽量モードを勧められて断った。 */
+  dismissLight(): void;
   /** プレイ画面を出している間だけ true（画面の点灯を保つ）。 */
   setOnScreen(on: boolean): void;
   close(): void;
@@ -98,6 +113,13 @@ export function openRealPlay(id: string): Promise<RealOpen> {
   return cache.p;
 }
 
+/** 軽量モードにして、音声入力なしで開き直す（UX-06）。 */
+export async function switchToLight(id: string): Promise<RealOpen> {
+  await saveLight(true);
+  closeRealPlay();
+  return openRealPlay(id);
+}
+
 export function closeRealPlay(): void {
   cache?.p.then(
     (r) => r.kind === 'ready' && r.play.close(),
@@ -113,16 +135,26 @@ async function create(id: string): Promise<RealOpen> {
     import.meta.env.MODE === 'e2e'
       ? await getSetting<ScriptedUtterance[] | undefined>(db, 'e2eSpeechScript', undefined)
       : undefined;
-  const opened = await openReal(id, script ? { script } : {});
+  const light = await getSetting<boolean>(db, LIGHT_KEY, false);
+  const opened = await openReal(id, { ...(script ? { script } : {}), light });
   if (!opened) return { kind: 'missing' };
   const boot = await appContent();
   const rules = contentOf(boot, 'rules');
   const level = await getSetting<UserLevel>(db, LEVEL_KEY, 'beginner');
   const voice = signal(await getSetting<boolean>(db, VOICE_KEY, true));
   const dim = signal(await getSetting<boolean>(db, DIM_KEY, false));
+  const suggestLight = signal(!light && (await lowBattery()));
   return {
     kind: 'ready',
-    play: createPlay(id, opened, { rules, advices: contentOf(boot, 'advices'), level, voice, dim }),
+    play: createPlay(id, opened, {
+      rules,
+      advices: contentOf(boot, 'advices'),
+      level,
+      voice,
+      dim,
+      light,
+      suggestLight,
+    }),
   };
 }
 
@@ -135,6 +167,8 @@ function createPlay(
     level: UserLevel;
     voice: Signal<boolean>;
     dim: Signal<boolean>;
+    light: boolean;
+    suggestLight: Signal<boolean>;
   },
 ): RealPlay {
   const { session } = opened;
@@ -154,7 +188,7 @@ function createPlay(
   // 聞き取り中（音声入力がオンで、使える間）は画面を点けたまま保つ（REAL-10）
   const onScreen = signal(false);
   const listening = computed(
-    () => onScreen.value && opts.voice.value && opened.speech.state.value.kind !== 'failed',
+    () => onScreen.value && opts.voice.value && !opts.light && opened.speech.state.value.kind !== 'failed',
   );
   const stopAwake = keepAwake(listening);
 
@@ -244,6 +278,8 @@ function createPlay(
       speech: opened.speech.state.value,
       voice: opts.voice.value,
       dim: opts.dim.value,
+      light: opts.light,
+      suggestLight: opts.suggestLight.value,
       ...(notice
         ? {
             noticeText:
@@ -287,6 +323,9 @@ function createPlay(
     advance: () => session.advance(),
     setOnScreen(on) {
       onScreen.value = on;
+    },
+    dismissLight() {
+      opts.suggestLight.value = false;
     },
     async setDim(on) {
       opts.dim.value = on;

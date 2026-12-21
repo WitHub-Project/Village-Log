@@ -5,7 +5,9 @@ import {
   RETENTION_CHOICES,
   saveLevel,
   saveRetention,
+  saveLight,
   saveVoice,
+  lowBattery,
   SPEECH_MODE_LABELS,
   versionsInfo,
   type AppSettings,
@@ -47,6 +49,14 @@ export function Settings() {
     void saveVoice(on).then(() => {
       setSettings((v) => (v ? { ...v, voice: on } : v));
       notify(on ? '音声入力をオンにしました' : '音声入力をオフにしました');
+    });
+  };
+  const [battery, setBattery] = useState(false);
+  useEffect(() => void lowBattery().then(setBattery), []);
+  const onLight = (on: boolean) => {
+    void saveLight(on).then(() => {
+      setSettings((v) => (v ? { ...v, light: on } : v));
+      notify(on ? '軽量モードにしました' : '軽量モードをやめました');
     });
   };
   const onDelete = () => {
@@ -99,6 +109,19 @@ export function Settings() {
                 : 'まだ調べていません（リアルの村を開くと自動で選びます）'}
             </p>
             <p class={s['help']}>音声は端末の中だけで文字にし、保存も送信もしません。</p>
+          </Card>
+          <Card title="電池">
+            <label class={s['choice']}>
+              <input
+                type="checkbox"
+                checked={settings.light}
+                onChange={(e) => onLight(e.currentTarget.checked)}
+              />
+              軽量モード（手入力だけ。音声認識を読み込まない）
+            </label>
+            {battery && !settings.light && (
+              <p class={s['help']}>電池が少なくなっています。軽量モードにすると長持ちします。</p>
+            )}
           </Card>
           <Card title="データ">
             <label class={s['field']}>

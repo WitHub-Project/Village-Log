@@ -7,7 +7,7 @@ import type { BrainApi } from '@workers/brain.worker';
 import { appContent, contentOf } from '../content/store';
 import { appDb } from '../shell';
 import { RealSession } from './session';
-import { openSpeech, type SpeechInput } from './speech';
+import { noSpeech, openSpeech, type SpeechInput } from './speech';
 import { realKnowledge } from './start';
 
 /**
@@ -30,7 +30,12 @@ export interface OpenedReal {
 
 export async function openReal(
   id: string,
-  opts: { readonly script?: readonly ScriptedUtterance[]; readonly deviceMemory?: number } = {},
+  opts: {
+    readonly script?: readonly ScriptedUtterance[];
+    readonly deviceMemory?: number;
+    /** 電池の軽量モード（音声入力を読み込まない）。 */
+    readonly light?: boolean;
+  } = {},
 ): Promise<OpenedReal | undefined> {
   const db = await appDb();
   const saved = await loadSavedGame(db, id as GameId);
@@ -42,11 +47,17 @@ export async function openReal(
   const brain = createWorkerClient<BrainApi>(
     () => new Worker(new URL('../../workers/brain.worker.ts', import.meta.url), { type: 'module' }),
   );
-  const speech = openSpeech({
-    players: players.map((p) => ({ id: p.id, name: p.name, ...(p.reading ? { reading: p.reading } : {}) })),
-    ...(opts.deviceMemory !== undefined ? { deviceMemory: opts.deviceMemory } : {}),
-    ...(opts.script ? { script: opts.script } : {}),
-  });
+  const speech = opts.light
+    ? noSpeech()
+    : openSpeech({
+        players: players.map((p) => ({
+          id: p.id,
+          name: p.name,
+          ...(p.reading ? { reading: p.reading } : {}),
+        })),
+        ...(opts.deviceMemory !== undefined ? { deviceMemory: opts.deviceMemory } : {}),
+        ...(opts.script ? { script: opts.script } : {}),
+      });
   const close = () => {
     speech.close();
     brain.terminate();

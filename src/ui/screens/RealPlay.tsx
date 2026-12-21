@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { Link, useParams } from 'wouter-preact';
 import {
   openRealPlay,
+  switchToLight,
   type ManualInput,
   type RealOpen,
   type RealPlay as Play,
@@ -44,10 +45,24 @@ export function RealPlay() {
         <Link href="/real/new">新しく始める</Link>
       </Page>
     );
-  return <Table play={open.play} id={id} />;
+  return (
+    <Table
+      play={open.play}
+      id={id}
+      onLight={() => void switchToLight(id).then(setOpen, () => setOpen('failed'))}
+    />
+  );
 }
 
-function Table({ play, id }: { readonly play: Play; readonly id: string }) {
+function Table({
+  play,
+  id,
+  onLight,
+}: {
+  readonly play: Play;
+  readonly id: string;
+  readonly onLight: () => void;
+}) {
   const [screen, setScreen] = useState<RealScreen>(play.screen.value);
   const [manual, setManual] = useState<Manual | undefined>();
   useEffect(() => play.screen.subscribe(setScreen), [play]);
@@ -56,7 +71,7 @@ function Table({ play, id }: { readonly play: Play; readonly id: string }) {
     return () => play.setOnScreen(false);
   }, [play]);
   const v = screen.view;
-  const voiceOff = !screen.voice || screen.speech.kind === 'failed';
+  const voiceOff = screen.light || !screen.voice || screen.speech.kind === 'failed';
   const run = (f: () => Promise<void>) => void f().catch(() => undefined);
   const gid = encodeURIComponent(id);
   const last = [...v.lines].reverse().find((l) => l.speaker && l.name !== '手入力');
@@ -100,6 +115,15 @@ function Table({ play, id }: { readonly play: Play; readonly id: string }) {
           </section>
         )}
 
+        {screen.suggestLight && (
+          <section aria-label="電池" class={s['confirm']}>
+            <span>電池が少なくなっています。手入力だけの軽量モードにすると長持ちします。</span>
+            <Button onClick={onLight}>軽量モードにする</Button>
+            <Button variant="ghost" onClick={() => play.dismissLight()}>
+              今はしない
+            </Button>
+          </section>
+        )}
         <section aria-label="通知" aria-live="polite" class={s['notices']}>
           {screen.noticeText && (
             <p role="alert" class={s['mishear']}>
@@ -148,14 +172,18 @@ function Table({ play, id }: { readonly play: Play; readonly id: string }) {
         </section>
 
         <section aria-label="操作" class={s['controls']}>
-          <label class={s['toggle']}>
-            <input
-              type="checkbox"
-              checked={screen.voice}
-              onChange={(e) => run(() => play.setVoice(e.currentTarget.checked))}
-            />
-            音声入力
-          </label>
+          {screen.light ? (
+            <p class={s['muted']}>軽量モード（手入力だけ）。設定の画面で戻せます。</p>
+          ) : (
+            <label class={s['toggle']}>
+              <input
+                type="checkbox"
+                checked={screen.voice}
+                onChange={(e) => run(() => play.setVoice(e.currentTarget.checked))}
+              />
+              音声入力
+            </label>
+          )}
           <label class={s['toggle']}>
             <input
               type="checkbox"

@@ -14,6 +14,8 @@ export interface AppSettings {
   readonly retentionDays: number;
   /** 音声入力を使うか（リアル支援。REAL-06）。 */
   readonly voice: boolean;
+  /** 電池の軽量モード（UX-06）。 */
+  readonly light: boolean;
   /** 自動で決めた音声認識の方式（まだ調べていなければ undefined）。 */
   readonly speechMode?: 'native-local' | 'whisper';
 }
@@ -23,6 +25,10 @@ export const VOICE_KEY = 'voiceInput';
 export const SPEECH_MODE_KEY = 'speechMode';
 /** 最低輝度モード（プレイ画面の通知以外を更に暗く。UX-04）。 */
 export const DIM_KEY = 'dimMode';
+/** 電池の軽量モード（手入力だけ。音声認識を読み込まない。UX-06）。 */
+export const LIGHT_KEY = 'lightMode';
+/** 電池が少ないと勧める（残り20%以下で充電していない）。 */
+export const LOW_BATTERY = 0.2;
 export const SPEECH_MODE_LABELS = {
   'native-local': '端末内の音声認識',
   whisper: '小型 Whisper（端末内）',
@@ -44,6 +50,7 @@ export async function loadSettings(db?: VillageLogDb): Promise<AppSettings> {
     level: await getSetting<UserLevel>(d, LEVEL_KEY, 'beginner'),
     retentionDays: await getSetting<number>(d, SETTING_RETENTION_DAYS, RETENTION_DAYS_DEFAULT),
     voice: await getSetting<boolean>(d, VOICE_KEY, true),
+    light: await getSetting<boolean>(d, LIGHT_KEY, false),
     ...(await speechModeOf(d)),
   };
 }
@@ -51,6 +58,27 @@ export async function loadSettings(db?: VillageLogDb): Promise<AppSettings> {
 async function speechModeOf(d: VillageLogDb): Promise<{ speechMode?: 'native-local' | 'whisper' }> {
   const m = await getSetting<'native-local' | 'whisper' | undefined>(d, SPEECH_MODE_KEY, undefined);
   return m ? { speechMode: m } : {};
+}
+
+export async function saveLight(on: boolean, db?: VillageLogDb): Promise<void> {
+  await putSetting(db ?? (await appDb()), LIGHT_KEY, on);
+}
+
+/**
+ * 電池が少ないか（Battery Status API。分からない端末では false）。少なければ軽量モードを勧める。
+ */
+export async function lowBattery(
+  nav: { getBattery?: () => Promise<{ level: number; charging: boolean }> } = typeof navigator !== 'undefined'
+    ? (navigator as unknown as { getBattery?: () => Promise<{ level: number; charging: boolean }> })
+    : {},
+): Promise<boolean> {
+  if (!nav.getBattery) return false;
+  try {
+    const b = await nav.getBattery();
+    return !b.charging && b.level <= LOW_BATTERY;
+  } catch {
+    return false;
+  }
 }
 
 export async function saveVoice(on: boolean, db?: VillageLogDb): Promise<void> {
