@@ -28,7 +28,7 @@ export interface ReplayVersions {
   readonly cpuLines: string;
   /** 配信データ（アドバイス）の sha256 の先頭16文字（ADV-07）。 */
   readonly advices: string;
-  /** 埋め込み（ai-core。いまはフェイク）の版。 */
+  /** 埋め込み（witcore。いまはフェイク）の版。 */
   readonly aiCore: string;
 }
 
@@ -69,7 +69,7 @@ export function currentVersions(): ReplayVersions {
     engine: ENGINE_VERSION,
     cpuLines: hash('content/cpu-lines.v2.json'),
     advices: hash('content/advices.v1.json'),
-    // 推理とセリフは埋め込みを使わない（ADR 0006）。ai-core の本物をつないだら、その版を入れる
+    // 推理とセリフは埋め込みを使わない（ADR 0006）。witcore の本物をつないだら、その版を入れる
     aiCore: 'fake-ngram-1',
   };
 }

@@ -1,6 +1,6 @@
 import * as v from 'valibot';
 import type { AdvicesContent, ContentKind } from '@domain/content';
-import type { Embedder, EmbedTier } from '@domain/ports/ai-core';
+import type { Embedder, EmbedTier } from '@domain/ports/witcore';
 import { cachedEmbeddings, ContentLoadError, latestContent, loadContent, type ContentLoader } from '@storage/content';
 import { getSetting, putSetting, type ContentRecord, type VillageLogDb } from '@storage/schema';
 import { CONTENT_KINDS } from '@domain/content';

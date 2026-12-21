@@ -270,7 +270,7 @@ export interface DictionariesContent extends ContentHeader<'dictionaries'> {
 // ---- 発言分類の層（classifier.v1.json）----
 
 export interface ClassifierContent extends ContentHeader<'classifier'> {
-  /** 学習に使った埋め込みのモデルの版（ai-core の版と合わせる）。 */
+  /** 学習に使った埋め込みのモデルの版（witcore の版と合わせる）。 */
   readonly embedderModel: string;
   readonly dim: number;
   readonly labels: readonly UtteranceCategory[];

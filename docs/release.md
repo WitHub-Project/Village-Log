@@ -7,10 +7,10 @@
 | アプリ | semver（`MAJOR.MINOR.PATCH`） | `package.json` の `version` | リリースのたび。保存の形（IndexedDB のスキーマ）を変えたら MINOR 以上 |
 | 推理・GM のエンジン | 整数 | `src/domain/gm/engine.ts` の `ENGINE_VERSION` | 同じ入力とシードで結果が変わるとき。`pnpm replay:update` で再現テストを作り直す |
 | 配信データ | ファイルごとの `contentVersion`（semver） | `content-src/*.xlsx` → `content/*.json`・`content/manifest.json` | 文・数値を変えたら PATCH、列を足したら MINOR。アプリとは別に上げる |
-| 共通ライブラリ ai-core | npm の版（固定） | `package.json`（`@withub-project/ai-core`） | Dependabot の PR（OPS-01）で上げる |
+| 共通ライブラリ witcore | npm の版（固定） | `package.json`（`@withub-project/witcore`） | Dependabot の PR（OPS-01）で上げる |
 | データベースのスキーマ | 整数 | `src/storage/schema.ts` の `SCHEMA_VERSION` | ストアや索引を変えたら。移行を `MIGRATIONS` に足し、STO-05 の古い形の見本で確かめる |
 
-ゲームは始めたときの版（アプリ・エンジン・配信データ・ai-core）を `games.versions` に残す（STO-03）。進行中のゲームは始めたときの配信データで続け、新しい配信データは次のゲームから使う。
+ゲームは始めたときの版（アプリ・エンジン・配信データ・witcore）を `games.versions` に残す（STO-03）。進行中のゲームは始めたときの配信データで続け、新しい配信データは次のゲームから使う。
 
 ## 変更履歴
 
@@ -29,5 +29,5 @@
 ## 戻し方
 
 - **アプリ**: Cloudflare Pages の管理画面で前のデプロイに戻す（すぐ効く）。そのうえで原因のコミットを `git revert` して main に push する。IndexedDB のスキーマを上げた版は戻せない（ブラウザは古い版でデータベースを開けない）ので、スキーマを変える版は特に慎重に出す
-- **ai-core**: `package.json` の版を前の版に戻して `pnpm install`、`pnpm replay:update` の差分がないこと（推理とセリフは埋め込みを使わない。ADR 0006）と `pnpm verify` を確かめてリリースする。モデルのキャッシュは版ごとなので、前の版のモデルを読み直す
+- **witcore**: `package.json` の版を前の版に戻して `pnpm install`、`pnpm replay:update` の差分がないこと（推理とセリフは埋め込みを使わない。ADR 0006）と `pnpm verify` を確かめてリリースする。モデルのキャッシュは版ごとなので、前の版のモデルを読み直す
 - **配信データ**: 利用者の端末は「いちばん新しい版」を使うので、古い版の番号のまま戻しても切り替わらない。戻したい中身で **版を1つ上げて** 出し直す（例: 1.2.0 が悪ければ、1.1.0 の中身を 1.2.1 として出す）。進行中のゲームは始めたときの版のまま続く

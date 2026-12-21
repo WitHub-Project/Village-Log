@@ -1,5 +1,5 @@
 import type { ClassifierContent, UtteranceCategory } from '../content';
-import type { Embedder, EmbedderInitResult } from '../ports/ai-core';
+import type { Embedder, EmbedderInitResult } from '../ports/witcore';
 import { canonical, type Dictionary } from './normalize';
 
 /**

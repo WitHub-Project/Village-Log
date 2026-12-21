@@ -43,7 +43,7 @@
 |---|---|
 | ★ | 優先経路（Phase 1 公開までの主な経路。§7.3）。候補が複数あるときに優先する。★ のタスクが依存する ★ なしのタスクも同じ優先度で扱う |
 | 👤 | 人の作業（判断・監修・実機での計測・アカウント作成）。エージェントは下準備（手順書・下書き）までしてよい |
-| 🔗 | このリポジトリの外の成果物を待つ（共通ライブラリ ai-core の公開など） |
+| 🔗 | このリポジトリの外の成果物を待つ（共通ライブラリ witcore の公開など） |
 | `S` `M` `L` | 規模の目安（S＝半日以内、M＝1〜2日、L＝3日以上） |
 
 ### 0.3 完了の定義（全タスク共通）
@@ -81,7 +81,7 @@
 
 - 一人で CPU と遊ぶ「ソロプレイ」と、対面の人狼を端末で支える「リアル支援・攻略」の2本柱のブラウザアプリ（PWA）。同じ盤面管理・推理エンジン・判断型AIの上で動く（仕様 1）。
 - 端末の中で完結する。音声・ログ・推理結果はサーバーへ送らない。文は生成せず、監修済みの定型文とルール・採点で動く（仕様 2.1、設計 1.1）。
-- 音声認識・文の埋め込み・採点は、寄り添いノートと共通の非公開ライブラリ `@withub-project/ai-core` を版を固定して使う（仕様 3.4、設計 8）。
+- 音声認識・文の埋め込み・採点は、寄り添いノートと共通の非公開ライブラリ `@withub-project/witcore` を版を固定して使う（仕様 3.4、設計 8）。
 - 開発の段階とゲート（仕様 11 のロードマップ）:
 
 | 段階 | 作るもの | ゲート |
@@ -109,7 +109,7 @@
 
 ### 3.1 方針
 
-設計 1.2 の選定（TypeScript strict・Preact＋Signals・Vite＋vite-plugin-pwa・Comlink・Dexie・ai-core 経由の ONNX Runtime Web／Transformers.js・Vitest・Playwright）を確定済みの土台として採用する。そのうえで、設計が決めていない部分（暗号、乱数、データ検証、Excel の変換、層の検査、CI、配信）をここで決める。版は 2026-12-20 に npm で確認した最新版で、すべて完全に固定する（`^` `~` を付けない）。仕様 3.4 の固定方針をアプリの依存すべてに広げる。
+設計 1.2 の選定（TypeScript strict・Preact＋Signals・Vite＋vite-plugin-pwa・Comlink・Dexie・witcore 経由の ONNX Runtime Web／Transformers.js・Vitest・Playwright）を確定済みの土台として採用する。そのうえで、設計が決めていない部分（暗号、乱数、データ検証、Excel の変換、層の検査、CI、配信）をここで決める。版は 2026-12-20 に npm で確認した最新版で、すべて完全に固定する（`^` `~` を付けない）。仕様 3.4 の固定方針をアプリの依存すべてに広げる。
 
 ### 3.2 採用一覧
 
@@ -136,8 +136,8 @@
 | lint・整形 | ESLint 10.17.0 ＋ typescript-eslint 8.76.0 ＋ eslint-plugin-boundaries 7.4.5 ＋ Prettier 3.10.3 ＋ eslint-config-prettier 10.2.0 | 設計 3「依存の向きを ESLint のインポート制限で機械的に守らせる」。boundaries は相対パスの import も層として判定できる |
 | サイズ検査 | size-limit 14.3.0 ＋ @size-limit/file | 設計 11.1「画面の JS 150KB以下（圧縮後）」をビルドのたびに検査する |
 | 開発用の HTTPS | @vitejs/plugin-basic-ssl 2.3.0 | 実機から LAN で開くとき、マイク・`crypto.subtle`・`randomUUID` に安全なコンテキストが要る |
-| CI | GitHub Actions ＋ Dependabot | PR ごとの検査と毎夜の自動対戦。Dependabot は ai-core を新版ごとに（仕様 3.4）、ほかはセキュリティ更新 |
-| AI の実行 | @withub-project/ai-core 1.0.0 🔗 | 設計 8。公開されるまでは domain のポートとフェイク（TV-01）で進める |
+| CI | GitHub Actions ＋ Dependabot | PR ごとの検査と毎夜の自動対戦。Dependabot は witcore を新版ごとに（仕様 3.4）、ほかはセキュリティ更新 |
+| AI の実行 | @withub-project/witcore 1.0.0 🔗 | 設計 8。公開されるまでは domain のポートとフェイク（TV-01）で進める |
 
 ### 3.3 暗号: 外部の暗号ライブラリは入れず、Web Crypto API を使う
 
@@ -155,7 +155,7 @@
 **(2) 配信データとモデルの検査 → Web Crypto の SHA-256**
 
 - このリポジトリで検査するのは配信データ（`content/*.json`、合計で数MB）。`crypto.subtle.digest` の一括計算で足りる。`content/manifest.json` に各ファイルの sha256 と bytes を持ち、アプリに同梱する初期版の manifest は、そのハッシュをアプリのコードに埋め込む。
-- モデル（100MB超）の検査は ai-core の責務（設計 8）。`digest` は一括計算しかできず全体を一度メモリに置く必要があるので、ai-core には「モデルを4〜8MBの塊に分け、塊ごとのハッシュ表で検査する」方式を要望する（ネイティブの digest のまま、ダウンロードしながら検査でき、ピークのメモリを抑えられる）。ファイル全体を逐次ハッシュする必要が出たら hash-wasm 4.13.0（WASM、逐次計算に対応）を候補にする。要望は TV-01 で `docs/ai-core-requests.md` に書く。
+- モデル（100MB超）の検査は witcore の責務（設計 8）。`digest` は一括計算しかできず全体を一度メモリに置く必要があるので、witcore には「モデルを4〜8MBの塊に分け、塊ごとのハッシュ表で検査する」方式を要望する（ネイティブの digest のまま、ダウンロードしながら検査でき、ピークのメモリを抑えられる）。ファイル全体を逐次ハッシュする必要が出たら hash-wasm 4.13.0（WASM、逐次計算に対応）を候補にする。要望は TV-01 で `docs/witcore-requests.md` に書く。
 - 将来、配信データを別オリジン（CDN）から出す場合は、manifest に Ed25519 の署名を付けて Web Crypto で検証する（対応しない端末があれば @noble/ed25519 3.3.0）。初版では要らない。
 
 **(3) ソロの乱数（暗号ではない）→ pure-rand 8.4.2、シードの生成だけ `crypto.getRandomValues`**
@@ -185,7 +185,7 @@
 設計 2・3 の層とスレッドをそのまま使う。
 
 ```
-ui（Preact） → app（ユースケース） → domain（純粋関数） → ai-core の型（domain/ports）
+ui（Preact） → app（ユースケース） → domain（純粋関数） → witcore の型（domain/ports）
                  │                         ▲
                  ├→ storage（Dexie・Web Crypto）
                  └→ workers（speech / brain / cpu）─┘
@@ -193,13 +193,13 @@ ui（Preact） → app（ユースケース） → domain（純粋関数） → 
 
 この計画で加えるもの（設計への補足）:
 
-- `src/domain/ports/ai-core.ts`: 設計 8 の型を写したポート。ai-core の公開まではフェイクの実装で動かし、公開後は型の再輸出に差し替える（TV-01・TV-05）。
+- `src/domain/ports/witcore.ts`: 設計 8 の型を写したポート。witcore の公開まではフェイクの実装で動かし、公開後は型の再輸出に差し替える（TV-01・TV-05）。
 - `src/domain/seating/`: 座席の角度判定（設計 12.1 は domain の単体テストの対象に挙げている）。
 - `src/domain/content/types.ts`（配信データの型）と `src/app/content/schema.ts`（Valibot のスキーマ）。domain は Valibot に依存しない。
 - 配信データの追加: `characters.v1.json`・`personalities.v1.json`・`dictionaries.v1.json`・`classifier.v1.json`（GAP-05・GAP-11）。
 - IndexedDB の追加ストア: `gameSecrets`（暗号文）と `gameKeys`（CryptoKey）（GAP-15）。
 - GM の秘匿状態の正本は app/solo が持ち、ui には公開の状態だけを渡す。保存は SecretVault で暗号化する（DEC-06）。workers から storage への依存は作らない。
-- 共通ライブラリ ai-core は別のリポジトリで作り、このリポジトリは使う側として契約テストと要望を渡し、進み具合を EXT-01〜EXT-06 で追う（DEC-15）。
+- 共通ライブラリ witcore は別のリポジトリで作り、このリポジトリは使う側として契約テストと要望を渡し、進み具合を EXT-01〜EXT-06 で追う（DEC-15）。
 
 ---
 
@@ -212,7 +212,7 @@ ui（Preact） → app（ユースケース） → domain（純粋関数） → 
 | GAP-03 | 仕様 6.5 の「慶重」 | 「慎重」の誤記として扱う | — |
 | GAP-04 | チャットの色: シート（穏やか緑・強気赤・慎重青・おしゃべり橙）と、画像の枠（ベージュ・赤・青・紫）が違う | ダークテーマに合わせて決める（DEC-10） | UI-01 |
 | GAP-05 | 設計の `content/` にキャラクター名簿と性格の数値がない | `characters.v1.json`・`personalities.v1.json` を加える | CNT-05・CNT-06 |
-| GAP-06 | CPU セリフに「想定場面」「使わない条件」の列がない（仕様 9 は使わない条件あり、設計 9・11.2 は埋め込み前提） | CPU セリフは埋め込まない。選び方は「セットの状況判定＋優先度＋最近使ったかの減点＋シード乱数」。これで Phase 1 の CPU は ai-core の埋め込みなしで動く | CPU-04・CPU-12 |
+| GAP-06 | CPU セリフに「想定場面」「使わない条件」の列がない（仕様 9 は使わない条件あり、設計 9・11.2 は埋め込み前提） | CPU セリフは埋め込まない。選び方は「セットの状況判定＋優先度＋最近使ったかの減点＋シード乱数」。これで Phase 1 の CPU は witcore の埋め込みなしで動く | CPU-04・CPU-12 |
 | GAP-07 | 設計 11.2「約2,000件×384次元で約3MB」 | 実際に埋め込むのはアドバイスの想定場面140文（約0.2MB）と分類用の重みだけ | STO-06 |
 | GAP-08 | セリフの24カテゴリが仕様 5.2 の分類（約25）と合わない（朝の反応・処刑反応・遺言・勝敗・ユーザーへの反応・パワープレイなど） | 対応表を作る（カテゴリごとの既定＋状況タグ単位の上書き） | NLU-03 |
 | GAP-09 | 設計 4.2 は段階の変化を事実として記録するが、4.1 の Fact に該当する種類がない。夜の行動、非CO宣言、質問・回答の関係もない | DOM-01 で型を補って凍結してから IndexedDB の v1 を作る（`phase`・`nonCo`、relation に `question`・`answer`。夜の行動は公開事実にせず GM の秘匿ログの型にする。平和な朝は phase と襲撃の不在から導く） | DOM-01 |
@@ -227,7 +227,7 @@ ui（Preact） → app（ユースケース） → domain（純粋関数） → 
 | GAP-18 | 設計 1.2 の TypeScript と、最新の 7 系 | 6.0.3 に固定する（§3.2） | BASE-03 |
 | GAP-19 | 仕様 5.4・設計 6.1 は「潜伏している本物」の内訳も同じ重みで数えるため、占い師 CO が1人だけでも、潜伏の内訳の数が多く、名乗った人の人狼度が6割を超える（CPU の村人が本物の占い師に投票する） | 役職ごとの「潜伏の重み」（占い師0.05・霊能者0.5・騎士1。仮）を内訳の重みに掛ける。オラクルと高速版の両方に入れ、性質テストで一致を確かめる。値は rules.v1.json で配信し、EVAL-01 で調整する（ADR 0005） | CPU-02・INF-05・CNT-08 |
 | GAP-20 | 仕様 6.6 の初級（確定情報だけで推理）では、CPU 同士の12人村で村人陣営の勝率が16%まで下がる。わざとの矛盾（庇い・意見の変更）は初級の CPU が使わない特徴なので効かない。上級は票分けで人狼が弱くなり65%を超える。霊能者の潜伏の重み0.5では、名乗った霊能者の人狼度が6割近くになり、多くの対戦で霊能者が吊られる | 初級: 騙りを×0.1、騙りは前に占った人へ逆の結果を出す（C-03。確定情報で偽物と分かる）、人狼は仲間を守らず村人のふりの見立てで投票、狂人は白い人を狙わない、村人陣営は投票宣言の多い人に寄せる。上級: 人狼は仲間の入れた人が3票差で先頭のときだけ避け、自分の宣言どおりに入れる。霊能者の潜伏の重みを0.25にする（ADR 0007、docs/tuning-log.md） | CPU-14・CPU-16・CNT-08 |
-| GAP-21 | 設計 7.2 の絞り込みは約20〜50文 | 典型の盤面で14〜42文。状況が少ない盤面では20文を下回るが、型ごとに1文は選べるのでそのままにする。意味の近さは ai-core の埋め込みがつながるまで0（ADR 0010） | ADV-07 |
+| GAP-21 | 設計 7.2 の絞り込みは約20〜50文 | 典型の盤面で14〜42文。状況が少ない盤面では20文を下回るが、型ごとに1文は選べるのでそのままにする。意味の近さは witcore の埋め込みがつながるまで0（ADR 0010） | ADV-07 |
 | GAP-22 | 仕様 6.7 の「公開後の CPU の見立て」は、どの CPU の見立てかを決めていない | 村人陣営の CPU（狂人を除く）の見立ての平均を出す。スナップショットは日の終わりと、人狼度か真贋が0.15以上動いたか新しい矛盾が出たときだけ保存する | APP-03・APP-04 |
 | GAP-23 | 設計 4.1・PLAN §3.3(1) の秘匿情報は役職・知識・夜の行動・CPU の見立て・シード | ソロの再開のため、進行の状態まるごと（`soloState`）も暗号化して置く。設定は `soloSetup:<id>` に残し、作るときと再開のときに読む（ADR 0011） | UI-05 |
 | GAP-24 | REL-04 の完了条件は「`pnpm licenses` が一覧を作る」 | `pnpm licenses` は pnpm の組み込みのコマンドで、同じ名前のスクリプトは呼ばれない。一覧は組み込みの `pnpm licenses list --prod`、表記のファイルはスクリプト `pnpm licenses:notices` が `public/THIRD_PARTY_NOTICES.txt` に書く | REL-04 |
@@ -235,9 +235,10 @@ ui（Preact） → app（ユースケース） → domain（純粋関数） → 
 | GAP-26 | 設計 10.2 は座席マップを SVG で描く。設計 4.1 はあなたの Knowledge を knowledge ストア（平文）に置く | 席は SVG の上に重ねた HTML のボタン（48px 以上、読み上げとキーボードで選べる）。卓だけ SVG で描く。リアルのあなたの役職と仲間は knowledge ストアに置き、次のゲームに引き継ぐ設定には残さない。ゲームを消すときは、そのゲームの設定（キーが `…:<id>` のもの。盤面のメモ・ソロの設定）も消す | REAL-03・REAL-04 |
 | GAP-27 | 仕様・設計は電池の残りが「少ない」とき軽量モードを勧めるとだけ書き、最低輝度の暗さと方位での回転の基準を決めていない | 電池は残り20%以下で充電していないとき（`LOW_BATTERY = 0.2`）に勧める。最低輝度は通知のほかを `brightness(0.45)` で暗くする。方位での回転は既定でオフ、オンにしたときの向きを基準に回し、平らに置いたとき（傾き15°以内）だけ回して中央ボタンを押している間は止める。値は実機（TV-04）で見直す | UX-03・UX-04・UX-06 |
 | GAP-28 | 仕様 11.1 はアドバイスの「使った／役に立った」を端末内に残すとだけ書き、置き場所と、記録係の村の振り返りを決めていない | ゲームごとに設定 `adviceFeedback:<id>` に置く（GAP-26 によりゲームを消すと一緒に消える。送らない）。人狼度の当たり方は、各日の人狼度の上位（人狼の数だけ、あなたを除く）に実際の人狼が何人入ったか。記録係の村は席にいない見る人として振り返り（誰の役職の知識も使わない）、勝負どころのアドバイスは出さない。役職を入れる画面の前に、あなたの役職が出ると確かめる | REAL-12 |
-| GAP-29 | 仕様 F-04 の音声入力は本物のエンジン（REAL-11・ai-core の初版 TV-05）がまだない | それまで音声認識の Worker は台本（画面テストと診断）があるときだけ使えると答え、ないときは「この端末で使える音声認識のエンジンがまだありません」で失敗にする。リアルの村は音声入力を使えないと出して手入力で続け、ソロは「声で話す」を出さない。ソロは声で話すかに関わらず音声の Worker を開くので、REAL-11 で「声で話す」を押したときに開くように変える | UX-02・REAL-05・REAL-11 |
+| GAP-29 | 仕様 F-04 の音声入力は本物のエンジン（REAL-11・witcore の初版 TV-05）がまだない | それまで音声認識の Worker は台本（画面テストと診断）があるときだけ使えると答え、ないときは「この端末で使える音声認識のエンジンがまだありません」で失敗にする。リアルの村は音声入力を使えないと出して手入力で続け、ソロは「声で話す」を出さない。ソロは声で話すかに関わらず音声の Worker を開くので、REAL-11 で「声で話す」を押したときに開くように変える | UX-02・REAL-05・REAL-11 |
 | GAP-30 | 仕様 F-12 の読み上げは「同じ内容を繰り返さない」とだけ書く | 同じ文はその日のうちに1回だけ（画面を開いている間の記憶。開き直すとまた読む）。声は日本語のもの（lang が ja で始まる）から選び、なければ端末の既定。ソロの CPU は性格の `voice.pitch`・`voice.rate` で読む | UX-01 |
 | GAP-31 | 本番のゾーン withub.jp で Cloudflare の Web Analytics（RUM）が自動設定になっていて、ページに解析のスクリプトを差し込む（外部の解析ツールは入れない約束）。ホスト名ごとに外す規則は Pro 以上でしか使えず、ゾーンで切ると同じゾーンのほかのサイトも止まる | このアプリのページ（`/`・`/index.html`）に `Cache-Control: public, max-age=0, must-revalidate, no-transform` を付け、Cloudflare に書き換えさせない（差し込みを止める）。ゾーンの設定は変えない | REL-01・REL-05 |
+| GAP-32 | 仕様 3.4 の共通ライブラリの名前 `@withub-project/ai-core` は仮だった | 名前を `@withub-project/witcore` に決めた（部品は speech・embed・scoring のまま）。文書・コード・lint の規則・Dependabot の設定・モデルの配信先の仮の URL を書き換えた。ただしゲームの記録に保存する版の項目名 `versions.aiCore` は、保存済みのデータ・移行のテストの記録・再現テストの正解ファイルと互換を保つため旧名のまま | EXT-01 |
 
 ---
 
@@ -248,7 +249,7 @@ ui（Preact） → app（ユースケース） → domain（純粋関数） → 
 | ID | 事項 | 既定値（仮決め） | 決める人・期限 | 影響するタスク |
 |---|---|---|---|---|
 | DEC-01 | 画面を Preact で作るか、寄り添いノートとそろえるか（設計 12.3） | Preact 11 で作る。画面は app の公開関数と Signals だけに依存させ、作り替えられるようにする | 👤 UI-01 の着手前 | UI-01 以降 |
-| DEC-02 | 埋め込みモデルと次元数（設計は384を前提） | ai-core 側で決める。本書のフェイクは384次元 | 🔗 ai-core・TV-05 | NLU-04・STO-06 |
+| DEC-02 | 埋め込みモデルと次元数（設計は384を前提） | witcore 側で決める。本書のフェイクは384次元 | 🔗 witcore・TV-05 | NLU-04・STO-06 |
 | DEC-03 | モデル配信のドメインと仕組み（設計 12.3。models.withub.jp は仮置き） | Cloudflare R2 ＋ 独自ドメイン | 👤 TV-06 まで | REL-01・UX-05 |
 | DEC-04 | アプリの配信先 | Cloudflare Pages（または Workers の静的アセット） | 👤 REL-05 まで | REL-01・REL-05 |
 | DEC-05 | IndexedDB 名 | `village-log`（GAP-01） | STO-01 で確定 | STO-01 |
@@ -261,7 +262,7 @@ ui（Preact） → app（ユースケース） → domain（純粋関数） → 
 | DEC-12 | 練習会の音声データの保管 | このリポジトリには入れない。非公開の別の保管先に置き、同意の記録を残す | 👤 EVAL-02 | EVAL-02 |
 | DEC-13 | 埋め込みを端末で作るか、ビルド時に作って配るか | 端末で作る（140文なので軽い）。TV-06 の計測で遅ければビルド時に切り替える | GATE-0 | STO-06 |
 | DEC-14 | マルチスレッドの WASM（COOP/COEP）を使うか | TV-06 でシングルスレッドが予算内なら使わない | GATE-0 | REL-01 |
-| DEC-15 | 共通ライブラリ ai-core（1.0.0）を誰がどこで作るか（設計 12.2 では技術検証の作業） | WitHub-Project の別の非公開リポジトリで、寄り添いノートと共同で作る。計画はそのリポジトリに置き、このリポジトリは EXT-01〜EXT-06 で進み具合を追う | 👤 TV-01 の完了まで | EXT-01〜EXT-06・TV-05 |
+| DEC-15 | 共通ライブラリ witcore（1.0.0）を誰がどこで作るか（設計 12.2 では技術検証の作業） | WitHub-Project の別の非公開リポジトリで、寄り添いノートと共同で作る。計画はそのリポジトリに置き、このリポジトリは EXT-01〜EXT-06 で進み具合を追う | 👤 TV-01 の完了まで | EXT-01〜EXT-06・TV-05 |
 
 課金と攻略サイトの記事は、設計 1.2 のとおり本書の範囲に含めない。
 
@@ -293,8 +294,8 @@ flowchart LR
 ```mermaid
 flowchart TD
   BASE[BASE 基盤] --> DOM[DOM・RULE 型・盤面・ルール]
-  BASE --> PORT[TV-01 ai-core のポートとフェイク]
-  EXT[EXT ai-core 1.0.0（別リポジトリ）] -.-> NLU
+  BASE --> PORT[TV-01 witcore のポートとフェイク]
+  EXT[EXT witcore 1.0.0（別リポジトリ）] -.-> NLU
   EXT -.-> REAL
   DOM --> INF[INF 推理]
   DOM --> CNT[CNT 配信データ]
@@ -330,7 +331,7 @@ flowchart TD
 
 BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → INF-01 → INF-02 → INF-05 → INF-06 → CPU-01 → CPU-02 → CPU-03 → CPU-04 → CPU-12 → CPU-13 → WRK-03 → APP-02 → UI-05 → UI-06 → UI-11 → GATE-1。並行して CPU-13 → CPU-15 → CPU-16 → GATE-1。
 
-★ は優先度の目印で、計算した最長経路ではない。★ のないタスク（CPU-05〜CPU-07、NLU-05、GM-03、STO-02 など）も、★ のタスクの依存であれば先に済ませる。公開の時期は ai-core（EXT-06）にも左右される（§11）。
+★ は優先度の目印で、計算した最長経路ではない。★ のないタスク（CPU-05〜CPU-07、NLU-05、GM-03、STO-02 など）も、★ のタスクの依存であれば先に済ませる。公開の時期は witcore（EXT-06）にも左右される（§11）。
 
 ---
 
@@ -365,7 +366,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
 
 - [x] **BASE-05** lint・整形と、層の向きの機械的な検査 `M`（完了 2026-12-21）
   - 依存: BASE-04
-  - 内容: §3.2 の ESLint 一式。eslint-plugin-boundaries の規則: domain → domain だけ（ai-core は `import type` のみ）、app → domain・storage・workers の公開 API、workers → domain・ai-core、storage → dexie・domain の型、ui → app・ui、scripts・eval・tests は制限なし。domain では `window`・`document`・`indexedDB`・`crypto` を `no-restricted-globals` で禁止する。違反の見本を `tests/fixtures/lint/` に置き、検出できることを確かめるコマンドを作る
+  - 内容: §3.2 の ESLint 一式。eslint-plugin-boundaries の規則: domain → domain だけ（witcore は `import type` のみ）、app → domain・storage・workers の公開 API、workers → domain・witcore、storage → dexie・domain の型、ui → app・ui、scripts・eval・tests は制限なし。domain では `window`・`document`・`indexedDB`・`crypto` を `no-restricted-globals` で禁止する。違反の見本を `tests/fixtures/lint/` に置き、検出できることを確かめるコマンドを作る
   - 完了条件: `pnpm lint` が成功し、`pnpm lint:selftest` が見本の違反をすべて検出する
   - 参照: 設計 3
 
@@ -401,9 +402,9 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
 
 ### M1 技術検証
 
-- [x] **TV-01** ai-core のポート・フェイク・契約テストを作る `M`（完了 2026-12-21）
+- [x] **TV-01** witcore のポート・フェイク・契約テストを作る `M`（完了 2026-12-21）
   - 依存: BASE-06
-  - 内容: 設計 8 の型（SpeechEngine・SpeechSegment・Embedder・ScoringConfig・Candidate・Ranked・rank）を `src/domain/ports/ai-core.ts` に写す。フェイクは3つ: FakeEmbedder（文字 n-gram のハッシュで384次元・決定的）、referenceRank（重み付きの和・groupBy・perGroup・total・seed による同点の決着）、ScriptedSpeechEngine（台本どおりに onSegment を呼ぶ）。どの実装にも同じテストをかける契約テスト `tests/contract/ai-core.contract.ts`。ai-core への要望（モデルの塊ごとのハッシュ、seed 付き乱数の扱い、Node で埋め込みを動かす方法）を `docs/ai-core-requests.md` に書く
+  - 内容: 設計 8 の型（SpeechEngine・SpeechSegment・Embedder・ScoringConfig・Candidate・Ranked・rank）を `src/domain/ports/witcore.ts` に写す。フェイクは3つ: FakeEmbedder（文字 n-gram のハッシュで384次元・決定的）、referenceRank（重み付きの和・groupBy・perGroup・total・seed による同点の決着）、ScriptedSpeechEngine（台本どおりに onSegment を呼ぶ）。どの実装にも同じテストをかける契約テスト `tests/contract/witcore.contract.ts`。witcore への要望（モデルの塊ごとのハッシュ、seed 付き乱数の扱い、Node で埋め込みを動かす方法）を `docs/witcore-requests.md` に書く
   - 完了条件: `pnpm test tests/contract` が成功する
   - 参照: 設計 8、仕様 3.4、§3.3(2)
 
@@ -479,30 +480,30 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: 3機種以上の結果が記録されている
   - 参照: 仕様 11、設計 6.4
 
-#### 外部: 共通ライブラリ ai-core（別リポジトリ。追跡だけ）
+#### 外部: 共通ライブラリ witcore（別リポジトリ。追跡だけ）
 
-設計 12.2 では ai-core の初版づくりは技術検証の作業だが、作業そのものは別のリポジトリで行う（DEC-15）。ここでは、このリポジトリの作業を止めるかどうかを判断するために進み具合だけを追う。完了を確かめたら、根拠（PR や公開された版）を §9 に書いてチェックを付ける。
+設計 12.2 では witcore の初版づくりは技術検証の作業だが、作業そのものは別のリポジトリで行う（DEC-15）。ここでは、このリポジトリの作業を止めるかどうかを判断するために進み具合だけを追う。完了を確かめたら、根拠（PR や公開された版）を §9 に書いてチェックを付ける。
 
-- [ ] **EXT-01** 🔗 ai-core のリポジトリと担当を決める `S`
+- [ ] **EXT-01** 🔗 witcore のリポジトリと担当を決める `S`
   - 依存: なし
-  - 内容: DEC-15 を決める（リポジトリ、担当、寄り添いノートとの分担）。TV-01 の契約テストと `docs/ai-core-requests.md` を渡す
-  - 完了条件: ai-core のリポジトリがあり、担当と計画の置き場所が §9 に記録されている
+  - 内容: DEC-15 を決める（リポジトリ、担当、寄り添いノートとの分担）。TV-01 の契約テストと `docs/witcore-requests.md` を渡す
+  - 完了条件: witcore のリポジトリがあり、担当と計画の置き場所が §9 に記録されている
   - 参照: 仕様 3.4、設計 8・12.2
 
-- [ ] **EXT-02** 🔗 ai-core/scoring（rank・理由タグ・シード付き乱数）`S`
+- [ ] **EXT-02** 🔗 witcore/scoring（rank・理由タグ・シード付き乱数）`S`
   - 依存: EXT-01
-  - 完了条件: ai-core 側で該当の変更がマージされ、TV-01 の契約テストの scoring 部分が ai-core の CI で通っている
+  - 完了条件: witcore 側で該当の変更がマージされ、TV-01 の契約テストの scoring 部分が witcore の CI で通っている
   - 参照: 設計 8、仕様 3.4
 
-- [ ] **EXT-03** 🔗 ai-core/embed（モデルの選定・量子化・端末への保存）`M`
+- [ ] **EXT-03** 🔗 witcore/embed（モデルの選定・量子化・端末への保存）`M`
   - 依存: EXT-01
   - 内容: 埋め込みモデルと次元数（DEC-02）を決める
-  - 完了条件: ai-core 側で該当の変更がマージされ、モデルの版とサイズ（テキストのソロで150MB以下）が記録されている
+  - 完了条件: witcore 側で該当の変更がマージされ、モデルの版とサイズ（テキストのソロで150MB以下）が記録されている
   - 参照: 仕様 3.2、設計 8・11.1
 
-- [ ] **EXT-04** 🔗 ai-core/speech（発話区間の検出、端末内認識と小型 Whisper の切り替え）`M`
+- [ ] **EXT-04** 🔗 witcore/speech（発話区間の検出、端末内認識と小型 Whisper の切り替え）`M`
   - 依存: EXT-01
-  - 完了条件: ai-core 側で該当の変更がマージされ、TV-01 の契約テストの speech 部分が ai-core の CI で通っている
+  - 完了条件: witcore 側で該当の変更がマージされ、TV-01 の契約テストの speech 部分が witcore の CI で通っている
   - 参照: 仕様 3.2・3.4、設計 8
 
 - [ ] **EXT-05** 🔗 モデルの配信（ドメイン、塊ごとのハッシュ、CORS と CORP）`S`
@@ -511,18 +512,18 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: モデルの URL から取得でき、ヘッダーが `docs/hosting.md` の要件を満たしている
   - 参照: 設計 8・11.4
 
-- [ ] **EXT-06** 🔗 ai-core 1.0.0 の公開 `S`
+- [ ] **EXT-06** 🔗 witcore 1.0.0 の公開 `S`
   - 依存: EXT-02, EXT-03, EXT-04, EXT-05
   - 内容: GitHub Packages での公開。公開前に人狼と寄り添いノートの両方の評価セットを回す（仕様 3.4）
-  - 完了条件: `pnpm view @withub-project/ai-core@1.0.0 version` が 1.0.0 を返す
+  - 完了条件: `pnpm view @withub-project/witcore@1.0.0 version` が 1.0.0 を返す
   - 参照: 仕様 3.4
 
 #### 技術検証の続き
 
-- [ ] **TV-05** 🔗 ai-core の初版を取り込む `M`
+- [ ] **TV-05** 🔗 witcore の初版を取り込む `M`
   - 依存: TV-01, EXT-06
   - 外部: GitHub Packages の読み取り権限（👤 トークンかパッケージのアクセス設定）
-  - 内容: `"@withub-project/ai-core": "1.0.0"`。ポートを本物の型の再輸出に差し替え、契約テストを本物にもかける。CI に `NODE_AUTH_TOKEN`（packages: read）を入れる。公開されるまではフェイクで開発を続ける
+  - 内容: `"@withub-project/witcore": "1.0.0"`。ポートを本物の型の再輸出に差し替え、契約テストを本物にもかける。CI に `NODE_AUTH_TOKEN`（packages: read）を入れる。公開されるまではフェイクで開発を続ける
   - 完了条件: `pnpm test tests/contract` が本物の実装で成功し、CI で install が通る
   - 参照: 設計 8、仕様 3.4
 
@@ -630,7 +631,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
 
 - [x] **GM-04** 再現性テスト `S`（完了 2026-12-21）
   - 依存: GM-03, CPU-13
-  - 内容: 記録した事実の列とシードと各版（エンジン・配信データ・ai-core）から、推理・CPU の行動とセリフが完全に一致することを確かめる。正解ファイルは `tests/replay/*.json`。ADV-07 でアドバイスも加える
+  - 内容: 記録した事実の列とシードと各版（エンジン・配信データ・witcore）から、推理・CPU の行動とセリフが完全に一致することを確かめる。正解ファイルは `tests/replay/*.json`。ADV-07 でアドバイスも加える
   - 完了条件: `pnpm test tests/replay` が成功する
   - 参照: 設計 12.1、仕様 10
 
@@ -815,7 +816,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
 
 - [x] **STO-03** ゲームの保存・再開と版の記録 `M`（完了 2026-12-21）
   - 依存: STO-01, DOM-03
-  - 内容: 事実は追加だけ、起動時に盤面を作り直す、「続きから」。ゲームごとにアプリ・推理エンジン・配信データ・ai-core の版を記録する（再現性のため）
+  - 内容: 事実は追加だけ、起動時に盤面を作り直す、「続きから」。ゲームごとにアプリ・推理エンジン・配信データ・witcore の版を記録する（再現性のため）
   - 完了条件: `pnpm test:browser src/storage/games` が成功する
   - 参照: 設計 9・10
 
@@ -933,7 +934,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
 
 - [x] **UI-10** 設定 `S`（完了 2026-12-21）
   - 依存: UI-02, STO-04
-  - 内容: 初心者・中級者、保存期間、データの削除、使っている版（アプリ・配信データ・ai-core・モデル）、大会での注意。音声の項目は Phase 2・3 で足す
+  - 内容: 初心者・中級者、保存期間、データの削除、使っている版（アプリ・配信データ・witcore・モデル）、大会での注意。音声の項目は Phase 2・3 で足す
   - 完了条件: `pnpm e2e tests/e2e/settings.spec.ts` が成功する
   - 参照: 仕様 8
 
@@ -965,7 +966,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
 
 - [x] **REL-04** 公開前の表示と権利表記 `S`（完了 2026-12-21）
   - 依存: UI-03, UI-10
-  - 内容: 起動画面と設定の大会での注意、プライバシーの説明（端末の外に出さない）、第三者ライセンスの表記（`THIRD_PARTY_NOTICES`。モデルのライセンスは ai-core から）、版の表示
+  - 内容: 起動画面と設定の大会での注意、プライバシーの説明（端末の外に出さない）、第三者ライセンスの表記（`THIRD_PARTY_NOTICES`。モデルのライセンスは witcore から）、版の表示
   - 完了条件: `pnpm e2e tests/e2e/notices.spec.ts` が成功し、`pnpm licenses` が一覧を作る
   - 参照: 仕様 2.1・10
 
@@ -1046,7 +1047,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
 
 - [x] **REAL-02** speech Worker `M`（完了 2026-12-21）
   - 依存: WRK-01, TV-01
-  - 内容: SpeechEngine のポート（TV-01）を Worker の中で使う。ai-core が公開されるまでは ScriptedSpeechEngine で動かし、本物への差し替えは REAL-11 で行う。hints にプレイヤー名・読み・役職名、メモリの少ない端末は lowMemory、音声入力の画面を開いたときだけ起動して閉じたら終了、確定後に音声のバッファをゼロで埋めて捨てる。初回のモデル読み込みの案内（読み込み中も手入力で使える）
+  - 内容: SpeechEngine のポート（TV-01）を Worker の中で使う。witcore が公開されるまでは ScriptedSpeechEngine で動かし、本物への差し替えは REAL-11 で行う。hints にプレイヤー名・読み・役職名、メモリの少ない端末は lowMemory、音声入力の画面を開いたときだけ起動して閉じたら終了、確定後に音声のバッファをゼロで埋めて捨てる。初回のモデル読み込みの案内（読み込み中も手入力で使える）
   - 完了条件: `pnpm e2e tests/e2e/speech-worker.spec.ts` が台本のエンジンで成功する
   - 参照: 設計 2.2・8・11.4、仕様 3.3・4
 
@@ -1100,7 +1101,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
 
 - [ ] **REAL-11** 本物の音声認識での確認 `M`
   - 依存: REAL-02, REAL-05, TV-05, GATE-0
-  - 内容: speech Worker を ai-core/speech の本物に差し替え、実機で、指を離してから表示までの時間（設計 5.1 の計測点）、端末内認識と小型 Whisper の切り替え、メモリの少ない端末の扱い、確定後にバッファが捨てられることを確かめる
+  - 内容: speech Worker を witcore/speech の本物に差し替え、実機で、指を離してから表示までの時間（設計 5.1 の計測点）、端末内認識と小型 Whisper の切り替え、メモリの少ない端末の扱い、確定後にバッファが捨てられることを確かめる
   - 完了条件: `pnpm e2e tests/e2e/speech-worker.spec.ts --project real-engine` が成功し、実機の計測結果が `docs/perf/` にある
   - 参照: 設計 5.1・8・11.4、仕様 4
 
@@ -1190,7 +1191,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
 
 - [ ] **OPS-01** 依存の更新（Dependabot）`S`
   - 依存: BASE-08
-  - 内容: ai-core は新版ごとに PR を作る（GitHub Packages の認証つき。👤 シークレットの登録）。ほかはセキュリティ更新と月1回のまとめ。TypeScript 7 と typescript-eslint の対応状況もここで追う
+  - 内容: witcore は新版ごとに PR を作る（GitHub Packages の認証つき。👤 シークレットの登録）。ほかはセキュリティ更新と月1回のまとめ。TypeScript 7 と typescript-eslint の対応状況もここで追う
   - 完了条件: `.github/dependabot.yml` があり、試しの PR が作られる
   - 参照: 仕様 3.4
 
@@ -1200,15 +1201,15 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: 手動起動（workflow_dispatch）で完走し、結果が保存される
   - 参照: 設計 12.1（毎夜）
 
-- [ ] **OPS-03** ai-core の版を上げるときの確認 `S`
+- [ ] **OPS-03** witcore の版を上げるときの確認 `S`
   - 依存: OPS-01, OPS-02, EVAL-01
-  - 内容: 更新の PR で自動対戦と評価セットを回し、結果を PR に残す。人狼での先行利用（目安2週間）の記録を `docs/ai-core-adoption.md` に残す（仕様 3.4 の流れの2）
+  - 内容: 更新の PR で自動対戦と評価セットを回し、結果を PR に残す。人狼での先行利用（目安2週間）の記録を `docs/witcore-adoption.md` に残す（仕様 3.4 の流れの2）
   - 完了条件: 手順書があり、試しの更新 PR で検査が回る
   - 参照: 仕様 3.4
 
 - [x] **OPS-04** リリースの手順 `S`（完了 2026-12-21）
   - 依存: REL-01
-  - 内容: 版番号（アプリは semver、配信データは別の版）、変更履歴、戻し方（ai-core の版を前に戻す、配信データの版を戻す）
+  - 内容: 版番号（アプリは semver、配信データは別の版）、変更履歴、戻し方（witcore の版を前に戻す、配信データの版を戻す）
   - 完了条件: `docs/release.md` がある
   - 参照: 仕様 3.4
 
@@ -1222,7 +1223,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
 |---|---|---|---|
 | 2026-12-20 | — | 計画の初版を作成（入力資料の分析結果は付録B） | BASE-01 から着手 |
 | 2026-12-20 | BASE-01 | 6資料を取り込んだ。仕様書は読み直しても rev 238 のままで、XML も前回と同一。ロゴは画素を調べると元の名前と色が逆だったため、絵柄の色で名付け（`logo-inverted.png`→`logo-black.png`、`logo-optimized.png`→`logo-white.png`）、§1 を訂正した。SHA-256 は元の6点だけを載せた（Markdown は `core.autocrlf` で値が変わるため）。`pnpm verify` は BASE-08 で作るので未実施 | BASE-02 |
-| 2026-12-21 | EXT-01 | 🔗 ai-core のリポジトリと担当が未定。ai-core を使うタスク（EXT-02〜06・NLU-06 の埋め込み分類・REAL-02 の文字起こし）は、それまで規則の分類と仮の実装で進める | 人が決めたら EXT-02 から |
+| 2026-12-21 | EXT-01 | 🔗 witcore のリポジトリと担当が未定。witcore を使うタスク（EXT-02〜06・NLU-06 の埋め込み分類・REAL-02 の文字起こし）は、それまで規則の分類と仮の実装で進める | 人が決めたら EXT-02 から |
 | 2026-12-21 | REL-03 | 👤 配信データ（advices・cpu-lines・personalities・regulations・rules・dictionaries・characters）はすべて draft・未監修。監修者と承認日を xlsx に入れてもらう | 監修後に `pnpm content:build` |
 | 2026-12-21 | OPS-01 | `.github/dependabot.yml` を置いた。👤 GitHub Packages を読むシークレット `GH_PACKAGES_TOKEN`（Dependabot 用）の登録と、リポジトリ設定で Dependabot security updates を有効にすることが必要。試しの PR は Dependabot の初回の実行で作られる | 人がシークレットを登録 |
 | 2026-12-21 | CPU-16 | 12人村の初級（36.9%）と上級（62.8%）は目標の端に近い。CPU の振る舞いを変えたら `pnpm selfplay --games 1000 --preset 9,12 --difficulty all --assert` を回す（毎夜の自動対戦 OPS-02 でも見る） | — |
@@ -1235,7 +1236,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
 | 2026-12-21 | REL-05 | 👤 main の配信は `wrangler.jsonc`（Cloudflare Workers の Static Assets、village-log.withub.jp、Workers Builds）で用意済み。残りは PR ごとのプレビュー配信（いまは preview_urls: false）とその URL、`pnpm e2e:remote` で確かめる先の決定 | 人がプレビューの方式を決める |
 | 2026-12-21 | REL-05 | 👤 本番（village-log.withub.jp）のページに Cloudflare が Web Analytics のビーコン（static.cloudflareinsights.com/beacon.min.js）を差し込んでいる。CSP で止まるので外へは送られないが、外部の解析ツールは入れない約束なので、Cloudflare の管理画面で Web Analytics（RUM）の自動設定をこのサイトで切る。切るまで `pnpm e2e:remote tests/e2e/headers.spec.ts` は CSP 違反で落ちる（それが正しい） | 人が Cloudflare の設定を変える |
 | 2026-12-21 | REL-05 | 解析のビーコンの件は解決。Web Analytics のホスト名ごとの除外は Pro 以上でしか使えず、ゾーンで切るとほかのサイトも止まるため、ゾーンの設定は変えずにページへ `Cache-Control: no-transform` を付けた（GAP-31）。本番で差し込みが消え、`pnpm e2e:remote tests/e2e/headers.spec.ts` が通る | — |
-| 2026-12-21 | — | エージェントが進められるタスクはすべて完了（116/140）。残りの24件は人・外部の作業待ち: 👤 TV-04・TV-06・GATE-0・REL-03・REL-05・REL-06・GATE-1・EVAL-02・GATE-2・UX-07・GATE-3、🔗 EXT-01〜06・TV-05。それらを待つもの: NLU-06・UX-05（TV-05 の ai-core の初版）、REAL-11（TV-05・GATE-0）、EVAL-03（EVAL-02 の評価データ）、OPS-01（Dependabot の初回の PR とシークレット）、OPS-03（OPS-01） | 人・外部の作業が済んだら `pnpm plan:next` から |
+| 2026-12-21 | — | エージェントが進められるタスクはすべて完了（116/140）。残りの24件は人・外部の作業待ち: 👤 TV-04・TV-06・GATE-0・REL-03・REL-05・REL-06・GATE-1・EVAL-02・GATE-2・UX-07・GATE-3、🔗 EXT-01〜06・TV-05。それらを待つもの: NLU-06・UX-05（TV-05 の witcore の初版）、REAL-11（TV-05・GATE-0）、EVAL-03（EVAL-02 の評価データ）、OPS-01（Dependabot の初回の PR とシークレット）、OPS-03（OPS-01） | 人・外部の作業が済んだら `pnpm plan:next` から |
 
 ---
 
@@ -1313,7 +1314,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
 | app/review | APP-03, REAL-09, REAL-12 |
 | app/content | APP-01 |
 | workers（speech・brain・cpu） | WRK-01, REAL-02, REAL-11, WRK-02, WRK-03 |
-| 共通ライブラリ ai-core（別リポジトリ） | EXT-01〜EXT-06, TV-01, TV-05 |
+| 共通ライブラリ witcore（別リポジトリ） | EXT-01〜EXT-06, TV-01, TV-05 |
 | storage | STO-01〜STO-06 |
 | ui/screens | UI-02〜UI-10, REAL-03, REAL-06 |
 | ui/seatmap | REAL-04 |
@@ -1329,7 +1330,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
 
 | リスク | 影響 | 対策 | 関係するタスク |
 |---|---|---|---|
-| ai-core の初版が遅れる（別リポジトリ・寄り添いノートとの共同作業） | GATE-0 と GATE-1 は ai-core を前提にしている（TV-06・NLU-06 を通じて）ので、公開が遅れる。Phase 2 の音声の本番確認（REAL-11）も止まる | 開発はポートとフェイクで止めずに進める（規則ベースの分類、埋め込みを使わない CPU のセリフ、台本の音声エンジン）。ai-core が間に合わないときに規則ベースの分類のまま Phase 1 を公開するかは、👤 が GATE-1 で判断し、G1.md に記録する（GATE-0 の該当項目と NLU-06 を免除する） | DEC-15, EXT-01〜EXT-06, TV-01, NLU-04, CPU-12, REAL-02 |
+| witcore の初版が遅れる（別リポジトリ・寄り添いノートとの共同作業） | GATE-0 と GATE-1 は witcore を前提にしている（TV-06・NLU-06 を通じて）ので、公開が遅れる。Phase 2 の音声の本番確認（REAL-11）も止まる | 開発はポートとフェイクで止めずに進める（規則ベースの分類、埋め込みを使わない CPU のセリフ、台本の音声エンジン）。witcore が間に合わないときに規則ベースの分類のまま Phase 1 を公開するかは、👤 が GATE-1 で判断し、G1.md に記録する（GATE-0 の該当項目と NLU-06 を免除する） | DEC-15, EXT-01〜EXT-06, TV-01, NLU-04, CPU-12, REAL-02 |
 | 性能の低い端末で推理が遅い | 応答の予算を超える | 早い段階のベンチと実機計測、型付き配列、増分更新、CPU 間での列挙の共有 | INF-04, INF-06, TV-04, CPU-01 |
 | CPU の発言が不自然（300セットの状況判定の質） | ソロの面白さと公開の判断 | カテゴリごとに分けて作る、網羅検査、自動対戦とテストプレイ | CPU-04〜CPU-11, CPU-16, REL-06 |
 | 配信データが未監修のまま | 公開できない | draft の印と `--release` の検査を公開のゲートにする | CNT-02, REL-03, GATE-2 |

@@ -142,8 +142,8 @@
 
 #### パッケージの形
 
-- **名前と置き場所：** `@withub-project/ai-core`（仮）。GitHubのWitHub-Projectアカウントに非公開リポジトリを作り、GitHub Packages（npm）で配る
-- **部品ごとの読み込み：** `ai-core/speech`、`ai-core/embed`、`ai-core/scoring` のように部品ごとに取り込めるようにし、使わない部品は読み込まない（ソロプレイのテキスト入力ではspeechを読み込まない）
+- **名前と置き場所：** `@withub-project/witcore`（仮）。GitHubのWitHub-Projectアカウントに非公開リポジトリを作り、GitHub Packages（npm）で配る
+- **部品ごとの読み込み：** `witcore/speech`、`witcore/embed`、`witcore/scoring` のように部品ごとに取り込めるようにし、使わない部品は読み込まない（ソロプレイのテキスト入力ではspeechを読み込まない）
 - **モデルファイル：** VAD・Whisper・埋め込みのモデルはパッケージに含めず、版番号付きのURLで配信する。どのモデルの版を使うかはライブラリの版ごとに固定し、ライブラリの版を決めればモデルも決まるようにする
 
 #### 版番号の付け方

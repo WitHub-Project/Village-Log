@@ -2,7 +2,7 @@ import type { Advice, AdviceType, AdvicesContent, RulesContent } from '../conten
 import type { Finding } from '../inference/contradictions';
 
 type FindingId = Finding['id'];
-import type { RankFn, ScoringConfig } from '../ports/ai-core';
+import type { RankFn, ScoringConfig } from '../ports/witcore';
 import { fillAdvice } from './fill';
 import { matchSituations } from './situations/registry';
 import type { AdviceInput } from './situations/types';
@@ -10,7 +10,7 @@ import type { AdviceInput } from './situations/types';
 /**
  * アドバイスの選択（ADV-07。設計 7.2、仕様 5.6、F-11）。
  * 役職・段階・レベル（GAP-16）・当てはまる状況・使わない条件で絞り、要素を計算して
- * 採点エンジン（ai-core の rank）で「整理・質問・主張」から1文ずつ選ぶ。
+ * 採点エンジン（witcore の rank）で「整理・質問・主張」から1文ずつ選ぶ。
  */
 export type AdviceFeature = 'situation' | 'scene' | 'action' | 'contradiction' | 'recent';
 

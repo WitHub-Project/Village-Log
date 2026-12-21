@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FakeEmbedder, referenceRank, ScriptedSpeechEngine } from '../../src/domain/ports/fakes';
-import { describeEmbedderContract, describeRankContract, describeSpeechContract } from './ai-core.contract';
+import { describeEmbedderContract, describeRankContract, describeSpeechContract } from './witcore.contract';
 
 describeEmbedderContract('FakeEmbedder', () => new FakeEmbedder());
 describeRankContract('referenceRank', referenceRank);

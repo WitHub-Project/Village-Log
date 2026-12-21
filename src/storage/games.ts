@@ -23,7 +23,7 @@ export interface GameVersions {
   readonly engine: string;
   /** 配信データ（manifest の中身のハッシュ）。 */
   readonly content: string;
-  /** 共通ライブラリ ai-core（とモデル）の版。 */
+  /** 共通ライブラリ witcore（とモデル）の版。保存した記録と互換を保つため、項目名は旧名の aiCore のまま。 */
   readonly aiCore: string;
 }
 

@@ -31,7 +31,7 @@ export const benchApi = {
       return { name: c.name, budgetMs: c.budgetMs, runs, medianMs: median(times), maxMs: Math.max(...times) };
     });
   },
-  /** 埋め込みの速さ（いまはフェイク。TV-05 の後は ai-core の本物）。1文あたりのミリ秒。 */
+  /** 埋め込みの速さ（いまはフェイク。TV-05 の後は witcore の本物）。1文あたりのミリ秒。 */
   async embed(
     texts = 64,
   ): Promise<{ readonly model: string; readonly texts: number; readonly msPerText: number }> {

@@ -1,2 +1,2 @@
-export type * from './ai-core';
+export type * from './witcore';
 export * from './fakes';

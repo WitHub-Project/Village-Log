@@ -1,6 +1,6 @@
 /**
- * ai-core の契約テスト（TV-01）。フェイクと本物（TV-05）の両方に同じテストをかける。
- * ai-core のリポジトリの CI でも、この関数を本物にかけてもらう（EXT-02・EXT-04）。
+ * witcore の契約テスト（TV-01）。フェイクと本物（TV-05）の両方に同じテストをかける。
+ * witcore のリポジトリの CI でも、この関数を本物にかけてもらう（EXT-02・EXT-04）。
  */
 import { describe, expect, it } from 'vitest';
 import type {
@@ -10,7 +10,7 @@ import type {
   ScoringConfig,
   SpeechEngine,
   SpeechSegment,
-} from '../../src/domain/ports/ai-core';
+} from '../../src/domain/ports/witcore';
 
 export function describeEmbedderContract(name: string, create: () => Embedder): void {
   describe(`Embedder の契約: ${name}`, () => {

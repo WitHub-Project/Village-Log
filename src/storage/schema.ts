@@ -37,7 +37,7 @@ export interface GameRecord {
   readonly endedAt?: number;
   readonly status: GameStatus;
   readonly winner?: 'village' | 'wolf';
-  /** 再現のための版（アプリ・推理エンジン・配信データ・ai-core。STO-03）。 */
+  /** 再現のための版（アプリ・推理エンジン・配信データ・witcore。STO-03）。 */
   readonly versions?: Readonly<Record<string, string>>;
 }
 

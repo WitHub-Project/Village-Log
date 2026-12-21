@@ -98,7 +98,7 @@ export default tseslint.config(
               allow: [
                 to('domain'),
                 {
-                  ...external('@withub-project/ai-core', '@withub-project/ai-core/*'),
+                  ...external('@withub-project/witcore', '@withub-project/witcore/*'),
                   dependency: { kind: 'type' },
                 },
               ],
@@ -138,13 +138,13 @@ export default tseslint.config(
         {
           patterns: [
             {
-              regex: '^(?!\\.{1,2}/|@domain/|@withub-project/ai-core(/|$))',
-              message: 'domain は domain の中と ai-core の型だけに依存する（PLAN §4）',
+              regex: '^(?!\\.{1,2}/|@domain/|@withub-project/witcore(/|$))',
+              message: 'domain は domain の中と witcore の型だけに依存する（PLAN §4）',
             },
             {
-              regex: '^@withub-project/ai-core(/|$)',
+              regex: '^@withub-project/witcore(/|$)',
               allowTypeImports: true,
-              message: 'domain は ai-core を import type でだけ使う（実体は引数で受け取る）',
+              message: 'domain は witcore を import type でだけ使う（実体は引数で受け取る）',
             },
           ],
         },

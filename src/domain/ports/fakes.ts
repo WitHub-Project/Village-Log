@@ -9,7 +9,7 @@ import type {
   SpeechInitOptions,
   SpeechInitResult,
   SpeechSegment,
-} from './ai-core';
+} from './witcore';
 
 /** 32bit の FNV-1a ハッシュ。 */
 export function fnv1a(text: string, seed = 0x811c9dc5): number {
@@ -119,7 +119,7 @@ export interface ScriptedUtterance {
 }
 
 /**
- * 台本どおりに onSegment を呼ぶ音声認識（TV-01）。本物の ai-core/speech が公開されるまで、
+ * 台本どおりに onSegment を呼ぶ音声認識（TV-01）。本物の witcore/speech が公開されるまで、
  * speech Worker と画面テストで使う（REAL-02）。
  */
 export class ScriptedSpeechEngine implements SpeechEngine {

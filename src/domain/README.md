@@ -13,10 +13,10 @@
 | `cpu/` | CPU の見立て・行動方針・発言の意図・状況判定・セリフ選択 |
 | `seating/` | 座席の並びと方向スワイプの角度判定 |
 | `content/` | 配信データの型（スキーマは app/content に置く） |
-| `ports/` | 外部の実体（ai-core など）の型。実体は引数で受け取る |
+| `ports/` | 外部の実体（witcore など）の型。実体は引数で受け取る |
 
 ## 使ってよいもの
 
-- domain の中のモジュールと、ai-core の**型**（`import type` だけ）
+- domain の中のモジュールと、witcore の**型**（`import type` だけ）
 - 使ってはいけないもの: `window`・`document`・`indexedDB`・`crypto`・`localStorage` などのブラウザ API、Dexie、Preact、Valibot（`pnpm lint` が検査する）
 - 乱数は `gm` の `Rng` ポートを引数で受け取る。時刻も引数で受け取る

@@ -102,7 +102,7 @@ export async function versionsInfo(db?: VillageLogDb): Promise<VersionsInfo> {
   return {
     app: APP_VERSION,
     content: await getSetting<ContentVersions>(d, CONTENT_VERSIONS_KEY, {}),
-    // ai-core はまだつないでいない（EXT-01）。つないだら本物の版とモデルの版を入れる
+    // witcore はまだつないでいない（EXT-01）。つないだら本物の版とモデルの版を入れる
     aiCore: 'フェイク（未接続）',
     model: '未読み込み',
   };

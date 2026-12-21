@@ -1,5 +1,5 @@
 import { signal, type ReadonlySignal } from '@preact/signals';
-import type { SpeechSegment } from '@domain/ports/ai-core';
+import type { SpeechSegment } from '@domain/ports/witcore';
 import { retractedIds } from '@domain/board/log';
 import type { Fact, FactEntry, FactId, GameId, Knowledge, PlayerId, Regulation } from '@domain/types';
 import type { InferenceDelta, InferenceSummary } from '@workers/brain-core';

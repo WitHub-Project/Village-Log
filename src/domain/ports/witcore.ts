@@ -1,10 +1,10 @@
 /**
- * 共通ライブラリ @withub-project/ai-core のポート（設計 8 の型を写したもの。TV-01）。
- * ai-core 1.0.0 が公開されたら、本物の型の再輸出に差し替える（TV-05）。
+ * 共通ライブラリ @withub-project/witcore のポート（設計 8 の型を写したもの。TV-01）。
+ * witcore 1.0.0 が公開されたら、本物の型の再輸出に差し替える（TV-05）。
  * domain は型だけに依存し、実体（本物・フェイク）は引数で受け取る。
  */
 
-// ---- ai-core/speech ----
+// ---- witcore/speech ----
 
 export interface SpeechInitOptions {
   readonly lang: 'ja-JP';
@@ -37,7 +37,7 @@ export interface SpeechEngine {
   dispose(): void;
 }
 
-// ---- ai-core/embed ----
+// ---- witcore/embed ----
 
 export type EmbedTier = 'standard' | 'light';
 
@@ -53,7 +53,7 @@ export interface Embedder {
   similarity(a: Float32Array, b: Float32Array): number;
 }
 
-// ---- ai-core/scoring ----
+// ---- witcore/scoring ----
 
 export interface ScoringConfig<F extends string> {
   /** 要素ごとの重み（アプリが渡す）。 */

@@ -16,7 +16,7 @@
 
 4.  **同じ入力なら同じ結果：** 推理と採点は純粋関数として作る。乱数はソロのCPUだけが、記録したシードから使う（仕様 10）
 
-5.  **共通部品は取り込むだけ：** 音声認識・埋め込み・採点の計算は共通ライブラリ @withub-project/ai-core を版を固定して使い、このアプリの中では書き換えない（仕様 3.4）
+5.  **共通部品は取り込むだけ：** 音声認識・埋め込み・採点の計算は共通ライブラリ @withub-project/witcore を版を固定して使い、このアプリの中では書き換えない（仕様 3.4）
 
 6.  **中身はデータで入れ替える：** 定型文、CPUのセリフ、矛盾検知ルール、特徴の倍率、レギュレーションは版付きのJSONとして配信し、アプリの更新なしに差し替えられるようにする
 
@@ -45,15 +45,15 @@
 | 画面 | 表示と操作の受け付け。状態は Signals で受け取るだけ | ui/screens、ui/seatmap、ui/components |
 | アプリ | 1つのゲームの進行をまとめる。事実の記録、Workerへの依頼、保存 | app/solo、app/real、app/review、app/content |
 | ドメイン | 盤面・ルール・推理・発話の解釈・アドバイス・GM・CPU。純粋な関数だけで、ブラウザに依存しない | domain/\* |
-| 共通ライブラリ | 音声認識、文の埋め込み、採点（寄り添いノートと共通、版を固定） | @withub-project/ai-core |
+| 共通ライブラリ | 音声認識、文の埋め込み、採点（寄り添いノートと共通、版を固定） | @withub-project/witcore |
 
 ### 2.2 スレッド
 
 | スレッド | 担当 | 起動のタイミング |
 |----|----|----|
 | メイン | 画面、アプリ層、IndexedDBへの保存 | 常に |
-| speech Worker | 録音、VAD、文字起こし（ai-core/speech） | 音声入力を使う画面を開いたとき |
-| brain Worker | 発話の分類と項目抽出、推理、アドバイスの採点（ai-core/embed・scoring と domain） | ゲーム開始時 |
+| speech Worker | 録音、VAD、文字起こし（witcore/speech） | 音声入力を使う画面を開いたとき |
+| brain Worker | 発話の分類と項目抽出、推理、アドバイスの採点（witcore/embed・scoring と domain） | ゲーム開始時 |
 | cpu Worker | ソロのCPUの判断（各CPUの Knowledge で推理し、行動とセリフを選ぶ） | ソロの開始時 |
 
 Workerとの通信は Comlink で行い、渡すのは事実と結果だけにする。音声はspeech Workerの外に出さない。
@@ -305,11 +305,11 @@ nightAction?: { kind: 'attack' \| 'divine' \| 'guard'; target: PlayerId };\
 
 - **夜の行動：** 占いはグレーの中で「人狼度が高いか、見立てが割れている人」、護衛は「本物らしい占い師か確白」（連続ガードの制限を守る）、襲撃は人狼全員の希望点を合計して最も高い人にする
 
-## 8. 共通ライブラリ ai-core のインターフェース
+## 8. 共通ライブラリ witcore のインターフェース
 
 共通ライブラリは3つの部品を別々の入り口で公開し、人狼と介護のどちらの言葉も内部に持たない。以下は本アプリが使う範囲の型で、初版（v1.0.0）の目標とする。寄り添いノートとの共同で確定する（仕様 3.4）。
 
-// @withub-project/ai-core/speech\
+// @withub-project/witcore/speech\
 export interface SpeechEngine {\
 /\*\* 端末の対応を調べ、使う方式（端末内認識 or 小型Whisper）を決める \*/\
 init(opts: { lang: 'ja-JP'; hints?: string\[\]; lowMemory?: boolean }): Promise\<{ mode: 'native-local' \| 'whisper'; modelVersion: string }\>;\
@@ -321,14 +321,14 @@ dispose(): void;\
 }\
 export interface SpeechSegment { text: string; confidence: number; startMs: number; endMs: number }\
 \
-// @withub-project/ai-core/embed\
+// @withub-project/witcore/embed\
 export interface Embedder {\
 init(opts: { tier: 'standard' \| 'light' }): Promise\<{ modelVersion: string; dim: number }\>;\
 embed(texts: string\[\]): Promise\<Float32Array\[\]\>;\
 similarity(a: Float32Array, b: Float32Array): number; // コサイン類似度\
 }\
 \
-// @withub-project/ai-core/scoring\
+// @withub-project/witcore/scoring\
 export interface ScoringConfig\<F extends string\> {\
 weights: Record\<F, number\>; // 要素ごとの重み（アプリが渡す）\
 groupBy: string; // 型ごとに上位を選ぶときのキー（例：'type'）\
@@ -338,9 +338,9 @@ export interface Candidate\<F extends string\> { id: string; group: string; feat
 export interface Ranked { id: string; score: number; topFactors: string\[\] } // 理由タグの元\
 export function rank\<F extends string\>(cands: Candidate\<F\>\[\], cfg: ScoringConfig\<F\>, seed?: number): Ranked\[\];
 
-- **版の固定：** package.json に "@withub-project/ai-core": "1.0.0" のようにそのまま書き、人狼のリポジトリだけDependabotで新しい版を取り込む（仕様 3.4）
+- **版の固定：** package.json に "@withub-project/witcore": "1.0.0" のようにそのまま書き、人狼のリポジトリだけDependabotで新しい版を取り込む（仕様 3.4）
 
-- **モデルの配信：** モデルは https://models.withub.jp/ai-core/{版}/...（仮）から取得し、ライブラリの版が参照するモデルの版を決める。取得したモデルはハッシュを確かめてから使う
+- **モデルの配信：** モデルは https://models.withub.jp/witcore/{版}/...（仮）から取得し、ライブラリの版が参照するモデルの版を決める。取得したモデルはハッシュを確かめてから使う
 
 - **Workerでの利用：** SpeechEngine は speech Worker、Embedder と rank は brain・cpu Workerの中で生成する。画面のスレッドは共通ライブラリを直接読み込まない
 

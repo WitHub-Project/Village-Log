@@ -7,7 +7,7 @@ import type { Knowledge, Phase, PlayerId, Regulation } from '@domain/types';
 
 /**
  * 発言アドバイスを出す（ADV-08。設計 7.2）。あなたの知識と公開の事実だけから、定型文を3件まで選ぶ。
- * 順位づけは ai-core がつながるまで domain の参照実装（referenceRank。ADR 0010）。
+ * 順位づけは witcore がつながるまで domain の参照実装（referenceRank。ADR 0010）。
  */
 export interface AdviceSource {
   readonly players: readonly PlayerId[];

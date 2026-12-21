@@ -31,7 +31,7 @@ export const aliases = {
   '@ui': src('ui'),
 };
 
-/** モデルの配信元（ai-core の配信先が決まったら入れる。TV-03・docs/hosting.md）。 */
+/** モデルの配信元（witcore の配信先が決まったら入れる。TV-03・docs/hosting.md）。 */
 const modelOrigin = process.env['VITE_MODEL_ORIGIN'];
 
 /** アプリの版（package.json。設定の画面に出す。UI-10） */

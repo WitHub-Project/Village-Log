@@ -215,7 +215,7 @@ export function Settings() {
                     .map(([k, v]) => `${k} ${v}`)
                     .join('、')}
             </dd>
-            <dt>共通ライブラリ（ai-core）</dt>
+            <dt>共通ライブラリ（witcore）</dt>
             <dd>{versions.aiCore}</dd>
             <dt>モデル</dt>
             <dd>{versions.model}</dd>

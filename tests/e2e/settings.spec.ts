@@ -9,7 +9,7 @@ test('設定: 慣れ・保存期間・版・大会での注意・データの削
   await expect(page.getByRole('combobox', { name: '対局の保存期間' })).toHaveValue('90');
   const versions = page.getByRole('region', { name: '使っている版' });
   await expect(versions).toContainText('アプリ');
-  await expect(versions).toContainText('共通ライブラリ（ai-core）');
+  await expect(versions).toContainText('共通ライブラリ（witcore）');
   await expect(page.getByRole('region', { name: '大会での注意' })).toContainText('ツールの使用を禁止');
   await expectNoA11yViolations(page);
 

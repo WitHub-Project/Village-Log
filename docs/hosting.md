@@ -16,14 +16,14 @@
 
 モデルの配信元は、ビルドのときに環境変数 `VITE_MODEL_ORIGIN`（例: `https://models.example.com`）で渡すと `connect-src` に入る。
 
-## モデルの配信元（ai-core）に要るもの
+## モデルの配信元（witcore）に要るもの
 
 アプリは `Cross-Origin-Embedder-Policy: require-corp` なので、別のオリジンから読むモデルは次のどちらかがないと読み込めない。
 
 - **CORS で読む（推奨）**: `fetch(url, { mode: 'cors' })` で読み、配信元が `Access-Control-Allow-Origin: <アプリのオリジン>`（または `*`）を返す。`Range` で分けて読むなら `Access-Control-Allow-Headers: Range` と `Access-Control-Expose-Headers: Content-Length, Content-Range, ETag` も
 - **CORS なしで読む**: 配信元が `Cross-Origin-Resource-Policy: cross-origin` を返す
 
-どちらの場合も、モデルはハッシュを確かめてから使う（設計 11.4。ai-core への要望は `docs/ai-core-requests.md`）。キャッシュのため `Cache-Control: public, max-age=31536000, immutable` と、版ごとに違う URL にする。
+どちらの場合も、モデルはハッシュを確かめてから使う（設計 11.4。witcore への要望は `docs/witcore-requests.md`）。キャッシュのため `Cache-Control: public, max-age=31536000, immutable` と、版ごとに違う URL にする。
 
 ## 開発サーバー
 

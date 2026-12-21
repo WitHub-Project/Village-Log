@@ -1,5 +1,5 @@
 import { signal, type ReadonlySignal } from '@preact/signals';
-import type { SpeechInitResult } from '@domain/ports/ai-core';
+import type { SpeechInitResult } from '@domain/ports/witcore';
 import type { ScriptedUtterance } from '@domain/ports/fakes';
 import type { PlayerId } from '@domain/types';
 import { createWorkerClient } from '@workers/client';
