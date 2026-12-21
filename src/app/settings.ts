@@ -1,6 +1,7 @@
 import { getSetting, putSetting, type VillageLogDb } from '@storage/schema';
 import { purgeExpired, RETENTION_DAYS_DEFAULT, SETTING_RETENTION_DAYS } from '@storage/retention';
 import { appDb } from './shell';
+import { clearAnalyticsIds } from './shared/analytics';
 import { CONTENT_VERSIONS_KEY, type ContentVersions } from './content/boot';
 
 /** 設定（UI-10。仕様 8）。画面は storage を直接読まず、ここを通す。 */
@@ -108,10 +109,11 @@ export async function versionsInfo(db?: VillageLogDb): Promise<VersionsInfo> {
   };
 }
 
-/** すべてのデータを消す（対局・設定・配信データのキャッシュ）。元に戻せない。 */
+/** すべてのデータを消す（対局・設定・配信データのキャッシュ・アクセス解析の番号）。元に戻せない。 */
 export async function deleteAllData(db?: VillageLogDb): Promise<void> {
   const d = db ?? (await appDb());
   await d.transaction('rw', d.tables, async () => {
     for (const t of d.tables) await t.clear();
   });
+  clearAnalyticsIds();
 }

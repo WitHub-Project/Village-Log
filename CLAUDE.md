@@ -20,7 +20,7 @@
 - domain でブラウザ API（`window`・`document`・`indexedDB`・`crypto`・`navigator` など）、`Math.random`、`Date.now`、`new Date()` を使う。乱数は `Rng`、時刻は引数で受け取る
 - domain から外部パッケージを読み込む（witcore は `import type` だけ）
 - 文を生成する。CPU のセリフとアドバイスは配信データの定型文から選ぶだけ
-- 音声・ログ・推理結果を端末の外へ送る。外部の解析ツールを入れる
+- 音声・ログ・推理結果を端末の外へ送る。外部の解析ツールを入れる（例外は Google アナリティクスだけ。`src/app/shared/analytics.ts` から画面の種類だけを送り、Google のスクリプトは読み込まない。ADR-0015）
 - 依存の版を `^` `~` で書く（`.npmrc` の `save-exact=true` を崩さない）
 - `content/*.json` を手で編集する（`content-src/*.xlsx` から `pnpm content:build` で作る）
 

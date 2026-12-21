@@ -438,7 +438,7 @@ IndexedDBのデータベース名は jinro-real、初版はスキーマ版 1 と
 
 ### 11.4 セキュリティとプライバシー
 
-- Content Security Policy で、通信先を自サイトとモデル配信先に限る（connect-src）。外部の解析ツールは入れない
+- Content Security Policy で、通信先を自サイトとモデル配信先に限る（connect-src）。外部の解析ツールは入れない（例外：Google アナリティクスへ、開いた画面の種類だけを直接送る。スクリプトは読み込まない。ADR-0015）
 
 - ブラウザの音声認識は processLocally を指定できるときだけ使い、できないときは共通ライブラリが小型Whisperに切り替える
 

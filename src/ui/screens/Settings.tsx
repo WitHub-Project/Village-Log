@@ -14,6 +14,7 @@ import {
   type UserLevel,
   type VersionsInfo,
 } from '@app/settings';
+import { analyticsStopped, setAnalyticsStopped } from '@app/shared/analytics';
 import {
   japaneseVoices,
   loadTts,
@@ -78,6 +79,12 @@ export function Settings() {
     void saveTts(next).then(() => notify('読み上げを変えました'));
   };
   const onTts = (patch: Partial<TtsSettings>) => applyTts({ ...tts, ...patch });
+  const [analytics, setAnalytics] = useState(() => !analyticsStopped());
+  const onAnalytics = (on: boolean) => {
+    setAnalyticsStopped(!on);
+    setAnalytics(on);
+    notify(on ? 'アクセス解析をオンにしました' : 'アクセス解析を止めました');
+  };
   const onDelete = () => {
     setConfirm(false);
     void deleteAllData().then(() => {
@@ -224,6 +231,18 @@ export function Settings() {
       )}
       <Card title="大会での注意">
         <p>{FAIR_PLAY_NOTICE}</p>
+      </Card>
+      <Card title="アクセス解析">
+        <label class={s['choice']}>
+          <input type="checkbox" checked={analytics} onChange={(e) => onAnalytics(e.currentTarget.checked)} />
+          アクセス解析に協力する
+        </label>
+        <p class={s['help']}>
+          アプリを良くするため、画面を開いたときに Google アナリティクス（Google
+          LLC）へ、画面の種類と、端末ごと・開いた回ごとのランダムな番号を送ります。通信に付く IP
+          アドレスとブラウザの情報も届きます。Cookie
+          は使いません。音声・発言のログ・推理の結果・名前は送りません。
+        </p>
       </Card>
       <Card title="プライバシー">
         <p>{PRIVACY_NOTICE}</p>

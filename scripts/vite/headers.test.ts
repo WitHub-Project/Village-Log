@@ -1,14 +1,18 @@
 import { describe, expect, it } from 'vitest';
+import { ANALYTICS_ORIGIN } from '../../src/app/shared/analytics';
 import { contentSecurityPolicy, pagesHeadersFile, parseHeadersFile, securityHeaders } from './headers';
 
 describe('配信ヘッダー（TV-03・REL-01）', () => {
-  it('CSP は自サイトとモデルの配信元だけに通信を許し、外部のスクリプトを読まない', () => {
+  it('CSP は自サイト・モデルの配信元・Google アナリティクスだけに通信を許し、外部のスクリプトを読まない', () => {
     const csp = contentSecurityPolicy('https://models.example.com');
     expect(csp).toContain("connect-src 'self' https://models.example.com");
-    expect(csp).toContain("script-src 'self' 'wasm-unsafe-eval'");
+    expect(csp).toContain("script-src 'self' 'wasm-unsafe-eval';");
     expect(csp).toContain("object-src 'none'");
-    expect(csp).not.toMatch(/https?:\/\/(?!models\.example\.com)/);
-    expect(contentSecurityPolicy()).toContain("connect-src 'self';");
+    expect(csp.match(/https?:\/\/[^ ;]+/g)).toEqual([
+      'https://models.example.com',
+      'https://www.google-analytics.com',
+    ]);
+    expect(contentSecurityPolicy()).toContain(`connect-src 'self' ${ANALYTICS_ORIGIN};`);
   });
 
   it('開発サーバーは CSP なし、それ以外は同じ', () => {

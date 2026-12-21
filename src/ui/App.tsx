@@ -1,5 +1,7 @@
+import { useEffect } from 'preact/hooks';
 import { Link, Route, Router, Switch } from 'wouter-preact';
 import { useHashLocation } from 'wouter-preact/use-hash-location';
+import { trackScreen } from '@app/shared/analytics';
 import { Button } from './components';
 import { Board } from './screens/Board';
 import { Home } from './screens/Home';
@@ -29,6 +31,8 @@ function NotFound() {
 }
 
 export function App() {
+  const [location] = useHashLocation();
+  useEffect(() => trackScreen(location), [location]);
   return (
     <Router hook={useHashLocation}>
       <Switch>

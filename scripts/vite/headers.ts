@@ -1,6 +1,6 @@
 /**
  * 配信ヘッダー（TV-03。設計 11.4、仕様 10、PLAN §3.4）。`vite preview` と開発サーバーに付け、本番の配信も同じにする（docs/hosting.md）。
- * - CSP: 通信先を自サイトとモデルの配信元に限る。外部の解析ツールは入れない
+ * - CSP: 通信先を自サイトとモデルの配信元に限る。例外は Google アナリティクスの送り先だけ（スクリプトは読まない。ADR-0015）
  * - COOP/COEP: crossOriginIsolated にして SharedArrayBuffer（音声・推論の Worker）を使えるようにする
  * - Permissions-Policy: マイクは自サイトだけ
  */
@@ -11,8 +11,11 @@ export interface HeaderOptions {
   readonly csp?: boolean;
 }
 
+/** Google アナリティクスの送り先（src/app/shared/analytics.ts の ANALYTICS_ORIGIN と同じ）。 */
+const ANALYTICS_ORIGIN = 'https://www.google-analytics.com';
+
 export function contentSecurityPolicy(modelOrigin?: string): string {
-  const connect = ["'self'", ...(modelOrigin ? [modelOrigin] : [])].join(' ');
+  const connect = ["'self'", ...(modelOrigin ? [modelOrigin] : []), ANALYTICS_ORIGIN].join(' ');
   return [
     "default-src 'self'",
     "script-src 'self' 'wasm-unsafe-eval'",
@@ -46,7 +49,7 @@ export function securityHeaders(opts: HeaderOptions = {}): Record<string, string
  * Cloudflare Pages の `_headers`（REL-01。DEC-04）。すべての道にアプリと同じヘッダーを付ける。
  * Service Worker と配信データは更新を確かめられるよう、キャッシュの指定も付ける。
  * ページ（HTML）は `no-transform` で、Cloudflare に書き換えさせない（ゾーンの Web Analytics の自動設定が
- * 解析のスクリプトを差し込むのを止める。外部の解析ツールは入れない約束。GAP-31）。
+ * 解析のスクリプトを差し込むのを止める。外部の解析のスクリプトは入れない約束。GAP-31・ADR-0015）。
  */
 /** ページの キャッシュの指定（毎回確かめる。書き換えさせない）。 */
 export const HTML_CACHE = 'public, max-age=0, must-revalidate, no-transform';
