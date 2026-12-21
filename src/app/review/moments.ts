@@ -43,7 +43,8 @@ export function keyMoments(
   if (missed !== undefined) picks.push({ day: missed, why: 'あなたの投票が人狼に当たらなかった日' });
   if (last !== undefined && last !== missed) picks.push({ day: last, why: '決着の前の最後の議論' });
   const knowledge = input.knowledge[input.you];
-  if (!knowledge) return [];
+  // 記録係（席にいない）にはアドバイスの見返しはない
+  if (!knowledge || !input.players.includes(input.you)) return [];
   return picks.map(({ day, why }) => ({
     day,
     why,

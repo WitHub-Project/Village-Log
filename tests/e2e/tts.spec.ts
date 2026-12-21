@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { putRecords } from './db';
+import { putRecords, storedSetting } from './db';
 import { expectNoA11yViolations } from './fixtures';
 
 const v9 = (
@@ -102,23 +102,10 @@ test('読み上げ: 設定で種類と日本語の声を選び、リアルは通
   await page.goto('/#/solo/new');
   await page.getByRole('checkbox', { name: /CPU のセリフを読み上げる/ }).check();
   await expect
-    .poll(() =>
-      page.evaluate(
-        () =>
-          new Promise<unknown>((resolve) => {
-            const o = indexedDB.open('village-log');
-            o.onsuccess = () => {
-              const r = o.result.transaction('settings').objectStore('settings').get('tts');
-              r.onsuccess = () => {
-                resolve((r.result as { value?: { solo?: boolean } } | undefined)?.value?.solo);
-                o.result.close();
-              };
-            };
-          }),
-      ),
-    )
+    .poll(async () => ((await storedSetting(page, 'tts')) as { solo?: boolean } | undefined)?.solo)
     .toBe(true);
   await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Village Log');
   const id = 'tts-solo';
   await putRecords(page, 'settings', [
     {

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { storedSetting } from './db';
 import { expectNoA11yViolations } from './fixtures';
 
 const NAMES = ['たく', 'あや', 'けん', 'みお', 'りく', 'ゆい', 'そう', 'はる', 'なな'];
@@ -65,7 +66,7 @@ test('軽量モードでは音声認識を読み込まない。「今はしな�
   // 軽量モードでない村: 勧めを閉じる
   await page.goto('/#/settings');
   await page.getByRole('checkbox', { name: '軽量モード（手入力だけ。音声認識を読み込まない）' }).uncheck();
-  await page.waitForTimeout(200);
+  await expect.poll(() => storedSetting(page, 'lightMode')).toBe(false);
   await startVillage(page);
   // 比べるため: 軽量モードでなければ音声認識を読み込む
   await expect.poll(() => speech.length).toBeGreaterThan(0);

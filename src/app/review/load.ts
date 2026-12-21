@@ -1,5 +1,5 @@
 import { initialKnowledge } from '@domain/gm/deal';
-import type { GameId, Knowledge, PlayerId, Role } from '@domain/types';
+import { EMPTY_KNOWLEDGE, type GameId, type Knowledge, type PlayerId, type Role } from '@domain/types';
 import { finishGame, loadSavedGame } from '@storage/games';
 import { createSecretVault } from '@storage/secret-vault';
 import type { VillageLogDb } from '@storage/schema';
@@ -42,6 +42,8 @@ export type ReviewLoad =
       readonly winner?: 'village' | 'wolf';
     };
 
+const OBSERVER = '記録係' as PlayerId;
+
 export async function loadReview(gameId: string, db?: VillageLogDb): Promise<ReviewLoad> {
   const id = gameId as GameId;
   const d = db ?? (await appDb());
@@ -65,13 +67,20 @@ export async function loadReview(gameId: string, db?: VillageLogDb): Promise<Rev
     };
   }
   if (saved.game.status !== 'ended') return { kind: 'playing' };
-  const you = saved.game.you ?? ids[0];
+  // 記録係の村は席にいない見る人として振り返る（誰かの役職の知識を使わない）
+  const you = saved.game.you ?? (saved.game.pillar === 'real' ? OBSERVER : ids[0]);
   if (!you || !complete) return { kind: 'noRoles' };
 
   const opened = await createSecretVault(d)
     .open<Record<PlayerId, Knowledge>>(id, 'knowledge')
     .catch(() => undefined);
-  const knowledge = opened ?? initialKnowledge(ids, roles);
+  const mine = saved.game.you ? await d.knowledge.where('gameId').equals(id).first() : undefined;
+  const knowledge: Record<PlayerId, Knowledge> = {
+    ...(opened ?? initialKnowledge(ids, roles)),
+    ...(you === OBSERVER ? { [OBSERVER]: EMPTY_KNOWLEDGE } : {}),
+    // リアルの村のあなたは、入れておいた知識（夜の結果など）を使う
+    ...(mine && !opened ? { [you]: mine.knowledge } : {}),
+  };
   const boot = await appContent();
   const rules = contentOf(boot, 'rules');
   const input: ReviewInput = {

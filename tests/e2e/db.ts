@@ -51,3 +51,21 @@ export async function putRecords(page: Page, store: string, rows: readonly unkno
     { store, rows },
   );
 }
+
+/** 設定に保存された値（保存が終わるのを待つのに使う）。 */
+export function storedSetting(page: Page, key: string): Promise<unknown> {
+  return page.evaluate(
+    (k) =>
+      new Promise<unknown>((resolve) => {
+        const o = indexedDB.open('village-log');
+        o.onsuccess = () => {
+          const r = o.result.transaction('settings').objectStore('settings').get(k);
+          r.onsuccess = () => {
+            resolve((r.result as { value?: unknown } | undefined)?.value);
+            o.result.close();
+          };
+        };
+      }),
+    key,
+  );
+}

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { storedSetting } from './db';
 import { expectNoA11yViolations } from './fixtures';
 
 const NAMES = ['たく', 'あや', 'けん', 'みお', 'りく', 'ゆい', 'そう', 'はる', 'なな'];
@@ -58,6 +59,14 @@ test('リアルの振り返り: ゲームの後に実際の役職を入れ、人
   // ゲームを終える → 役職を入れる（あなたと仲間は入っている）
   await page.getByRole('link', { name: 'ゲームを終える（役職を入れて振り返る）' }).click();
   await expect(page).toHaveURL(new RegExp(`#/game/${id}/review$`));
+  // 役職が出る前に確かめる（押し間違いなら戻れる）
+  const gate = page.getByRole('region', { name: 'ゲームを終える' });
+  await expect(gate).toContainText('あなたの役職も出ます');
+  await expect(page.getByRole('combobox')).toHaveCount(0);
+  await gate.getByRole('link', { name: 'プレイに戻る' }).click();
+  await expect(page).toHaveURL(new RegExp(`#/real/${id}$`));
+  await page.getByRole('link', { name: 'ゲームを終える（役職を入れて振り返る）' }).click();
+  await page.getByRole('button', { name: '終えて役職を入れる' }).click();
   const form = page.getByRole('region', { name: '実際の役職を入れる' });
   await expect(form.getByRole('combobox', { name: 'たくの役職' })).toHaveValue('werewolf');
   await expect(form.getByRole('combobox', { name: 'みおの役職' })).toHaveValue('werewolf');
@@ -91,7 +100,9 @@ test('リアルの振り返り: ゲームの後に実際の役職を入れ、人
   await first.getByRole('button', { name: '使った' }).click();
   await expect(first.getByRole('button', { name: '使った' })).toHaveAttribute('aria-pressed', 'true');
   await expect(first.getByRole('button', { name: '役に立った' })).toHaveAttribute('aria-pressed', 'false');
-  await page.waitForTimeout(200);
+  await expect
+    .poll(async () => Object.keys((await storedSetting(page, `adviceFeedback:${id}`)) ?? {}).length)
+    .toBe(1);
   await page.reload();
   await expect(
     page
@@ -104,4 +115,27 @@ test('リアルの振り返り: ゲームの後に実際の役職を入れ、人
   // ホームの「続きから」には出ない（終わった）
   await page.goto('/');
   await expect(page.getByRole('link', { name: /続きから/ })).toHaveCount(0);
+});
+
+test('記録係の村の振り返り: 誰の席も「あなた」にせず、勝負どころのアドバイスは出さない（REAL-12）', async ({
+  page,
+}) => {
+  await page.goto('/#/real/new');
+  await page.getByRole('radio', { name: /^記録係/ }).check();
+  const inputs = page.getByRole('textbox', { name: /^席\d+.*の名前$/ });
+  for (let i = 0; i < NAMES.length; i++) await inputs.nth(i).fill(NAMES[i]!);
+  await page.getByRole('button', { name: 'この村で始める' }).click();
+  await expect(page.getByRole('region', { name: 'いまの状況' })).toContainText('1日目');
+  await page.getByRole('link', { name: 'ゲームを終える（役職を入れて振り返る）' }).click();
+  await page.getByRole('button', { name: '終えて役職を入れる' }).click();
+  const form = page.getByRole('region', { name: '実際の役職を入れる' });
+  await expect(form.getByRole('combobox', { name: 'たくの役職' })).toHaveValue('');
+  for (const [name, role] of Object.entries(ROLES))
+    await form.getByRole('combobox', { name: `${name}の役職` }).selectOption({ label: role });
+  await form.getByRole('radio', { name: '人狼陣営' }).check();
+  await form.getByRole('button', { name: '振り返りを見る' }).click();
+  await expect(page.getByRole('region', { name: '人狼度の当たり方' })).toBeVisible();
+  await expect(page.getByText('（あなた）')).toHaveCount(0);
+  await expect(page.getByRole('region', { name: /勝負どころ/ })).toHaveCount(0);
+  await expectNoA11yViolations(page);
 });

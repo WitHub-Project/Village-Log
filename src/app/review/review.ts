@@ -181,14 +181,14 @@ export function buildReview(input: ReviewInput): Review {
       reasons: reasonsOf(last.players[p], input),
     }));
 
-  const yourTeam = teamOf(input.roles[input.you]!);
+  const yourRole = input.roles[input.you];
   return {
     players,
     days,
     votes,
     ...(votes.length ? { hitRate: votes.filter((v) => v.hit).length / votes.length } : {}),
     wolves,
-    ...(input.winner ? { won: input.winner === yourTeam } : {}),
+    ...(input.winner && yourRole ? { won: input.winner === teamOf(yourRole) } : {}),
   };
 }
 

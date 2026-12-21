@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { useParams } from 'wouter-preact';
+import { Link, useParams } from 'wouter-preact';
 import {
   loadReview,
   loadSoloStats,
@@ -319,10 +319,24 @@ function EnterRoles({
   readonly load: Extract<ReviewLoad, { kind: 'enterRoles' }>;
   readonly onDone: () => void;
 }) {
+  // 役職が画面に出る前に、ゲームを終えるか確かめる（押し間違いで見えないように）
+  const [sure, setSure] = useState(false);
   const [roles, setRoles] = useState<Record<string, string>>({ ...load.known });
   const [winner, setWinner] = useState<'village' | 'wolf' | undefined>();
   const [errors, setErrors] = useState<string[]>([]);
   const choices = REAL_ROLES.filter((r) => load.roles[r] > 0);
+  if (!sure)
+    return (
+      <Card title="ゲームを終える">
+        <p>ゲームを終えて、全員の役職を入れますか？ 次の画面にはあなたの役職も出ます。</p>
+        <div class={s['buttons']}>
+          <Button variant="primary" onClick={() => setSure(true)}>
+            終えて役職を入れる
+          </Button>
+          <Link href={`/real/${id}`}>プレイに戻る</Link>
+        </div>
+      </Card>
+    );
   return (
     <Card title="実際の役職を入れる">
       <p class={s['help']}>ゲームの後に、全員の役職と勝った陣営を入れると振り返りを見られます。</p>

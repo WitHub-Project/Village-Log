@@ -1,4 +1,5 @@
 import { expect, test, type Locator } from '@playwright/test';
+import { storedSetting } from './db';
 import { expectNoA11yViolations } from './fixtures';
 
 const NAMES = ['たく', 'あや', 'けん', 'みお', 'りく', 'ゆい', 'そう', 'はる', 'なな'];
@@ -23,7 +24,7 @@ test('最低輝度モード: プレイ画面の通知のほかを更に暗くし
   expect(await filterOf(notices)).toBe('none');
   await expectNoA11yViolations(page);
 
-  await page.waitForTimeout(200);
+  await expect.poll(() => storedSetting(page, 'dimMode')).toBe(true);
   await page.reload();
   await expect(dim).toBeChecked();
   await expect.poll(() => filterOf(status)).toBe('brightness(0.45)');
