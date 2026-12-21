@@ -899,7 +899,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm e2e tests/e2e/solo-play.spec.ts` が成功する
   - 参照: 仕様 6.3・8、F-19
 
-- [ ] **UI-06** 投票と夜の行動 `M` ★
+- [x] **UI-06** 投票と夜の行動 `M` ★（完了 2026-12-21）
   - 依存: UI-05
   - 内容: 生存者から対象を選ぶ。投票の後に全員の投票先を発表する。人狼のときは仲間の希望先を表示する
   - 完了条件: `pnpm e2e tests/e2e/solo-vote-night.spec.ts` が成功する

@@ -70,11 +70,24 @@ export interface SoloScreen {
   readonly unreported: readonly { readonly target: string; readonly result: 'white' | 'black' }[];
   /** 人狼のときの仲間。 */
   readonly mates: readonly string[];
+  /** いちばん新しい投票の発表（全員の投票先と票数、処刑された人）。 */
+  readonly lastVote?: VoteAnnouncement;
+  /** あなたが人狼で襲撃先を選ぶときの、仲間の希望。 */
+  readonly wishes: readonly { readonly mate: string; readonly target: string }[];
   /** 練習モードの推理（表示用の人狼度）。 */
   readonly wolf?: Readonly<Record<string, number>>;
   readonly pending: readonly PendingConfirm[];
   readonly winner?: 'village' | 'wolf';
   readonly revealedRoles?: Readonly<Record<string, Role>>;
+}
+
+export interface VoteAnnouncement {
+  readonly day: number;
+  readonly runoff: boolean;
+  readonly ballots: readonly { readonly by: string; readonly target: string }[];
+  /** 票数の多い順。 */
+  readonly tally: readonly { readonly name: string; readonly count: number }[];
+  readonly executed?: string;
 }
 
 export interface SoloPlay {
@@ -182,6 +195,7 @@ async function openNow(id: string): Promise<OpenResult> {
     init: (s) => cpuClient.api.init(s),
     step: (d, c) => cpuClient.api.step(d, c),
     prefetch: (d) => cpuClient.api.prefetch(d),
+    mateWishes: (d, c) => cpuClient.api.mateWishes(d, c),
     discard: () => cpuClient.api.discard(),
   };
   const deps = {
@@ -285,6 +299,22 @@ function createPlay(opts: {
   );
   const wolf = signal<Readonly<Record<string, number>> | undefined>(undefined);
   const pending = signal<(PendingConfirm & { fact: Fact; confidence: number })[]>([]);
+  const wishes = signal<{ mate: string; target: string }[]>([]);
+  let wishKey = '';
+  const stopWishes = effect(() => {
+    const v = view.value;
+    const w = v.awaiting;
+    const key = w.kind === 'night' && w.action === 'attack' ? `${v.day}` : '';
+    if (key === wishKey) return;
+    wishKey = key;
+    wishes.value = [];
+    if (!key) return;
+    void session.mateWishes().then((r) => {
+      if (wishKey !== key) return;
+      const name = (p: string) => view.value.players.find((x) => x.id === p)?.name ?? p;
+      wishes.value = Object.entries(r).map(([mate, target]) => ({ mate: name(mate), target: name(target) }));
+    });
+  });
   let seenCpu = view.value.utterances.length;
   let seenLog = view.value.log.length;
   let seenKnowledge = JSON.stringify(view.value.yourKnowledge);
@@ -381,6 +411,8 @@ function createPlay(opts: {
       chat: chat.value,
       unreported,
       mates: (v.yourKnowledge.wolfMates ?? []).map(nameOf),
+      wishes: wishes.value,
+      ...lastVoteOf(v, nameOf),
       ...(wolf.value ? { wolf: wolf.value } : {}),
       pending: pending.value.map(({ id, label }) => ({ id, label })),
       ...(v.winner ? { winner: v.winner } : {}),
@@ -486,7 +518,30 @@ function createPlay(opts: {
     close() {
       stopChat();
       stopInfer();
+      stopWishes();
       opts.close();
+    },
+  };
+}
+
+/** いちばん新しい投票（決選があれば決選）の発表。 */
+function lastVoteOf(v: SoloView, nameOf: (p: string) => string): { lastVote?: VoteAnnouncement } {
+  const votes = v.log.flatMap((e) => (e.fact.kind === 'vote' ? [e.fact] : []));
+  const last = votes[votes.length - 1];
+  if (!last) return {};
+  const same = votes.filter((f) => f.day === last.day && f.runoff === last.runoff);
+  const counts = new Map<string, number>();
+  for (const f of same) counts.set(f.target, (counts.get(f.target) ?? 0) + 1);
+  const executed = v.log.find((e) => e.fact.kind === 'execute' && e.fact.day === last.day)?.fact;
+  return {
+    lastVote: {
+      day: last.day,
+      runoff: last.runoff,
+      ballots: same.map((f) => ({ by: nameOf(f.by), target: nameOf(f.target) })),
+      tally: [...counts.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .map(([p, count]) => ({ name: nameOf(p), count })),
+      ...(executed && 'target' in executed ? { executed: nameOf(executed.target) } : {}),
     },
   };
 }

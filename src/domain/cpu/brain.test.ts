@@ -38,6 +38,32 @@ describe('CPU の判断をつないだソロ', () => {
     }
     expect(found).toBeGreaterThan(5);
   });
+  it('あなたが人狼のとき、仲間の CPU それぞれの襲撃の希望を候補の中から出す（UI-06）', () => {
+    let checked = 0;
+    for (let seed = 1; seed <= 10; seed++) {
+      const { state, brain } = soloGame({ regulation: nine, seed, yourRole: 'werewolf' });
+      let s = state;
+      for (let i = 0; i < 2000; i++) {
+        const w = awaiting(s);
+        if (w.kind === 'night' && w.action === 'attack') {
+          const wishes = brain.mateWishes({ state: s, board: boardOf(s), rng: s.rng(s.seed) }, w.candidates);
+          const mates = s.secrets.knowledge[s.you]!.wolfMates ?? [];
+          const alive = new Set(w.candidates);
+          for (const [mate, target] of Object.entries(wishes)) {
+            expect(mates).toContain(mate);
+            expect(alive.has(target)).toBe(true);
+            expect(s.secrets.roles[target]).not.toBe('werewolf');
+          }
+          checked++;
+          break;
+        }
+        const c = scriptedCommand(s);
+        if (!c) break;
+        s = apply(s, c, brain);
+      }
+    }
+    expect(checked).toBeGreaterThan(5);
+  });
   it('騙りの方針はゲームの初めに1回だけ決める', () => {
     const { state, brain } = soloGame({ regulation: nine, seed: 3 });
     expect(brain.fakePlan(state)).toBe(brain.fakePlan(state));

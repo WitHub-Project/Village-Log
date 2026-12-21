@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
 import type { CpuLineSet, Difficulty } from '@domain/content';
 import { createCpuBrain, type CpuBrain, type CpuProfile, type ViewOptions } from '@domain/cpu';
-import { apply, awaiting, type SoloCommand, type SoloState } from '@domain/gm/engine';
+import { apply, awaiting, boardOf, type SoloCommand, type SoloState } from '@domain/gm/engine';
 import type { ClaimableRole, PlayerId } from '@domain/types';
 import { exposeWorkerApi } from './client';
 import { createRng } from './rng';
@@ -115,6 +115,11 @@ export const cpuApi = {
   },
   /** 先読みを捨てる（あなたが話し始めたとき）。 */
   discard,
+  /** 人狼の CPU の襲撃の希望（UI-06）。 */
+  mateWishes(data: SoloStateData, candidates: readonly PlayerId[]): Readonly<Record<PlayerId, PlayerId>> {
+    const state = withRng(data);
+    return need().mateWishes({ state, board: boardOf(state), rng: createRng(state.seed) }, candidates);
+  },
   fakePlan(data: SoloStateData): Readonly<Record<PlayerId, ClaimableRole | null>> {
     return need().fakePlan(withRng(data));
   },

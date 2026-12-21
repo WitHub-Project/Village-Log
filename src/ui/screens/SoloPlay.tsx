@@ -194,8 +194,39 @@ function Board({ play, id }: { readonly play: Play; readonly id: string }) {
         </div>
       )}
 
+      {screen.lastVote &&
+        (screen.lastVote.day === screen.day ||
+          (screen.lastVote.day === screen.day - 1 && screen.round === 0)) && (
+          <Card title={`${screen.lastVote.day}日目の${screen.lastVote.runoff ? '決選投票' : '投票'}の結果`}>
+            <ul class={s['tally']} aria-label="票数">
+              {screen.lastVote.tally.map((t) => (
+                <li key={t.name}>
+                  {t.name}: {t.count}票
+                </li>
+              ))}
+            </ul>
+            <ul class={s['ballots']} aria-label="全員の投票先">
+              {screen.lastVote.ballots.map((b) => (
+                <li key={b.by}>
+                  {b.by} → {b.target}
+                </li>
+              ))}
+            </ul>
+            {screen.lastVote.executed && <p>{screen.lastVote.executed}さんが処刑されました。</p>}
+          </Card>
+        )}
+
       {(w.kind === 'vote' || w.kind === 'night') && (
         <Card title={w.kind === 'vote' ? '投票する人を選ぶ' : `${NIGHT_ACTION[w.action]}を選ぶ`}>
+          {w.kind === 'night' && w.action === 'attack' && screen.wishes.length > 0 && (
+            <ul class={s['wishes']} aria-label="仲間の希望">
+              {screen.wishes.map((x) => (
+                <li key={x.mate}>
+                  {x.mate}の希望: {x.target}
+                </li>
+              ))}
+            </ul>
+          )}
           <div class={s['buttons']}>
             {w.candidates.map((c) => {
               const p = screen.players.find((x) => x.id === c);

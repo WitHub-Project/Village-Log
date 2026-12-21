@@ -29,6 +29,11 @@ export interface CpuPort {
   step(data: SoloStateData, command: SoloCommand): Promise<CpuStepResult>;
   prefetch(data: SoloStateData): Promise<boolean>;
   discard(): Promise<void>;
+  /** 人狼の CPU の襲撃の希望（UI-06）。 */
+  mateWishes(
+    data: SoloStateData,
+    candidates: readonly PlayerId[],
+  ): Promise<Readonly<Record<PlayerId, PlayerId>>>;
 }
 
 export interface SoloDeps {
@@ -231,6 +236,13 @@ export class SoloSession {
   }
   night(target: PlayerId): Promise<void> {
     return this.#run({ type: 'night', target });
+  }
+
+  /** あなたが人狼で襲撃先を選ぶとき、仲間の CPU の希望（それ以外は空）。 */
+  async mateWishes(): Promise<Readonly<Record<PlayerId, PlayerId>>> {
+    const w = awaiting(this.#state);
+    if (w.kind !== 'night' || w.action !== 'attack') return {};
+    return this.deps.cpu.mateWishes(strip(this.#state), w.candidates);
   }
 
   /** GM が自動で進める段階を、あなたの番か終わりまで進める。 */

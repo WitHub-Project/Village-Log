@@ -47,6 +47,8 @@ export interface CpuBrain extends SoloBrain {
   fakePlan(state: SoloState): Readonly<Record<PlayerId, ClaimableRole | null>>;
   /** いまの記憶（発言の履歴・話しかけ・最近のセット）を覚えておき、戻す関数を返す（先読みの破棄。WRK-03）。 */
   checkpoint(): () => void;
+  /** 人狼の CPU それぞれの、いちばん襲撃したい人（あなたが人狼のとき仲間の希望として見せる。UI-06）。 */
+  mateWishes(ctx: BrainContext, candidates: readonly PlayerId[]): Readonly<Record<PlayerId, PlayerId>>;
 }
 
 /** 盤面から、その日の出来事（朝の反応・処刑反応に使う）。 */
@@ -190,6 +192,19 @@ export function createCpuBrain(opts: CpuBrainOptions): CpuBrain {
         target: d.target,
       }));
       return chooseVote(policy(ctx, voter), ballots, candidates) ?? pick(ctx.rng, candidates);
+    },
+
+    mateWishes(ctx, candidates) {
+      const { state, board } = ctx;
+      const out: Record<PlayerId, PlayerId> = {};
+      for (const w of alivePlayers(board)) {
+        if (state.secrets.roles[w] !== 'werewolf' || !opts.profiles[w]) continue;
+        const all = attackWishes(policy(ctx, w));
+        let best: PlayerId | undefined;
+        for (const c of candidates) if (best === undefined || (all[c] ?? 0) > (all[best] ?? 0)) best = c;
+        if (best !== undefined) out[w] = best;
+      }
+      return out;
     },
 
     night(ctx, actor, kind, candidates) {

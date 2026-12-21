@@ -27,8 +27,14 @@
   grid-column: 1 / -1;
   width: 100%;
 }
+/* 死亡者は肖像だけ薄くし、名前は読める暗さの灰にする（コントラストを保つ） */
 .dead {
-  opacity: 0.45;
+  color: var(--color-muted);
+}
+.dead img,
+.dead .you {
+  opacity: 0.4;
+  filter: grayscale(1);
 }
 .you {
   display: inline-flex;
@@ -88,4 +94,24 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+.tally,
+.ballots,
+.wishes {
+  list-style: none;
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+}
+.tally {
+  color: var(--color-text-strong);
+}
+.ballots {
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+}
+.wishes {
+  color: var(--color-advice);
 }

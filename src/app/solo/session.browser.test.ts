@@ -50,6 +50,8 @@ function cpuWorker(): CpuPort & { prefetched: number } {
       return r;
     },
     prefetch: (d: Parameters<CpuPort['prefetch']>[0]) => client.api.prefetch(d),
+    mateWishes: (d: Parameters<CpuPort['mateWishes']>[0], c: Parameters<CpuPort['mateWishes']>[1]) =>
+      client.api.mateWishes(d, c),
     discard: () => client.api.discard(),
   };
   return port;
