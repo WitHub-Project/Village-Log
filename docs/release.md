@@ -21,7 +21,7 @@
 
 1. `pnpm verify` と `pnpm e2e --project chromium --project webkit --project firefox` が通る
 2. 配信データを変えたら `pnpm content:check --release`（draft がなく、監修者と承認日がある）
-3. `package.json` の `version` を上げ、`CHANGELOG.md` を書く
+3. `package.json` の `version` を上げ、`CHANGELOG.md` を書く。依存を変えたら `pnpm licenses:notices` で `public/THIRD_PARTY_NOTICES.txt`（第三者ライセンスの表記。設定の画面から開く）を作り直す
 4. `git tag v<版>` を付けて main に push する。Cloudflare Pages（DEC-04）が main を配信する
 5. 本番の URL で、ヘッダー（`docs/hosting.md`）とオフラインでの起動を確かめる
 6. Service Worker は待機し、利用者の次の起動で新しい版に切り替わる（対局中は切り替えない。REL-02）

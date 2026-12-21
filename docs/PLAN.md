@@ -230,6 +230,7 @@ ui（Preact） → app（ユースケース） → domain（純粋関数） → 
 | GAP-21 | 設計 7.2 の絞り込みは約20〜50文 | 典型の盤面で14〜42文。状況が少ない盤面では20文を下回るが、型ごとに1文は選べるのでそのままにする。意味の近さは ai-core の埋め込みがつながるまで0（ADR 0010） | ADV-07 |
 | GAP-22 | 仕様 6.7 の「公開後の CPU の見立て」は、どの CPU の見立てかを決めていない | 村人陣営の CPU（狂人を除く）の見立ての平均を出す。スナップショットは日の終わりと、人狼度か真贋が0.15以上動いたか新しい矛盾が出たときだけ保存する | APP-03・APP-04 |
 | GAP-23 | 設計 4.1・PLAN §3.3(1) の秘匿情報は役職・知識・夜の行動・CPU の見立て・シード | ソロの再開のため、進行の状態まるごと（`soloState`）も暗号化して置く。設定は `soloSetup:<id>` に残し、作るときと再開のときに読む（ADR 0011） | UI-05 |
+| GAP-24 | REL-04 の完了条件は「`pnpm licenses` が一覧を作る」 | `pnpm licenses` は pnpm の組み込みのコマンドで、同じ名前のスクリプトは呼ばれない。一覧は組み込みの `pnpm licenses list --prod`、表記のファイルはスクリプト `pnpm licenses:notices` が `public/THIRD_PARTY_NOTICES.txt` に書く | REL-04 |
 
 ---
 
@@ -955,7 +956,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm content:check --release --kinds cpu-lines,personalities,regulations,rules,dictionaries` が成功する
   - 参照: 仕様 6.5、GAP-12
 
-- [ ] **REL-04** 公開前の表示と権利表記 `S`
+- [x] **REL-04** 公開前の表示と権利表記 `S`（完了 2026-12-21）
   - 依存: UI-03, UI-10
   - 内容: 起動画面と設定の大会での注意、プライバシーの説明（端末の外に出さない）、第三者ライセンスの表記（`THIRD_PARTY_NOTICES`。モデルのライセンスは ai-core から）、版の表示
   - 完了条件: `pnpm e2e tests/e2e/notices.spec.ts` が成功し、`pnpm licenses` が一覧を作る

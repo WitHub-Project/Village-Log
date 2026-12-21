@@ -11,7 +11,7 @@ import {
   type VersionsInfo,
 } from '@app/settings';
 import { Button, Card, Dialog, ToastRegion, type ToastItem } from '../components';
-import { FAIR_PLAY_NOTICE } from './Home';
+import { FAIR_PLAY_NOTICE, PRIVACY_NOTICE } from './Home';
 import { Page } from './Page';
 import s from './screens.module.css';
 
@@ -118,6 +118,17 @@ export function Settings() {
       )}
       <Card title="大会での注意">
         <p>{FAIR_PLAY_NOTICE}</p>
+      </Card>
+      <Card title="プライバシー">
+        <p>{PRIVACY_NOTICE}</p>
+        <p class={s['help']}>保存したものは「すべてのデータを消す」でいつでも消せます。</p>
+      </Card>
+      <Card title="ライセンス">
+        <p>
+          <a href="/THIRD_PARTY_NOTICES.txt" target="_blank" rel="noopener" class={s['link']}>
+            第三者のソフトウェアのライセンス
+          </a>
+        </p>
       </Card>
       <Dialog
         open={confirm}

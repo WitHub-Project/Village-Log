@@ -40,7 +40,8 @@
     "eval:dataset": "tsx scripts/eval/dataset-cli.ts",
     "eval:extraction": "tsx scripts/eval/extraction-cli.ts",
     "assets:characters": "tsx scripts/assets/characters.ts",
-    "assets:icons": "tsx scripts/assets/icons.ts"
+    "assets:icons": "tsx scripts/assets/icons.ts",
+    "licenses:notices": "tsx scripts/licenses/notices.ts"
   },
   "dependencies": {
     "@preact/signals": "2.12.0",

@@ -11,6 +11,10 @@ export const ROLE_GUIDE_URL = 'https://withub.jp/';
 /** ツールを禁止する卓では使わない旨（仕様 2.1。起動画面と設定に出す）。 */
 export const FAIR_PLAY_NOTICE = '大会や、ツールの使用を禁止している卓では使わないでください。';
 
+/** プライバシーの説明（仕様 10）。 */
+export const PRIVACY_NOTICE =
+  '音声・発言のログ・推理の結果は、この端末の中だけで扱い、外へ送りません。外部の解析ツールも入れていません。';
+
 /** ホーム（UI-03。仕様 8、F-03）。 */
 export function Home() {
   const [state, setState] = useState<HomeState | undefined>();
@@ -64,6 +68,7 @@ export function Home() {
       <p class={s['notice']} role="note">
         {FAIR_PLAY_NOTICE}
       </p>
+      <p class={s['help']}>{PRIVACY_NOTICE}</p>
       <nav aria-label="そのほか">
         <Link href="/settings" class={s['link']}>
           設定
