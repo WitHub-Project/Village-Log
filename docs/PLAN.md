@@ -458,7 +458,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm e2e tests/e2e/bench-page.spec.ts` が成功し、`pnpm dev:https` で実機から開ける
   - 参照: 仕様 11
 
-- [ ] **TV-03** 配信ヘッダーの試作（CSP・COOP/COEP・CORP）`M`
+- [x] **TV-03** 配信ヘッダーの試作（CSP・COOP/COEP・CORP）`M`（完了 2026-12-21）
   - 依存: BASE-08
   - 内容: `vite preview` に CSP（`default-src 'self'`、`connect-src 'self' <モデル配信元>`、`worker-src 'self' blob:`、`script-src 'self' 'wasm-unsafe-eval'`）、`Permissions-Policy: microphone=(self)`、COOP/COEP（require-corp）を付け、`crossOriginIsolated === true`、CSP 違反がないこと、SharedArrayBuffer が使えることを確かめる。モデル配信元に要る CORS・CORP を `docs/hosting.md` に書く
   - 完了条件: `pnpm e2e tests/e2e/headers.spec.ts` が成功する

@@ -3,6 +3,7 @@ import preact from '@preact/preset-vite';
 import basicSsl from '@vitejs/plugin-basic-ssl';
 import { defineConfig } from 'vite';
 import { contentPlugin } from './scripts/vite/content-plugin.ts';
+import { securityHeaders } from './scripts/vite/headers.ts';
 
 const src = (dir: string): string => fileURLToPath(new URL(`./src/${dir}`, import.meta.url));
 const root = (file: string): string => fileURLToPath(new URL(`./${file}`, import.meta.url));
@@ -23,6 +24,9 @@ export const aliases = {
   '@ui': src('ui'),
 };
 
+/** モデルの配信元（ai-core の配信先が決まったら入れる。TV-03・docs/hosting.md）。 */
+const modelOrigin = process.env['VITE_MODEL_ORIGIN'];
+
 export default defineConfig(({ mode }) => ({
   // `pnpm dev:https`（--mode https）のときだけ自己署名の証明書で HTTPS にする（BASE-09）。
   plugins: [
@@ -31,6 +35,9 @@ export default defineConfig(({ mode }) => ({
     ...(mode === 'https' ? [basicSsl({ name: 'village-log-dev' })] : []),
   ],
   resolve: { alias: aliases },
+  // 本番と同じ配信ヘッダー（TV-03）。開発サーバーは Vite の差し込むスクリプトがあるので CSP を付けない
+  preview: { headers: securityHeaders(modelOrigin ? { modelOrigin } : {}) },
+  server: { headers: securityHeaders({ csp: false }) },
   worker: { format: 'es' as const },
   build: {
     target: 'es2023',
