@@ -1,0 +1,159 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { regulationOf } from '@domain/test-support/builders';
+import { gameId, type FactEntry, type FactId, type PlayerId } from '@domain/types';
+import type { StopResult } from '@workers/speech.worker';
+import { openDb, type VillageLogDb } from '@storage/schema';
+import { RealSession, type BrainPort, type SpeechPort } from './session';
+
+const P = ['p1', 'p2', 'p3'] as PlayerId[];
+const G = gameId('real-session');
+const seg = (text: string, confidence = 0.95) => ({ text, confidence, startMs: 0, endMs: 10 });
+let db: VillageLogDb | undefined;
+afterEach(() => {
+  db?.close();
+  db = undefined;
+});
+
+function fakes(script: StopResult['final'][], opts: { failStart?: boolean; stopDelay?: number } = {}) {
+  const calls: string[] = [];
+  let n = 0;
+  const speech: SpeechPort = {
+    start: () => {
+      calls.push('start');
+      return opts.failStart ? Promise.reject(new Error('マイクが使えない')) : Promise.resolve();
+    },
+    stop: async () => {
+      calls.push('stop');
+      if (opts.stopDelay) await new Promise((r) => setTimeout(r, opts.stopDelay));
+      return { final: script[n++] ?? null, segments: [], bufferCleared: true };
+    },
+  };
+  let f = 0;
+  const brain: BrainPort = {
+    input: (req, _at, src) => {
+      calls.push(`input:${req.speaker ?? '-'}:${req.text}`);
+      const entries: FactEntry[] =
+        req.speaker === undefined
+          ? []
+          : [
+              {
+                id: `f${f++}` as FactId,
+                fact: { kind: 'co', day: req.day, by: req.speaker, role: 'seer' },
+                status: (req.heard ?? 1) >= 0.9 ? 'confirmed' : 'pending',
+                confidence: req.heard ?? 1,
+                at: 1,
+                ...(src ? { sourceUtteranceId: src } : {}),
+              },
+            ];
+      return Promise.resolve({ understanding: {} as never, entries, ms: { understand: 1, record: 1 } });
+    },
+    setStatus: () => Promise.resolve(),
+    retract: () => Promise.reject(new Error('unused')),
+    infer: () => Promise.resolve(undefined),
+    summary: () => Promise.resolve(undefined),
+    appendEntries: () => Promise.resolve(),
+    nextSpeakers: () => Promise.resolve([P[2]!]),
+  };
+  return { speech, brain, calls };
+}
+
+async function session(f: ReturnType<typeof fakes>, restore?: ConstructorParameters<typeof RealSession>[1]) {
+  db ??= await openDb(`real-session-${crypto.randomUUID()}`);
+  return new RealSession(
+    {
+      db,
+      gameId: G,
+      players: P.map((id, i) => ({ id, name: ['あなた', 'タク', 'レン'][i]! })),
+      regulation: regulationOf({ villager: 2, werewolf: 1 }),
+      knowledge: { privateResults: [] },
+      speech: f.speech,
+      brain: f.brain,
+      now: () => 1,
+      clock: () => performance.now(),
+      setTimer: () => undefined,
+    },
+    restore,
+  );
+}
+
+describe('RealSession（REAL-05）', () => {
+  it('押す・離す・席のタップを順に処理し、離すより前の話者で記録する', async () => {
+    const f = fakes([seg('占い師COします'), seg('私も占い師です')], { stopDelay: 20 });
+    const s = await session(f);
+    void s.press('p2');
+    const first = s.release();
+    void s.press('p3');
+    const second = s.release();
+    await Promise.all([first, second]);
+    expect(f.calls).toEqual([
+      'start',
+      'stop',
+      'input:p2:占い師COします',
+      'start',
+      'stop',
+      'input:p3:私も占い師です',
+    ]);
+    expect(s.view.value.lines.map((l) => l.name)).toEqual(['タク', 'レン']);
+    expect(s.view.value.next).toEqual(['p3']);
+  });
+
+  it('音声が使えなければ録音を止め、手入力を案内する', async () => {
+    const s = await session(fakes([], { failStart: true }));
+    expect(await s.press(null)).toBe(false);
+    expect(s.view.value).toMatchObject({
+      recording: false,
+      notice: { kind: 'speechFailed', error: 'マイクが使えない' },
+    });
+    expect(await s.release()).toBeUndefined();
+  });
+
+  it('認識の信頼度を brain に渡し、低ければ確認待ちに出す', async () => {
+    const s = await session(fakes([seg('占い師COします', 0.7)]));
+    await s.press('p2');
+    await s.release();
+    expect(s.view.value.pending).toEqual([{ factId: 'f0', label: 'タク: 占い師CO' }]);
+    expect(s.view.value.undoable).toEqual([]);
+  });
+
+  it('再開では保存した発言・確認待ち・話者未定を戻し、発言の番号を続ける', async () => {
+    db ??= await openDb(`real-session-${crypto.randomUUID()}`);
+    const utterances = [
+      { id: `${G}:r0`, gameId: G, day: 2, at: 1, speaker: P[1]!, speakerStatus: 'known' as const, text: 'a' },
+      {
+        id: `${G}:r1`,
+        gameId: G,
+        day: 2,
+        at: 2,
+        speakerStatus: 'unknown' as const,
+        text: 'b',
+        confidence: 0.9,
+      },
+    ];
+    const log: FactEntry[] = [
+      {
+        id: 'f9' as FactId,
+        fact: { kind: 'co', day: 2, by: P[1]!, role: 'seer' },
+        status: 'pending',
+        confidence: 0.6,
+        at: 1,
+        sourceUtteranceId: `${G}:r0`,
+      },
+    ];
+    await db.utterances.bulkPut(utterances);
+    const f = fakes([seg('c')]);
+    const s = await session(f, { utterances, log });
+    expect(s.view.value).toMatchObject({ day: 2, awaitingSpeaker: true });
+    expect(s.view.value.lines.map((l) => [l.name, l.tags])).toEqual([
+      ['タク', ['占い師CO']],
+      ['話者未定', []],
+    ]);
+    expect(s.view.value.pending).toEqual([{ factId: 'f9', label: 'タク: 占い師CO' }]);
+    // 戻した話者未定の発言に席のタップで話者を付ける
+    await s.assign('p3');
+    expect(f.calls).toEqual(['input:p3:b']);
+    await s.press('p2');
+    await s.release();
+    expect(await db.utterances.get(`${G}:r2`)).toMatchObject({ text: 'c' });
+    expect(await db.utterances.get(`${G}:r0`)).toMatchObject({ text: 'a' });
+  });
+});

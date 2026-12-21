@@ -171,7 +171,13 @@ describe('IndexedDB のスキーマ v1（STO-01）', () => {
         schemaVersion: 1,
       });
     }
+    await putSetting(db, `boardMemo:${G}`, 'memo');
+    await putSetting(db, `boardMemo:${H}`, 'keep');
+    await putSetting(db, 'userLevel', 'beginner');
     await deleteGame(db, G);
+    expect(await getSetting(db, `boardMemo:${G}`, undefined)).toBeUndefined();
+    expect(await getSetting(db, `boardMemo:${H}`, undefined)).toBe('keep');
+    expect(await getSetting(db, 'userLevel', undefined)).toBe('beginner');
     expect(await loadGame(db, G)).toBeUndefined();
     expect(await playersOf(db, G)).toEqual([]);
     expect(await factsOf(db, G)).toEqual([]);

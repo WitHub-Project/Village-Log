@@ -1,4 +1,5 @@
 import { advanceBoard, buildBoard, claimedRole, type Board } from '@domain/board/board';
+import { nextSpeakers } from '@domain/seating/seating';
 import { confirm, reject, retract, type FactLog } from '@domain/board/log';
 import type { DictionaryEntry } from '@domain/content';
 import {
@@ -16,6 +17,7 @@ import {
   understandUtterance,
   type FactCandidate,
   type Understanding,
+  AUTO_CONFIRM_CONFIDENCE,
 } from '@domain/utterance/understand';
 
 /**
@@ -44,6 +46,8 @@ export interface UnderstandRequest {
   readonly day: number;
   readonly swipeTarget?: PlayerId;
   readonly lastSpeaker?: PlayerId;
+  /** 音声認識の信頼度（0〜1）。これより高い確信度の事実は作らない（低ければ確認待ちにする）。 */
+  readonly heard?: number;
 }
 
 export interface Timed<T> {
@@ -146,7 +150,19 @@ export class BrainCore {
       },
       this.classifier,
     );
-    const value = req.speaker === undefined ? { ...u, facts: [] as FactCandidate[] } : u;
+    const heard = req.heard;
+    const capped =
+      heard === undefined || heard >= AUTO_CONFIRM_CONFIDENCE
+        ? u
+        : {
+            ...u,
+            facts: u.facts.map((f) =>
+              f.fact.kind === 'talk' || f.confidence <= heard
+                ? f
+                : { ...f, confidence: heard, status: 'pending' as const },
+            ),
+          };
+    const value = req.speaker === undefined ? { ...capped, facts: [] as FactCandidate[] } : capped;
     return { value, ms: performance.now() - t0 };
   }
 
@@ -187,6 +203,11 @@ export class BrainCore {
   }
 
   /** 最後に推理した結果の全体（振り返りのスナップショット用。APP-04）。 */
+  /** 次の話者候補（最大2席。名指しされてまだ答えていない人、席順で次の人。設計 10.2）。席順は players の順。 */
+  nextSpeakers(lastSpeaker: PlayerId | undefined, day?: number): PlayerId[] {
+    return nextSpeakers(this.board, this.setup.players, lastSpeaker, day);
+  }
+
   get summary(): InferenceSummary | undefined {
     return this.last;
   }

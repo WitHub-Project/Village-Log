@@ -86,3 +86,26 @@ export function pagesHeadersPlugin(opts: HeaderOptions = {}) {
     },
   };
 }
+
+/**
+ * vite preview の 304（再検証）にもヘッダーを付ける。preview.headers は 200 のときだけ付くため、
+ * WebKit がキャッシュから Worker を読み直すと COEP で止まる（本番の Cloudflare は 304 にも付ける）。
+ */
+export function previewHeadersPlugin(opts: HeaderOptions = {}) {
+  const headers = securityHeaders(opts);
+  return {
+    name: 'village-log-preview-headers',
+    configurePreviewServer(server: {
+      middlewares: {
+        use(
+          fn: (req: unknown, res: { setHeader(k: string, v: string): void }, next: () => void) => void,
+        ): void;
+      };
+    }) {
+      server.middlewares.use((_req, res, next) => {
+        for (const [k, v] of Object.entries(headers)) res.setHeader(k, v);
+        next();
+      });
+    },
+  };
+}

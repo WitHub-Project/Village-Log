@@ -213,8 +213,7 @@ export async function loadBoard(gameId: string, db?: VillageLogDb): Promise<Load
       (Object.keys(roles).length === ids.length ? initialKnowledge(ids, roles)[you]! : knowledge);
   }
   if (g.pillar === 'real')
-    knowledge =
-      (await getSetting<Knowledge | undefined>(d, `realKnowledge:${gameId}`, undefined)) ?? knowledge;
+    knowledge = (await d.knowledge.where('gameId').equals(gameId).first())?.knowledge ?? knowledge;
   const memoMode = g.pillar === 'solo' && g.mode === 'battle' && g.status === 'playing';
   const rules = contentOf(await appContent(), 'rules');
   const view = boardView({

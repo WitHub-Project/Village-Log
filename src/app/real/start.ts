@@ -19,7 +19,6 @@ import {
  * あなたの役職と私的情報はゲームごとの設定に置く（画面では★だけ）。
  */
 const LAST_KEY = 'realLastChoice';
-export const realKnowledgeKey = (id: string) => `realKnowledge:${id}`;
 
 export interface RealSetupData {
   readonly options: RealOptions;
@@ -68,12 +67,15 @@ export async function startRealSetup(
       aiCore: 'fake',
     },
   );
-  await putSetting(db, realKnowledgeKey(id), r.game.knowledge);
-  await putSetting(db, LAST_KEY, choice);
+  if (r.game.you) await db.knowledge.put({ gameId: id, holder: r.game.you, knowledge: r.game.knowledge });
+  // 次のゲームに引き継ぐのは座席と形とルールだけ（役職と仲間は残さない）
+  const { yourRole: _r, mates: _m, ...keep } = choice;
+  await putSetting(db, LAST_KEY, keep);
   return { ...r, id };
 }
 
-/** リアルの村のあなたの知識（記録係・未登録なら空）。 */
+/** リアルの村のあなたの知識（knowledge ストア。記録係なら undefined）。 */
 export async function realKnowledge(id: string, db?: VillageLogDb): Promise<Knowledge | undefined> {
-  return getSetting<Knowledge | undefined>(db ?? (await appDb()), realKnowledgeKey(id), undefined);
+  const d = db ?? (await appDb());
+  return (await d.knowledge.where('gameId').equals(id).first())?.knowledge;
 }

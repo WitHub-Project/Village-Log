@@ -63,6 +63,30 @@ describe('brain Worker の中身（WRK-02）', () => {
     expect(none.lines).toBeUndefined();
   });
 
+  it('音声認識の信頼度が0.9未満なら、それを超える確信度の事実は確認待ちにする（REAL-05）', async () => {
+    const core = new BrainCore(setup());
+    const sure = await core.understand({ text: '占い師COします', speaker: P.B, day: 1, heard: 0.95 });
+    expect(sure.value.facts.map((f) => [f.fact.kind, f.status])).toContainEqual(['co', 'confirmed']);
+    const unsure = await core.understand({ text: '占い師COします', speaker: P.B, day: 1, heard: 0.7 });
+    expect(unsure.value.facts.map((f) => [f.fact.kind, f.status, f.confidence])).toEqual([
+      ['talk', 'confirmed', 1],
+      ['co', 'pending', 0.7],
+    ]);
+  });
+
+  it('次の話者候補: 名指しされた人を先に、続いて席順の次（設計 10.2）', async () => {
+    const core = new BrainCore(setup());
+    expect(core.nextSpeakers(P.B, 1)).toHaveLength(1); // 名指しがなければ席順の次だけ
+    core.record(
+      (await core.understand({ text: 'タクさんが怪しい、怪しい、疑っている、怪しい', speaker: P.B, day: 1 }))
+        .value,
+      1,
+    );
+    const next = core.nextSpeakers(P.B, 1);
+    expect(next).toHaveLength(2);
+    expect(next[0]).toBe(P.E);
+  });
+
   it('話者が未定の発言は事実にしない。対抗が出ると矛盾が足され、取り消すと消える', async () => {
     const core = new BrainCore(setup());
     expect((await core.understand({ text: '占い師です', day: 1 })).value.facts).toEqual([]);

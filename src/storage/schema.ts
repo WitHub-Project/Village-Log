@@ -251,9 +251,10 @@ export async function recordSoloResult(db: VillageLogDb, role: Role, difficulty:
   });
 }
 
-/** ゲームに紐づく全ストアから、そのゲームを消す。 */
+/** ゲームに紐づく全ストアと、そのゲームの設定（キーが `…:<id>`）から、そのゲームを消す。 */
 export async function deleteGame(db: VillageLogDb, gameId: GameId): Promise<void> {
-  await db.transaction('rw', [...GAME_STORES], async () => {
+  await db.transaction('rw', [...GAME_STORES, 'settings'], async () => {
+    await db.settings.filter((s) => s.key.endsWith(`:${gameId}`)).delete();
     await db.games.delete(gameId);
     await db.gameKeys.delete(gameId);
     for (const store of ['players', 'knowledge', 'facts', 'utterances', 'inferences', 'gameSecrets'] as const)

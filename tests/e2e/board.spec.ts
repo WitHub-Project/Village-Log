@@ -10,11 +10,19 @@ const v9 = (
 ).presets.find((p) => p.id === 'v9')!;
 const NAMES = ['あなた', 'アリス', 'タク', 'ミオ', 'ケイ', 'レン', 'ハル', 'ガク', 'ヒナ'];
 
+/** 見出しの行（入力欄のない所）から横に滑らせる。 */
 async function swipe(page: Page, dx: number) {
-  await page.mouse.move(200, 400);
+  // 再読み込みでスクロールの位置が戻ることがある（Firefox）
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const h = (await page.getByRole('heading', { level: 1 }).boundingBox())!;
+  // 見出しの右の余白から（文字の上で押すと選択になる）。画面の外に出ないようにする
+  const vw = page.viewportSize()!.width;
+  const x = Math.min(h.x + h.width - 10, dx > 0 ? vw - dx - 10 : vw);
+  const y = h.y + h.height / 2;
+  await page.mouse.move(x, y);
   await page.mouse.down();
-  await page.mouse.move(200 + dx / 2, 405, { steps: 4 });
-  await page.mouse.move(200 + dx, 410, { steps: 4 });
+  await page.mouse.move(x + dx / 2, y + 2, { steps: 4 });
+  await page.mouse.move(x + dx, y + 4, { steps: 4 });
   await page.mouse.up();
 }
 

@@ -46,9 +46,24 @@ test('録音から表示まで: 台本の音声認識で中央値0.8秒以内、
   expect(r['mishear1']).toEqual({ kind: 'mishear', guide: false });
   expect(r['mishear2']).toEqual({ kind: 'mishear', guide: true });
 
-  // 4. 確認待ちは1タップで確定できる
-  expect(r['pendingAfterConfirm']).toBeGreaterThanOrEqual(0);
+  // 4. 認識の信頼度が低い宣言は確認待ちに出し、1タップで確定できる
+  const lowHeard = r['lowHeard'] as View;
+  expect(lowHeard.pending.map((p) => p.label)).toContain('ガク: 騎士CO');
+  expect(lowHeard.undoable.map((p) => p.label)).not.toContain('ガク: 騎士CO');
+  const before = r['pendingBefore'] as View['pending'];
+  const after = r['pendingAfter'] as View['pending'];
+  expect(before.map((p) => p.label)).toContain('ガク: 騎士CO');
+  expect(after.map((p) => p.label)).not.toContain('ガク: 騎士CO');
+  expect(after).toHaveLength(before.length - 1);
   expect(r['summary']).toBe(true);
+  expect(r['changes']).toBe(true);
+
+  // 6. 再開: ログと確認待ちが戻り、次の発言は前の発言を上書きしない
+  const reopened = r['reopened'] as View & { day: number };
+  expect(reopened.lines).toHaveLength(15);
+  expect(reopened.lines[0]).toMatchObject({ name: 'タク', text: '占い師COします' });
+  expect(reopened.pending.map((p) => p.label)).toEqual(after.map((p) => p.label));
+  expect(r['afterReopen']).toEqual({ before: 15, after: 16, lines: 16 });
 
   // 5. 指を離してから表示までの中央値（設計 5.1。予算 0.8秒）
   const totals = (r['totals'] as number[]).slice().sort((a, b) => a - b);
@@ -56,5 +71,5 @@ test('録音から表示まで: 台本の音声認識で中央値0.8秒以内、
   const median = (totals[5]! + totals[6]!) / 2;
   console.info(`real pipeline median ${median.toFixed(1)}ms`, r['last'] as Timings);
   expect(median).toBeLessThanOrEqual(800);
-  expect(r['lines']).toBe(2 + 12);
+  expect(r['lines']).toBe(3 + 12);
 });

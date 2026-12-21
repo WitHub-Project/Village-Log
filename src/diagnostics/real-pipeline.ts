@@ -1,5 +1,8 @@
 import { openReal } from '@app/real/open';
 import { loadRealSetup, startRealSetup } from '@app/real/start';
+import { appDb } from '@app/shell';
+
+const countUtterances = async (id: string) => (await appDb()).utterances.where('gameId').equals(id).count();
 
 /**
  * 録音から表示まで（REAL-05。tests/e2e/real-pipeline.spec.ts が読む）。台本の音声認識で、
@@ -38,6 +41,7 @@ async function run() {
     say('霊能COします'), // 2: 話者未定 → 席のタップ
     { segments: [], final: null }, // 3: 聞き取れない
     say('えっと', 0.2), // 4: 聞き取れない（続いたので手入力を案内）
+    say('騎士COします', 0.7), // 5: 認識の信頼度が低いので確認待ち
     ...TIMED.map(([, text]) => say(text)),
   ];
   const opened = (await openReal(started.id, { script }))!;
@@ -63,6 +67,10 @@ async function run() {
   await session.release();
   out['mishear2'] = session.view.value.notice;
 
+  await session.press(id(6));
+  await session.release();
+  out['lowHeard'] = session.view.value;
+
   const totals: number[] = [];
   for (const [seat] of TIMED) {
     await session.press(id(seat));
@@ -77,11 +85,26 @@ async function run() {
   const undo = (out['afterFirst'] as { undoable: { factId: string }[] }).undoable[0];
   if (undo) await session.undo(undo.factId);
   out['afterUndo'] = session.view.value.undoable;
-  const pending = session.view.value.pending[0];
-  if (pending) await session.confirm(pending.factId, true);
-  out['pendingAfterConfirm'] = session.view.value.pending.length;
+  out['changes'] = session.view.value.changes !== undefined;
+  out['pendingBefore'] = session.view.value.pending;
+  const knight = session.view.value.pending.find((p) => p.label === 'ガク: 騎士CO');
+  if (knight) await session.confirm(knight.factId, true);
+  out['pendingAfter'] = session.view.value.pending;
   out['summary'] = session.view.value.summary !== undefined;
   opened.close();
+
+  // 再開: ログ・確認待ち・話者未定が戻り、次の発言は前の発言を上書きしない
+  const before = await countUtterances(started.id);
+  const again = (await openReal(started.id, { script: [say('ハルは人狼だと思う')] }))!;
+  out['reopened'] = again.session.view.value;
+  await again.session.press(id(1));
+  await again.session.release();
+  out['afterReopen'] = {
+    before,
+    after: await countUtterances(started.id),
+    lines: again.session.view.value.lines.length,
+  };
+  again.close();
   return out;
 }
 

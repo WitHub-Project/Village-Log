@@ -1,23 +1,24 @@
 import { signal, type ReadonlySignal } from '@preact/signals';
 import type { SpeechSegment } from '@domain/ports/ai-core';
 import type { FactEntry, FactId, GameId, Knowledge, PlayerId, Regulation } from '@domain/types';
-import type { InferenceSummary } from '@workers/brain-core';
+import type { InferenceDelta, InferenceSummary } from '@workers/brain-core';
 import type { BrainApi, InputResult } from '@workers/brain.worker';
 import type { StopResult } from '@workers/speech.worker';
 import { recordFacts, setFactStatus } from '@storage/games';
-import type { VillageLogDb } from '@storage/schema';
+import type { UtteranceRecord, VillageLogDb } from '@storage/schema';
 import { tagLabel } from '../log/log';
 
 /**
  * app/real（REAL-05。設計 5.1、仕様 4・4.3・4.4）。押して話してから、ログと推理の表示まで。
  * 1 押下で録音を始め話者を仮置き → 2・3 指を離したら文字起こしを確定（音声は speech Worker の中で捨てる）
- * → 4 分類と抽出（brain）→ 5 事実（確信度0.9以上は確定、それ未満は確認待ち）→ 6 推理（まとめる）→ 7 表示と保存。
- * 話者が未定の発言は 4 で止め、席をタップして話者が決まったら 5 から回す。各段の時間を測る。
+ * → 4 分類と抽出（brain）→ 5 事実（確信度0.9以上は確定、それ未満は確認待ち。認識の信頼度が低ければ確認待ち）
+ * → 6 推理（まとめる）→ 7 表示と保存。話者が未定の発言は 4 で止め、席のタップで話者が決まったら 5 から回す。
+ * 操作は1つずつ順に処理する（押す・離す・席のタップが重なっても順番どおり）。
  */
 export const AUTO_CONFIRM = 0.9;
-/** これ未満の認識は「聞き取れませんでした」（推理に使わない）。 */
+/** これ未満の認識は「聞き取れませんでした」（推理に使わない。仮の値。PLAN §5 GAP-25）。 */
 export const MISHEAR_BELOW = 0.5;
-/** 続けて聞き取れなかったら手入力を案内する回数。 */
+/** 続けて聞き取れなかったら手入力を案内する回数（仮の値。GAP-25）。 */
 export const MISHEAR_GUIDE_AFTER = 2;
 export const UNDO_MS = 5000;
 
@@ -28,7 +29,7 @@ export interface SpeechPort {
 
 export type BrainPort = Pick<
   { [K in keyof BrainApi]: (...a: Parameters<BrainApi[K]>) => Promise<Awaited<ReturnType<BrainApi[K]>>> },
-  'input' | 'setStatus' | 'retract' | 'infer' | 'summary' | 'appendEntries'
+  'input' | 'setStatus' | 'retract' | 'infer' | 'summary' | 'appendEntries' | 'nextSpeakers'
 >;
 
 export interface RealDeps {
@@ -45,6 +46,12 @@ export interface RealDeps {
   readonly clock: () => number;
   /** 取り消しの期限切れを待つ（テストで差し替える）。 */
   readonly setTimer?: (fn: () => void, ms: number) => void;
+}
+
+/** 再開のときに保存から戻すもの。 */
+export interface RealRestore {
+  readonly utterances: readonly UtteranceRecord[];
+  readonly log: readonly FactEntry[];
 }
 
 export interface Timings {
@@ -67,6 +74,10 @@ export interface RealLogLine {
   readonly tags: readonly string[];
 }
 
+export type RealNotice =
+  | { readonly kind: 'mishear'; readonly guide: boolean }
+  | { readonly kind: 'speechFailed'; readonly error: string };
+
 export interface RealView {
   readonly day: number;
   readonly recording: boolean;
@@ -79,18 +90,25 @@ export interface RealView {
   readonly pending: readonly { readonly factId: string; readonly label: string }[];
   /** 自動で確定し、取り消せるもの（5秒）。 */
   readonly undoable: readonly { readonly factId: string; readonly label: string }[];
-  /** 「聞き取れませんでした」など。 */
-  readonly notice?: { readonly kind: 'mishear'; readonly guide: boolean };
+  /** 「聞き取れませんでした」・音声が使えない。 */
+  readonly notice?: RealNotice;
   readonly summary?: InferenceSummary;
+  /** 前回の推理から変わったところ（通知に使う）。 */
+  readonly changes?: InferenceDelta;
   readonly lastTimings?: Timings;
+  /** 次の話者候補（最大2席）。 */
+  readonly next: readonly string[];
 }
 
 interface Waiting {
   readonly utteranceId: string;
   readonly text: string;
+  readonly heard: number;
   readonly day: number;
   readonly releasedAt: number;
 }
+
+const SEQ = /:r(\d+)$/;
 
 export class RealSession {
   readonly #view = signal<RealView>({
@@ -101,14 +119,20 @@ export class RealSession {
     lines: [],
     pending: [],
     undoable: [],
+    next: [],
   });
   #seq = 0;
   #mishears = 0;
   #waiting: Waiting | undefined;
+  #queue: Promise<unknown> = Promise.resolve();
   readonly #names: Map<string, string>;
 
-  constructor(private readonly deps: RealDeps) {
+  constructor(
+    private readonly deps: RealDeps,
+    restore?: RealRestore,
+  ) {
     this.#names = new Map(deps.players.map((p) => [p.id, p.name]));
+    if (restore) this.#restore(restore);
   }
 
   get view(): ReadonlySignal<RealView> {
@@ -119,87 +143,157 @@ export class RealSession {
     this.#view.value = { ...this.#view.value, ...patch };
   }
   #name = (p: PlayerId) => this.#names.get(p) ?? String(p);
+  #label = (e: FactEntry) => tagLabel(e.fact, this.#name) ?? e.fact.kind;
+
+  /** 操作を1つずつ順に処理する。 */
+  #act<T>(fn: () => Promise<T>): Promise<T> {
+    const run = this.#queue.then(fn, fn);
+    this.#queue = run.catch(() => undefined);
+    return run;
+  }
+
+  #restore({ utterances, log }: RealRestore) {
+    const rows = utterances
+      .filter((u) => u.gameId === this.deps.gameId)
+      .slice()
+      .sort((a, b) => a.at - b.at);
+    this.#seq = rows.reduce((m, u) => Math.max(m, Number(SEQ.exec(u.id)?.[1] ?? -1) + 1), 0);
+    const tags = new Map<string, string[]>();
+    for (const e of log) {
+      if (!e.sourceUtteranceId || e.fact.kind === 'talk' || e.status === 'rejected') continue;
+      tags.set(e.sourceUtteranceId, [...(tags.get(e.sourceUtteranceId) ?? []), this.#label(e)]);
+    }
+    const lines = rows.map((u) => this.#line(u.id, u.day, u.speaker, u.text ?? '', tags.get(u.id) ?? []));
+    const last = rows.at(-1);
+    const waitingRow = last && last.speakerStatus === 'unknown' ? last : undefined;
+    if (waitingRow)
+      this.#waiting = {
+        utteranceId: waitingRow.id,
+        text: waitingRow.text ?? '',
+        heard: waitingRow.confidence ?? 1,
+        day: waitingRow.day,
+        releasedAt: 0,
+      };
+    const days = [...rows.map((u) => u.day), ...log.map((e) => ('day' in e.fact ? e.fact.day : 1))];
+    this.#set({
+      day: Math.max(1, ...days),
+      lines,
+      awaitingSpeaker: waitingRow !== undefined,
+      pending: log
+        .filter((e) => e.status === 'pending' && e.fact.kind !== 'talk')
+        .map((e) => ({ factId: e.id, label: this.#pendingLabel(e) })),
+    });
+  }
+
+  #pendingLabel(e: FactEntry): string {
+    const by = 'by' in e.fact ? e.fact.by : 'from' in e.fact ? e.fact.from : undefined;
+    return by ? `${this.#name(by)}: ${this.#label(e)}` : this.#label(e);
+  }
 
   setDay(day: number) {
     this.#set({ day });
   }
 
-  /** 1: 押下。話者は仮置き（スワイプしなければ null）。 */
-  async press(speaker: string | null): Promise<void> {
-    this.#waiting = undefined;
-    this.#set({ recording: true, speaker, awaitingSpeaker: false });
-    await this.deps.speech.start();
+  /** 1: 押下。話者は仮置き（スワイプしなければ null）。音声が使えなければ手入力を案内する。 */
+  press(speaker: string | null): Promise<boolean> {
+    return this.#act(async () => {
+      this.#set({ recording: true, speaker, awaitingSpeaker: false });
+      try {
+        await this.deps.speech.start();
+        // 話者未定のまま次を押したら、前の発言は話者未定のまま残す
+        this.#waiting = undefined;
+        return true;
+      } catch (e) {
+        this.#set({
+          recording: false,
+          awaitingSpeaker: this.#waiting !== undefined,
+          notice: { kind: 'speechFailed', error: e instanceof Error ? e.message : String(e) },
+        });
+        return false;
+      }
+    });
   }
 
-  /** 録音中に話者を変える（スワイプの向き）。 */
+  /** 録音中に話者を変える（スワイプの向き）。順番を待たずにすぐ反映する。 */
   setSpeaker(speaker: string | null) {
-    this.#set({ speaker });
+    if (this.#view.value.recording) this.#set({ speaker });
   }
 
   /** 2・3: 指を離す。話者が決まっていれば 4〜7 まで回す。 */
-  async release(): Promise<Timings | undefined> {
+  release(): Promise<Timings | undefined> {
     const t1 = this.deps.clock();
-    const r = await this.deps.speech.stop();
-    const t2 = this.deps.clock();
-    const speaker = this.#view.value.speaker;
-    this.#set({ recording: false });
-    const final: SpeechSegment | null = r.final;
-    if (!final || final.confidence < MISHEAR_BELOW || !final.text.trim()) {
-      this.#mishears++;
-      this.#set({
-        notice: { kind: 'mishear', guide: this.#mishears >= MISHEAR_GUIDE_AFTER },
-        awaitingSpeaker: false,
+    return this.#act(async () => {
+      if (!this.#view.value.recording) return undefined;
+      const speaker = this.#view.value.speaker;
+      const r = await this.deps.speech.stop();
+      const t2 = this.deps.clock();
+      this.#set({ recording: false });
+      const final: SpeechSegment | null = r.final;
+      if (!final || final.confidence < MISHEAR_BELOW || !final.text.trim()) {
+        this.#mishears++;
+        this.#set({
+          notice: { kind: 'mishear', guide: this.#mishears >= MISHEAR_GUIDE_AFTER },
+          awaitingSpeaker: false,
+        });
+        return undefined;
+      }
+      this.#mishears = 0;
+      const id = `${this.deps.gameId}:r${this.#seq++}`;
+      const day = this.#view.value.day;
+      const { notice: _n, ...rest } = this.#view.value;
+      this.#view.value = rest;
+      await this.deps.db.utterances.put({
+        id,
+        gameId: this.deps.gameId,
+        day,
+        at: this.deps.now(),
+        ...(speaker ? { speaker: speaker as PlayerId } : {}),
+        speakerStatus: speaker ? 'known' : 'unknown',
+        text: final.text,
+        confidence: final.confidence,
       });
-      return undefined;
-    }
-    this.#mishears = 0;
-    const id = `${this.deps.gameId}:r${this.#seq++}`;
-    const day = this.#view.value.day;
-    const { notice: _n, ...rest } = this.#view.value;
-    this.#view.value = rest;
-    await this.deps.db.utterances.put({
-      id,
-      gameId: this.deps.gameId,
-      day,
-      at: this.deps.now(),
-      ...(speaker ? { speaker: speaker as PlayerId } : {}),
-      speakerStatus: speaker ? 'known' : 'unknown',
-      text: final.text,
-      confidence: final.confidence,
+      const waiting: Waiting = {
+        utteranceId: id,
+        text: final.text,
+        heard: final.confidence,
+        day,
+        releasedAt: t1,
+      };
+      if (!speaker) {
+        // 話者未定: 4 で止める（事実は作らない）
+        await this.deps.brain.input({ text: final.text, day, heard: final.confidence }, this.deps.now(), id);
+        this.#waiting = waiting;
+        this.#set({
+          awaitingSpeaker: true,
+          lines: [...this.#view.value.lines, this.#line(id, day, undefined, final.text, [])],
+        });
+        return undefined;
+      }
+      return this.#run(waiting, speaker as PlayerId, t2 - t1, true);
     });
-    const waiting: Waiting = { utteranceId: id, text: final.text, day, releasedAt: t1 };
-    if (!speaker) {
-      // 話者未定: 4 で止める（事実は作らない）
-      await this.deps.brain.input({ text: final.text, day }, this.deps.now(), id);
-      this.#waiting = waiting;
-      this.#set({
-        awaitingSpeaker: true,
-        lines: [...this.#view.value.lines, this.#line(id, day, undefined, final.text, [])],
-      });
-      return undefined;
-    }
-    return this.#run(waiting, speaker as PlayerId, t2 - t1, true);
   }
 
   /** 話者未定の発言（または録音中）に、席のタップで話者を決める。 */
-  async assign(speaker: string): Promise<Timings | undefined> {
+  assign(speaker: string): Promise<Timings | undefined> {
     if (this.#view.value.recording) {
       this.#set({ speaker });
-      return undefined;
+      return Promise.resolve(undefined);
     }
-    const w = this.#waiting;
-    if (!w) return undefined;
-    this.#waiting = undefined;
-    await this.deps.db.utterances.update(w.utteranceId, {
-      speaker: speaker as PlayerId,
-      speakerStatus: 'known',
+    return this.#act(async () => {
+      const w = this.#waiting;
+      if (!w) return undefined;
+      this.#waiting = undefined;
+      await this.deps.db.utterances.update(w.utteranceId, {
+        speaker: speaker as PlayerId,
+        speakerStatus: 'known',
+      });
+      this.#set({
+        awaitingSpeaker: false,
+        speaker,
+        lines: this.#view.value.lines.filter((l) => l.id !== w.utteranceId),
+      });
+      return this.#run(w, speaker as PlayerId, 0, false);
     });
-    this.#set({
-      awaitingSpeaker: false,
-      speaker,
-      lines: this.#view.value.lines.filter((l) => l.id !== w.utteranceId),
-    });
-    return this.#run(w, speaker as PlayerId, 0, false);
   }
 
   async #run(w: Waiting, speaker: PlayerId, speechMs: number, fromRelease: boolean): Promise<Timings> {
@@ -209,6 +303,7 @@ export class RealSession {
         text: w.text,
         speaker,
         day: w.day,
+        heard: w.heard,
         ...(last?.speaker ? { lastSpeaker: last.speaker as PlayerId } : {}),
       },
       this.deps.now(),
@@ -216,12 +311,12 @@ export class RealSession {
     );
     await recordFacts(this.deps.db, this.deps.gameId, r.entries);
     const shown = r.entries.filter((e) => e.fact.kind !== 'talk');
-    const labelOf = (e: FactEntry) => tagLabel(e.fact, this.#name) ?? e.fact.kind;
     const auto = shown.filter((e) => e.status === 'confirmed');
     const pending = shown.filter((e) => e.status === 'pending');
     const t6 = this.deps.clock();
     const inferred = await this.deps.brain.infer();
     const summary = inferred ? await this.deps.brain.summary() : this.#view.value.summary;
+    const next = await this.deps.brain.nextSpeakers(speaker, w.day);
     const t7 = this.deps.clock();
     const timings: Timings = {
       speech: speechMs,
@@ -230,21 +325,18 @@ export class RealSession {
       infer: inferred ? t7 - t6 : 0,
       total: fromRelease ? t7 - w.releasedAt : t7 - t6 + r.ms.understand + r.ms.record,
     };
+    const tagged = (e: FactEntry) => ({ factId: e.id, label: `${this.#name(speaker)}: ${this.#label(e)}` });
     this.#set({
       lines: [
         ...this.#view.value.lines,
-        this.#line(w.utteranceId, w.day, speaker, w.text, shown.map(labelOf)),
+        this.#line(w.utteranceId, w.day, speaker, w.text, shown.map(this.#label)),
       ],
-      pending: [
-        ...this.#view.value.pending,
-        ...pending.map((e) => ({ factId: e.id, label: `${this.#name(speaker)}: ${labelOf(e)}` })),
-      ],
-      undoable: [
-        ...this.#view.value.undoable,
-        ...auto.map((e) => ({ factId: e.id, label: `${this.#name(speaker)}: ${labelOf(e)}` })),
-      ],
+      pending: [...this.#view.value.pending, ...pending.map(tagged)],
+      undoable: [...this.#view.value.undoable, ...auto.map(tagged)],
       ...(summary ? { summary } : {}),
+      ...(inferred ? { changes: inferred.value } : {}),
       lastTimings: timings,
+      next,
     });
     // 自動で確定したものは5秒だけ取り消せる
     const ids = new Set(auto.map((e) => e.id as string));
@@ -267,35 +359,41 @@ export class RealSession {
   }
 
   /** 確認待ちを確定・却下する（仕様 4.3）。 */
-  async confirm(factId: string, yes: boolean): Promise<void> {
-    const status = yes ? 'confirmed' : 'rejected';
-    await this.deps.brain.setStatus(factId as FactId, status);
-    await setFactStatus(this.deps.db, this.deps.gameId, factId as FactId, status);
-    this.#set({ pending: this.#view.value.pending.filter((p) => p.factId !== factId) });
-    await this.#refresh();
+  confirm(factId: string, yes: boolean): Promise<void> {
+    return this.#act(async () => {
+      const status = yes ? 'confirmed' : 'rejected';
+      await this.deps.brain.setStatus(factId as FactId, status);
+      await setFactStatus(this.deps.db, this.deps.gameId, factId as FactId, status);
+      this.#set({ pending: this.#view.value.pending.filter((p) => p.factId !== factId) });
+      await this.#refresh();
+    });
   }
 
   /** 自動で確定したものを取り消す（5秒以内）。 */
-  async undo(factId: string): Promise<void> {
-    if (!this.#view.value.undoable.some((u) => u.factId === factId)) return;
-    const entry = await this.deps.brain.retract(factId as FactId, this.deps.now());
-    await recordFacts(this.deps.db, this.deps.gameId, [entry]);
-    this.#set({ undoable: this.#view.value.undoable.filter((u) => u.factId !== factId) });
-    await this.#refresh();
+  undo(factId: string): Promise<void> {
+    return this.#act(async () => {
+      if (!this.#view.value.undoable.some((u) => u.factId === factId)) return;
+      const entry = await this.deps.brain.retract(factId as FactId, this.deps.now());
+      await recordFacts(this.deps.db, this.deps.gameId, [entry]);
+      this.#set({ undoable: this.#view.value.undoable.filter((u) => u.factId !== factId) });
+      await this.#refresh();
+    });
   }
 
   /** 手入力の事実（定型ボタン: CO・結果・投票・処刑・襲撃）。 */
-  async addFacts(entries: readonly FactEntry[]): Promise<void> {
-    await this.deps.brain.appendEntries(entries);
-    await recordFacts(this.deps.db, this.deps.gameId, entries);
-    await this.#refresh();
+  addFacts(entries: readonly FactEntry[]): Promise<void> {
+    return this.#act(async () => {
+      await this.deps.brain.appendEntries(entries);
+      await recordFacts(this.deps.db, this.deps.gameId, entries);
+      await this.#refresh();
+    });
   }
 
   async #refresh() {
     const r = await this.deps.brain.infer();
     if (r) {
       const summary = await this.deps.brain.summary();
-      if (summary) this.#set({ summary });
+      this.#set({ ...(summary ? { summary } : {}), changes: r.value });
     }
   }
 }

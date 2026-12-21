@@ -96,6 +96,7 @@
 }
 .form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
 }
 .form select,
@@ -302,10 +303,13 @@
 }
 .seatList li {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--space-2);
 }
 .form input[type='text'] {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   min-height: var(--touch-min);
   background: var(--color-surface-2);
   color: var(--color-text-strong);

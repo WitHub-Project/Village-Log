@@ -64,17 +64,21 @@ export async function openReal(
       log: saved.log,
     });
     await brain.api.inferNow();
-    const session = new RealSession({
-      db,
-      gameId: id as GameId,
-      players: players.map((p) => ({ id: p.id, name: p.name })),
-      regulation: saved.game.regulation,
-      knowledge,
-      speech,
-      brain: brain.api,
-      now: () => Date.now(),
-      clock: () => performance.now(),
-    });
+    const utterances = await db.utterances.where('gameId').equals(id).toArray();
+    const session = new RealSession(
+      {
+        db,
+        gameId: id as GameId,
+        players: players.map((p) => ({ id: p.id, name: p.name })),
+        regulation: saved.game.regulation,
+        knowledge,
+        speech,
+        brain: brain.api,
+        now: () => Date.now(),
+        clock: () => performance.now(),
+      },
+      { utterances, log: saved.log },
+    );
     return {
       session,
       speech,

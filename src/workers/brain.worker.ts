@@ -1,6 +1,6 @@
 /// <reference lib="webworker" />
 import type { FactLog } from '@domain/board/log';
-import type { FactEntry, FactId, Knowledge } from '@domain/types';
+import type { FactEntry, FactId, Knowledge, PlayerId } from '@domain/types';
 import type { Understanding } from '@domain/utterance/understand';
 import {
   BrainCore,
@@ -73,6 +73,9 @@ export const brainApi = {
   /** 6（すぐに）。 */
   inferNow(): Timed<InferenceDelta> {
     return need().infer();
+  },
+  nextSpeakers(lastSpeaker: PlayerId | undefined, day?: number): PlayerId[] {
+    return need().nextSpeakers(lastSpeaker, day);
   },
   /** 最後に推理した結果の全体（APP-04 のスナップショット）。 */
   summary(): InferenceSummary | undefined {
