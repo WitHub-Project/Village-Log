@@ -30,3 +30,24 @@ export const game = (id: string, extra: Record<string, unknown> = {}) => ({
   status: 'playing',
   ...extra,
 });
+
+/** 任意のストアにまとめて入れる。 */
+export async function putRecords(page: Page, store: string, rows: readonly unknown[]): Promise<void> {
+  await page.evaluate(
+    ({ store, rows }) =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open('village-log');
+        open.onsuccess = () => {
+          const tx = open.result.transaction(store, 'readwrite');
+          for (const r of rows) tx.objectStore(store).put(r);
+          tx.oncomplete = () => {
+            open.result.close();
+            resolve();
+          };
+          tx.onerror = () => reject(new Error(String(tx.error)));
+        };
+        open.onerror = () => reject(new Error(String(open.error)));
+      }),
+    { store, rows },
+  );
+}

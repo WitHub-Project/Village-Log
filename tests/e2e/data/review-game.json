@@ -1,0 +1,1826 @@
+{
+  "game": {
+    "id": "review-fixture",
+    "pillar": "solo",
+    "mode": "battle",
+    "regulation": {
+      "id": "v9",
+      "name": "9人村",
+      "roles": {
+        "villager": 3,
+        "seer": 1,
+        "medium": 1,
+        "knight": 1,
+        "werewolf": 2,
+        "madman": 1
+      },
+      "firstNightSeer": "random-white",
+      "firstNightAttack": false,
+      "consecutiveGuard": false,
+      "runoffTie": "none",
+      "villagersNeverLie": true
+    },
+    "you": "A",
+    "difficulty": "easy",
+    "startedAt": 1797735600000,
+    "endedAt": 1797737400000,
+    "status": "ended",
+    "winner": "wolf"
+  },
+  "players": [
+    {
+      "gameId": "review-fixture",
+      "id": "A",
+      "name": "あなた",
+      "seat": 0,
+      "role": "madman"
+    },
+    {
+      "gameId": "review-fixture",
+      "id": "B",
+      "name": "タク",
+      "seat": 1,
+      "role": "villager"
+    },
+    {
+      "gameId": "review-fixture",
+      "id": "C",
+      "name": "レン",
+      "seat": 2,
+      "role": "knight"
+    },
+    {
+      "gameId": "review-fixture",
+      "id": "D",
+      "name": "ミオ",
+      "seat": 3,
+      "role": "villager"
+    },
+    {
+      "gameId": "review-fixture",
+      "id": "E",
+      "name": "アリス",
+      "seat": 4,
+      "role": "werewolf"
+    },
+    {
+      "gameId": "review-fixture",
+      "id": "F",
+      "name": "ケイ",
+      "seat": 5,
+      "role": "medium"
+    },
+    {
+      "gameId": "review-fixture",
+      "id": "G",
+      "name": "ハル",
+      "seat": 6,
+      "role": "villager"
+    },
+    {
+      "gameId": "review-fixture",
+      "id": "H",
+      "name": "チカ",
+      "seat": 7,
+      "role": "seer"
+    },
+    {
+      "gameId": "review-fixture",
+      "id": "I",
+      "name": "ガク",
+      "seat": 8,
+      "role": "werewolf"
+    }
+  ],
+  "facts": [
+    {
+      "id": "f1",
+      "at": 0,
+      "fact": {
+        "kind": "phase",
+        "day": 0,
+        "phase": "night0"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 0
+    },
+    {
+      "id": "f2",
+      "at": 1,
+      "fact": {
+        "kind": "phase",
+        "day": 1,
+        "phase": "morning"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 1
+    },
+    {
+      "id": "f3",
+      "at": 2,
+      "fact": {
+        "kind": "phase",
+        "day": 1,
+        "phase": "day"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 1
+    },
+    {
+      "id": "f4",
+      "at": 3,
+      "fact": {
+        "kind": "talk",
+        "day": 1,
+        "by": "E",
+        "mentions": ["C"]
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 1
+    },
+    {
+      "id": "f5",
+      "at": 4,
+      "fact": {
+        "kind": "co",
+        "day": 1,
+        "by": "E",
+        "role": "seer"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 1
+    },
+    {
+      "id": "f6",
+      "at": 5,
+      "fact": {
+        "kind": "divine",
+        "day": 1,
+        "by": "E",
+        "target": "C",
+        "result": "white"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 1
+    },
+    {
+      "id": "f7",
+      "at": 6,
+      "fact": {
+        "kind": "talk",
+        "day": 1,
+        "by": "H",
+        "mentions": ["C"]
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 1
+    },
+    {
+      "id": "f8",
+      "at": 7,
+      "fact": {
+        "kind": "co",
+        "day": 1,
+        "by": "H",
+        "role": "seer"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 1
+    },
+    {
+      "id": "f9",
+      "at": 8,
+      "fact": {
+        "kind": "divine",
+        "day": 1,
+        "by": "H",
+        "target": "C",
+        "result": "white"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 1
+    },
+    {
+      "id": "f10",
+      "at": 9,
+      "fact": {
+        "kind": "talk",
+        "day": 1,
+        "by": "B",
+        "mentions": ["H"]
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 1
+    },
+    {
+      "id": "f11",
+      "at": 10,
+      "fact": {
+        "kind": "relation",
+        "day": 1,
+        "from": "B",
+        "to": "H",
+        "type": "suspect"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 1
+    },
+    {
+      "id": "f12",
+      "at": 11,
+      "fact": {
+        "kind": "talk",
+        "day": 1,
+        "by": "D",
+        "mentions": []
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 1
+    },
+    {
+      "id": "f13",
+      "at": 12,
+      "fact": {
+        "kind": "talk",
+        "day": 1,
+        "by": "H",
+        "mentions": ["A"]
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 1
+    },
+    {
+      "id": "f14",
+      "at": 13,
+      "fact": {
+        "kind": "talk",
+        "day": 1,
+        "by": "H",
+        "mentions": []
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 1
+    },
+    {
+      "id": "f15",
+      "at": 14,
+      "fact": {
+        "kind": "talk",
+        "day": 1,
+        "by": "B",
+        "mentions": ["H"]
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 1
+    },
+    {
+      "id": "f16",
+      "at": 15,
+      "fact": {
+        "kind": "voteDeclare",
+        "day": 1,
+        "by": "B",
+        "target": "H"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 1
+    },
+    {
+      "id": "f17",
+      "at": 16,
+      "fact": {
+        "kind": "talk",
+        "day": 1,
+        "by": "D",
+        "mentions": ["H"]
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 1
+    },
+    {
+      "id": "f18",
+      "at": 17,
+      "fact": {
+        "kind": "voteDeclare",
+        "day": 1,
+        "by": "D",
+        "target": "H"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 1
+    },
+    {
+      "id": "f19",
+      "at": 18,
+      "fact": {
+        "kind": "talk",
+        "day": 1,
+        "by": "F",
+        "mentions": ["E"]
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 1
+    },
+    {
+      "id": "f20",
+      "at": 19,
+      "fact": {
+        "kind": "voteDeclare",
+        "day": 1,
+        "by": "F",
+        "target": "E"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 1
+    },
+    {
+      "id": "f21",
+      "at": 20,
+      "fact": {
+        "kind": "talk",
+        "day": 1,
+        "by": "G",
+        "mentions": ["H"]
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 1
+    },
+    {
+      "id": "f22",
+      "at": 21,
+      "fact": {
+        "kind": "voteDeclare",
+        "day": 1,
+        "by": "G",
+        "target": "H"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 1
+    },
+    {
+      "id": "f23",
+      "at": 22,
+      "fact": {
+        "kind": "phase",
+        "day": 1,
+        "phase": "vote"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 1
+    },
+    {
+      "id": "f24",
+      "at": 23,
+      "fact": {
+        "kind": "vote",
+        "day": 1,
+        "by": "A",
+        "target": "B",
+        "runoff": false
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 1
+    },
+    {
+      "id": "f25",
+      "at": 24,
+      "fact": {
+        "kind": "vote",
+        "day": 1,
+        "by": "B",
+        "target": "E",
+        "runoff": false
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 1
+    },
+    {
+      "id": "f26",
+      "at": 25,
+      "fact": {
+        "kind": "vote",
+        "day": 1,
+        "by": "C",
+        "target": "E",
+        "runoff": false
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 1
+    },
+    {
+      "id": "f27",
+      "at": 26,
+      "fact": {
+        "kind": "vote",
+        "day": 1,
+        "by": "D",
+        "target": "E",
+        "runoff": false
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 1
+    },
+    {
+      "id": "f28",
+      "at": 27,
+      "fact": {
+        "kind": "vote",
+        "day": 1,
+        "by": "E",
+        "target": "D",
+        "runoff": false
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 1
+    },
+    {
+      "id": "f29",
+      "at": 28,
+      "fact": {
+        "kind": "vote",
+        "day": 1,
+        "by": "F",
+        "target": "H",
+        "runoff": false
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 1
+    },
+    {
+      "id": "f30",
+      "at": 29,
+      "fact": {
+        "kind": "vote",
+        "day": 1,
+        "by": "G",
+        "target": "H",
+        "runoff": false
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 1
+    },
+    {
+      "id": "f31",
+      "at": 30,
+      "fact": {
+        "kind": "vote",
+        "day": 1,
+        "by": "H",
+        "target": "E",
+        "runoff": false
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 1
+    },
+    {
+      "id": "f32",
+      "at": 31,
+      "fact": {
+        "kind": "vote",
+        "day": 1,
+        "by": "I",
+        "target": "H",
+        "runoff": false
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 1
+    },
+    {
+      "id": "f33",
+      "at": 32,
+      "fact": {
+        "kind": "execute",
+        "day": 1,
+        "target": "E"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 1
+    },
+    {
+      "id": "f34",
+      "at": 33,
+      "fact": {
+        "kind": "phase",
+        "day": 1,
+        "phase": "execution"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 1
+    },
+    {
+      "id": "f35",
+      "at": 34,
+      "fact": {
+        "kind": "phase",
+        "day": 1,
+        "phase": "night"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 1
+    },
+    {
+      "id": "f36",
+      "at": 35,
+      "fact": {
+        "kind": "phase",
+        "day": 2,
+        "phase": "morning"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 2
+    },
+    {
+      "id": "f37",
+      "at": 36,
+      "fact": {
+        "kind": "phase",
+        "day": 2,
+        "phase": "day"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 2
+    },
+    {
+      "id": "f38",
+      "at": 37,
+      "fact": {
+        "kind": "talk",
+        "day": 2,
+        "by": "F",
+        "mentions": ["E"]
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 2
+    },
+    {
+      "id": "f39",
+      "at": 38,
+      "fact": {
+        "kind": "co",
+        "day": 2,
+        "by": "F",
+        "role": "medium"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 2
+    },
+    {
+      "id": "f40",
+      "at": 39,
+      "fact": {
+        "kind": "medium",
+        "day": 2,
+        "by": "F",
+        "target": "E",
+        "result": "black"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 2
+    },
+    {
+      "id": "f41",
+      "at": 40,
+      "fact": {
+        "kind": "talk",
+        "day": 2,
+        "by": "H",
+        "mentions": ["D", "C"]
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 2
+    },
+    {
+      "id": "f42",
+      "at": 41,
+      "fact": {
+        "kind": "divine",
+        "day": 2,
+        "by": "H",
+        "target": "D",
+        "result": "white"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 2
+    },
+    {
+      "id": "f43",
+      "at": 42,
+      "fact": {
+        "kind": "talk",
+        "day": 2,
+        "by": "G",
+        "mentions": ["C"]
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 2
+    },
+    {
+      "id": "f44",
+      "at": 43,
+      "fact": {
+        "kind": "relation",
+        "day": 2,
+        "from": "G",
+        "to": "C",
+        "type": "question"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 2
+    },
+    {
+      "id": "f45",
+      "at": 44,
+      "fact": {
+        "kind": "talk",
+        "day": 2,
+        "by": "C",
+        "mentions": []
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 2
+    },
+    {
+      "id": "f46",
+      "at": 45,
+      "fact": {
+        "kind": "talk",
+        "day": 2,
+        "by": "B",
+        "mentions": []
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 2
+    },
+    {
+      "id": "f47",
+      "at": 46,
+      "fact": {
+        "kind": "talk",
+        "day": 2,
+        "by": "I",
+        "mentions": ["H", "B"]
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 2
+    },
+    {
+      "id": "f48",
+      "at": 47,
+      "fact": {
+        "kind": "talk",
+        "day": 2,
+        "by": "C",
+        "mentions": ["F"]
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 2
+    },
+    {
+      "id": "f49",
+      "at": 48,
+      "fact": {
+        "kind": "relation",
+        "day": 2,
+        "from": "C",
+        "to": "F",
+        "type": "answer"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 2
+    },
+    {
+      "id": "f50",
+      "at": 49,
+      "fact": {
+        "kind": "talk",
+        "day": 2,
+        "by": "B",
+        "mentions": ["F"]
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 2
+    },
+    {
+      "id": "f51",
+      "at": 50,
+      "fact": {
+        "kind": "relation",
+        "day": 2,
+        "from": "B",
+        "to": "F",
+        "type": "suspect"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 2
+    },
+    {
+      "id": "f52",
+      "at": 51,
+      "fact": {
+        "kind": "talk",
+        "day": 2,
+        "by": "H",
+        "mentions": ["F"]
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 2
+    },
+    {
+      "id": "f53",
+      "at": 52,
+      "fact": {
+        "kind": "relation",
+        "day": 2,
+        "from": "H",
+        "to": "F",
+        "type": "question"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 2
+    },
+    {
+      "id": "f54",
+      "at": 53,
+      "fact": {
+        "kind": "talk",
+        "day": 2,
+        "by": "F",
+        "mentions": ["A"]
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 2
+    },
+    {
+      "id": "f55",
+      "at": 54,
+      "fact": {
+        "kind": "talk",
+        "day": 2,
+        "by": "F",
+        "mentions": []
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 2
+    },
+    {
+      "id": "f56",
+      "at": 55,
+      "fact": {
+        "kind": "talk",
+        "day": 2,
+        "by": "B",
+        "mentions": ["F"]
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 2
+    },
+    {
+      "id": "f57",
+      "at": 56,
+      "fact": {
+        "kind": "voteDeclare",
+        "day": 2,
+        "by": "B",
+        "target": "F"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 2
+    },
+    {
+      "id": "f58",
+      "at": 57,
+      "fact": {
+        "kind": "talk",
+        "day": 2,
+        "by": "G",
+        "mentions": ["F"]
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 2
+    },
+    {
+      "id": "f59",
+      "at": 58,
+      "fact": {
+        "kind": "voteDeclare",
+        "day": 2,
+        "by": "G",
+        "target": "F"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 2
+    },
+    {
+      "id": "f60",
+      "at": 59,
+      "fact": {
+        "kind": "talk",
+        "day": 2,
+        "by": "I",
+        "mentions": ["F"]
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 2
+    },
+    {
+      "id": "f61",
+      "at": 60,
+      "fact": {
+        "kind": "voteDeclare",
+        "day": 2,
+        "by": "I",
+        "target": "F"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 2
+    },
+    {
+      "id": "f62",
+      "at": 61,
+      "fact": {
+        "kind": "phase",
+        "day": 2,
+        "phase": "vote"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 2
+    },
+    {
+      "id": "f63",
+      "at": 62,
+      "fact": {
+        "kind": "vote",
+        "day": 2,
+        "by": "A",
+        "target": "B",
+        "runoff": false
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 2
+    },
+    {
+      "id": "f64",
+      "at": 63,
+      "fact": {
+        "kind": "vote",
+        "day": 2,
+        "by": "B",
+        "target": "F",
+        "runoff": false
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 2
+    },
+    {
+      "id": "f65",
+      "at": 64,
+      "fact": {
+        "kind": "vote",
+        "day": 2,
+        "by": "C",
+        "target": "F",
+        "runoff": false
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 2
+    },
+    {
+      "id": "f66",
+      "at": 65,
+      "fact": {
+        "kind": "vote",
+        "day": 2,
+        "by": "D",
+        "target": "F",
+        "runoff": false
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 2
+    },
+    {
+      "id": "f67",
+      "at": 66,
+      "fact": {
+        "kind": "vote",
+        "day": 2,
+        "by": "F",
+        "target": "B",
+        "runoff": false
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 2
+    },
+    {
+      "id": "f68",
+      "at": 67,
+      "fact": {
+        "kind": "vote",
+        "day": 2,
+        "by": "G",
+        "target": "F",
+        "runoff": false
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 2
+    },
+    {
+      "id": "f69",
+      "at": 68,
+      "fact": {
+        "kind": "vote",
+        "day": 2,
+        "by": "H",
+        "target": "F",
+        "runoff": false
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 2
+    },
+    {
+      "id": "f70",
+      "at": 69,
+      "fact": {
+        "kind": "vote",
+        "day": 2,
+        "by": "I",
+        "target": "F",
+        "runoff": false
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 2
+    },
+    {
+      "id": "f71",
+      "at": 70,
+      "fact": {
+        "kind": "execute",
+        "day": 2,
+        "target": "F"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 2
+    },
+    {
+      "id": "f72",
+      "at": 71,
+      "fact": {
+        "kind": "phase",
+        "day": 2,
+        "phase": "execution"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 2
+    },
+    {
+      "id": "f73",
+      "at": 72,
+      "fact": {
+        "kind": "phase",
+        "day": 2,
+        "phase": "night"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 2
+    },
+    {
+      "id": "f74",
+      "at": 73,
+      "fact": {
+        "kind": "phase",
+        "day": 3,
+        "phase": "morning"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 3
+    },
+    {
+      "id": "f75",
+      "at": 74,
+      "fact": {
+        "kind": "attack",
+        "day": 3,
+        "target": "H"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 3
+    },
+    {
+      "id": "f76",
+      "at": 75,
+      "fact": {
+        "kind": "phase",
+        "day": 3,
+        "phase": "day"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 3
+    },
+    {
+      "id": "f77",
+      "at": 76,
+      "fact": {
+        "kind": "talk",
+        "day": 3,
+        "by": "B",
+        "mentions": ["A"]
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 3
+    },
+    {
+      "id": "f78",
+      "at": 77,
+      "fact": {
+        "kind": "relation",
+        "day": 3,
+        "from": "B",
+        "to": "A",
+        "type": "suspect"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 3
+    },
+    {
+      "id": "f79",
+      "at": 78,
+      "fact": {
+        "kind": "talk",
+        "day": 3,
+        "by": "D",
+        "mentions": ["H"]
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 3
+    },
+    {
+      "id": "f80",
+      "at": 79,
+      "fact": {
+        "kind": "talk",
+        "day": 3,
+        "by": "C",
+        "mentions": []
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 3
+    },
+    {
+      "id": "f81",
+      "at": 80,
+      "fact": {
+        "kind": "talk",
+        "day": 3,
+        "by": "C",
+        "mentions": ["A"]
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 3
+    },
+    {
+      "id": "f82",
+      "at": 81,
+      "fact": {
+        "kind": "relation",
+        "day": 3,
+        "from": "C",
+        "to": "A",
+        "type": "question"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 3
+    },
+    {
+      "id": "f83",
+      "at": 82,
+      "fact": {
+        "kind": "talk",
+        "day": 3,
+        "by": "D",
+        "mentions": ["B"]
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 3
+    },
+    {
+      "id": "f84",
+      "at": 83,
+      "fact": {
+        "kind": "relation",
+        "day": 3,
+        "from": "D",
+        "to": "B",
+        "type": "suspect"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 3
+    },
+    {
+      "id": "f85",
+      "at": 84,
+      "fact": {
+        "kind": "talk",
+        "day": 3,
+        "by": "I",
+        "mentions": ["D"]
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 3
+    },
+    {
+      "id": "f86",
+      "at": 85,
+      "fact": {
+        "kind": "relation",
+        "day": 3,
+        "from": "I",
+        "to": "D",
+        "type": "question"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 3
+    },
+    {
+      "id": "f87",
+      "at": 86,
+      "fact": {
+        "kind": "talk",
+        "day": 3,
+        "by": "B",
+        "mentions": ["H"]
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 3
+    },
+    {
+      "id": "f88",
+      "at": 87,
+      "fact": {
+        "kind": "talk",
+        "day": 3,
+        "by": "B",
+        "mentions": []
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 3
+    },
+    {
+      "id": "f89",
+      "at": 88,
+      "fact": {
+        "kind": "talk",
+        "day": 3,
+        "by": "D",
+        "mentions": []
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 3
+    },
+    {
+      "id": "f90",
+      "at": 89,
+      "fact": {
+        "kind": "talk",
+        "day": 3,
+        "by": "C",
+        "mentions": ["B"]
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 3
+    },
+    {
+      "id": "f91",
+      "at": 90,
+      "fact": {
+        "kind": "voteDeclare",
+        "day": 3,
+        "by": "C",
+        "target": "B"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 3
+    },
+    {
+      "id": "f92",
+      "at": 91,
+      "fact": {
+        "kind": "talk",
+        "day": 3,
+        "by": "G",
+        "mentions": ["B"]
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 3
+    },
+    {
+      "id": "f93",
+      "at": 92,
+      "fact": {
+        "kind": "voteDeclare",
+        "day": 3,
+        "by": "G",
+        "target": "B"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 3
+    },
+    {
+      "id": "f94",
+      "at": 93,
+      "fact": {
+        "kind": "phase",
+        "day": 3,
+        "phase": "vote"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 3
+    },
+    {
+      "id": "f95",
+      "at": 94,
+      "fact": {
+        "kind": "vote",
+        "day": 3,
+        "by": "A",
+        "target": "B",
+        "runoff": false
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 3
+    },
+    {
+      "id": "f96",
+      "at": 95,
+      "fact": {
+        "kind": "vote",
+        "day": 3,
+        "by": "B",
+        "target": "A",
+        "runoff": false
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 3
+    },
+    {
+      "id": "f97",
+      "at": 96,
+      "fact": {
+        "kind": "vote",
+        "day": 3,
+        "by": "C",
+        "target": "B",
+        "runoff": false
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 3
+    },
+    {
+      "id": "f98",
+      "at": 97,
+      "fact": {
+        "kind": "vote",
+        "day": 3,
+        "by": "D",
+        "target": "B",
+        "runoff": false
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 3
+    },
+    {
+      "id": "f99",
+      "at": 98,
+      "fact": {
+        "kind": "vote",
+        "day": 3,
+        "by": "G",
+        "target": "B",
+        "runoff": false
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 3
+    },
+    {
+      "id": "f100",
+      "at": 99,
+      "fact": {
+        "kind": "vote",
+        "day": 3,
+        "by": "I",
+        "target": "B",
+        "runoff": false
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 3
+    },
+    {
+      "id": "f101",
+      "at": 100,
+      "fact": {
+        "kind": "execute",
+        "day": 3,
+        "target": "B"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 3
+    },
+    {
+      "id": "f102",
+      "at": 101,
+      "fact": {
+        "kind": "phase",
+        "day": 3,
+        "phase": "execution"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 3
+    },
+    {
+      "id": "f103",
+      "at": 102,
+      "fact": {
+        "kind": "phase",
+        "day": 3,
+        "phase": "night"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 3
+    },
+    {
+      "id": "f104",
+      "at": 103,
+      "fact": {
+        "kind": "phase",
+        "day": 4,
+        "phase": "morning"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 4
+    },
+    {
+      "id": "f105",
+      "at": 104,
+      "fact": {
+        "kind": "attack",
+        "day": 4,
+        "target": "C"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 4
+    },
+    {
+      "id": "f106",
+      "at": 105,
+      "fact": {
+        "kind": "phase",
+        "day": 4,
+        "phase": "day"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 4
+    },
+    {
+      "id": "f107",
+      "at": 106,
+      "fact": {
+        "kind": "talk",
+        "day": 4,
+        "by": "D",
+        "mentions": []
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 4
+    },
+    {
+      "id": "f108",
+      "at": 107,
+      "fact": {
+        "kind": "talk",
+        "day": 4,
+        "by": "G",
+        "mentions": []
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 4
+    },
+    {
+      "id": "f109",
+      "at": 108,
+      "fact": {
+        "kind": "talk",
+        "day": 4,
+        "by": "D",
+        "mentions": ["A"]
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 4
+    },
+    {
+      "id": "f110",
+      "at": 109,
+      "fact": {
+        "kind": "relation",
+        "day": 4,
+        "from": "D",
+        "to": "A",
+        "type": "suspect"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 4
+    },
+    {
+      "id": "f111",
+      "at": 110,
+      "fact": {
+        "kind": "talk",
+        "day": 4,
+        "by": "G",
+        "mentions": ["H"]
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 4
+    },
+    {
+      "id": "f112",
+      "at": 111,
+      "fact": {
+        "kind": "talk",
+        "day": 4,
+        "by": "D",
+        "mentions": ["A"]
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 4
+    },
+    {
+      "id": "f113",
+      "at": 112,
+      "fact": {
+        "kind": "voteDeclare",
+        "day": 4,
+        "by": "D",
+        "target": "A"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 4
+    },
+    {
+      "id": "f114",
+      "at": 113,
+      "fact": {
+        "kind": "phase",
+        "day": 4,
+        "phase": "vote"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 4
+    },
+    {
+      "id": "f115",
+      "at": 114,
+      "fact": {
+        "kind": "vote",
+        "day": 4,
+        "by": "A",
+        "target": "D",
+        "runoff": false
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 4
+    },
+    {
+      "id": "f116",
+      "at": 115,
+      "fact": {
+        "kind": "vote",
+        "day": 4,
+        "by": "D",
+        "target": "A",
+        "runoff": false
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 4
+    },
+    {
+      "id": "f117",
+      "at": 116,
+      "fact": {
+        "kind": "vote",
+        "day": 4,
+        "by": "G",
+        "target": "A",
+        "runoff": false
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 4
+    },
+    {
+      "id": "f118",
+      "at": 117,
+      "fact": {
+        "kind": "vote",
+        "day": 4,
+        "by": "I",
+        "target": "A",
+        "runoff": false
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 4
+    },
+    {
+      "id": "f119",
+      "at": 118,
+      "fact": {
+        "kind": "execute",
+        "day": 4,
+        "target": "A"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 4
+    },
+    {
+      "id": "f120",
+      "at": 119,
+      "fact": {
+        "kind": "phase",
+        "day": 4,
+        "phase": "execution"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 4
+    },
+    {
+      "id": "f121",
+      "at": 120,
+      "fact": {
+        "kind": "phase",
+        "day": 4,
+        "phase": "night"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 4
+    },
+    {
+      "id": "f122",
+      "at": 121,
+      "fact": {
+        "kind": "phase",
+        "day": 5,
+        "phase": "morning"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 5
+    },
+    {
+      "id": "f123",
+      "at": 122,
+      "fact": {
+        "kind": "attack",
+        "day": 5,
+        "target": "D"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 5
+    },
+    {
+      "id": "f124",
+      "at": 123,
+      "fact": {
+        "kind": "phase",
+        "day": 5,
+        "phase": "ended"
+      },
+      "status": "confirmed",
+      "gameId": "review-fixture",
+      "day": 5
+    }
+  ],
+  "secrets": [
+    {
+      "gameId": "review-fixture",
+      "kind": "knowledge",
+      "plain": {
+        "A": {
+          "self": "A",
+          "role": "madman",
+          "privateResults": []
+        },
+        "B": {
+          "self": "B",
+          "role": "villager",
+          "privateResults": []
+        },
+        "C": {
+          "self": "C",
+          "role": "knight",
+          "privateResults": [
+            {
+              "kind": "guard",
+              "day": 2,
+              "by": "C",
+              "target": "H"
+            },
+            {
+              "kind": "guard",
+              "day": 3,
+              "by": "C",
+              "target": "D"
+            },
+            {
+              "kind": "guard",
+              "day": 4,
+              "by": "C",
+              "target": "G"
+            }
+          ]
+        },
+        "D": {
+          "self": "D",
+          "role": "villager",
+          "privateResults": []
+        },
+        "E": {
+          "self": "E",
+          "role": "werewolf",
+          "wolfMates": ["I"],
+          "privateResults": []
+        },
+        "F": {
+          "self": "F",
+          "role": "medium",
+          "privateResults": [
+            {
+              "kind": "medium",
+              "day": 2,
+              "by": "F",
+              "target": "E",
+              "result": "black"
+            }
+          ]
+        },
+        "G": {
+          "self": "G",
+          "role": "villager",
+          "privateResults": []
+        },
+        "H": {
+          "self": "H",
+          "role": "seer",
+          "privateResults": [
+            {
+              "kind": "divine",
+              "day": 1,
+              "by": "H",
+              "target": "C",
+              "result": "white"
+            },
+            {
+              "kind": "divine",
+              "day": 2,
+              "by": "H",
+              "target": "D",
+              "result": "white"
+            },
+            {
+              "kind": "divine",
+              "day": 3,
+              "by": "H",
+              "target": "B",
+              "result": "white"
+            }
+          ]
+        },
+        "I": {
+          "self": "I",
+          "role": "werewolf",
+          "wolfMates": ["E"],
+          "privateResults": []
+        }
+      },
+      "schemaVersion": 1
+    }
+  ],
+  "yourRole": "madman"
+}

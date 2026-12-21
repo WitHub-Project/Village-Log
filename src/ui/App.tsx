@@ -3,6 +3,7 @@ import { useHashLocation } from 'wouter-preact/use-hash-location';
 import { Button } from './components';
 import { Home } from './screens/Home';
 import { Page } from './screens/Page';
+import { Review } from './screens/Review';
 import { Settings } from './screens/Settings';
 import { SoloSetup } from './screens/SoloSetup';
 
@@ -51,9 +52,7 @@ export function App() {
         <Route path="/game/:id/log">
           <GamePage title="ログ" />
         </Route>
-        <Route path="/game/:id/review">
-          <GamePage title="振り返り" />
-        </Route>
+        <Route path="/game/:id/review" component={Review} />
         <Route path="/settings" component={Settings} />
         <Route component={NotFound} />
       </Switch>
