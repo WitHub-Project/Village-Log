@@ -10,7 +10,7 @@
 
 ## 決定
 
-- まとめたファイル `vendor/withub-project-witcore-0.2.0.tgz` をリポジトリに入れて読む（`file:`）。寄り添いノートと同じファイル
+- まとめたファイル `vendor/withub-project-witcore-0.2.0.tgz` をリポジトリに入れて読む（`file:`）。Wit-Core の `f45ca99` から作ったもので、寄り添いノートと同じファイル
 - `src/domain/ports/witcore.ts` は、写した型をやめて witcore の型の再輸出にする
 - アドバイスの順位づけは witcore の `rank` を使い、domain の参照実装（`referenceRank`）は消す
 - ゲームの記録の `versions.aiCore` には、つないだ witcore の版を入れる（これまでは `fake`）
