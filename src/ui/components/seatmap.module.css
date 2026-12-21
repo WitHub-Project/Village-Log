@@ -1,0 +1,108 @@
+.map {
+  position: relative;
+  width: min(92vw, 420px);
+  aspect-ratio: 1;
+  margin: 0 auto;
+  touch-action: none;
+  user-select: none;
+}
+.table {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.tableShape {
+  fill: var(--color-surface);
+  stroke: var(--color-border);
+  stroke-width: 0.01;
+}
+.seat {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 2px solid var(--color-border);
+  background: var(--color-surface-2);
+  color: var(--color-text-strong);
+  font: inherit;
+  font-size: var(--font-size-small);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  transition: transform 80ms;
+}
+.seat:disabled {
+  color: var(--color-muted);
+  border-style: dashed;
+  cursor: not-allowed;
+}
+.seatName {
+  max-width: 48px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.next {
+  transform: translate(-50%, -50%) scale(1.25);
+  border-color: var(--color-advice);
+}
+.nextMark {
+  position: absolute;
+  top: -10px;
+  right: -6px;
+  font-size: 11px;
+  background: var(--color-advice);
+  color: var(--color-on-primary);
+  border-radius: 8px;
+  padding: 0 4px;
+}
+.selected {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+.center {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  border: 3px solid var(--color-primary);
+  background: var(--color-surface-2);
+  color: var(--color-text-strong);
+  font: inherit;
+  font-weight: 600;
+  touch-action: none;
+}
+.live {
+  background: var(--color-danger);
+  border-color: var(--color-danger);
+  color: var(--color-on-primary);
+}
+/* 直前の発言カードはマップの下（手前の自分の席に重ねない） */
+.card {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 4px);
+  transform: translateX(-50%);
+  max-width: 80%;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-small);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-strong);
+  font-size: var(--font-size-small);
+  touch-action: none;
+  cursor: grab;
+}
+.cardSpeaker {
+  display: block;
+  color: var(--color-muted);
+  font-size: 12px;
+}

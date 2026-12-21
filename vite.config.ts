@@ -16,6 +16,7 @@ const diagnostics = {
   cpuWorker: root('diagnostics/cpu-worker.html'),
   brainWorker: root('diagnostics/brain-worker.html'),
   speechWorker: root('diagnostics/speech-worker.html'),
+  seatmap: root('diagnostics/seatmap.html'),
   bench: root('bench.html'),
   components: root('components.html'),
 };

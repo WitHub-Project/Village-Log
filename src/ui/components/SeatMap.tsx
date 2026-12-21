@@ -1,0 +1,191 @@
+import { useRef, useState } from 'preact/hooks';
+import { pickSeatAt, type SeatModel } from '@app/real/seatmap';
+import s from './seatmap.module.css';
+
+/**
+ * 座席マップ（REAL-04。仕様 4.1、設計 10.2）。
+ * - 中央ボタンを押すと録音を始め、話者の方向へ24px以上滑らせると席を選ぶ（8°のヒステリシス）。動かさなければ話者未定
+ * - 話者未定の録音中・直後に席をタップすると話者が決まる。席の長押しでもその人の録音を始める
+ * - 直前の発言カードを席へドラッグすると話者を付け替える
+ * - 次の話者候補は大きく表示し、死亡した人の席は薄くして選べない。選んだら席ごとの長さで振動する（iPhone は表示だけ）
+ */
+export interface SeatMapPlayer {
+  readonly id: string;
+  readonly name: string;
+  readonly alive: boolean;
+  readonly you?: boolean;
+  /** 自分の席の記号（役職名は出さない。仕様 2.3）。 */
+  readonly mark?: string;
+}
+
+export interface SeatMapProps {
+  readonly seats: readonly SeatModel[];
+  readonly players: readonly SeatMapPlayer[];
+  readonly next: readonly string[];
+  readonly recording: boolean;
+  /** いまの録音（または直前の話者未定の録音）の話者。 */
+  readonly speaker: string | null;
+  /** 直前の録音の話者が未定で、タップを待っている。 */
+  readonly awaitingSpeaker: boolean;
+  readonly lastCard?: { readonly text: string; readonly speaker?: string };
+  readonly onStart: (speaker: string | null) => void;
+  readonly onSpeaker: (speaker: string | null) => void;
+  readonly onEnd: () => void;
+  readonly onAssign: (seat: string) => void;
+  readonly onReassign: (seat: string) => void;
+}
+
+const VIEW = 2.7;
+const pos = (v: number) => `${((v + VIEW / 2) / VIEW) * 100}%`;
+const LONG_PRESS_MS = 500;
+const vibrate = (ms: number) => {
+  if (typeof navigator !== 'undefined' && 'vibrate' in navigator) navigator.vibrate(ms);
+};
+
+export function SeatMap(props: SeatMapProps) {
+  const { seats, players } = props;
+  const alive = new Set(players.filter((p) => p.alive).map((p) => p.id));
+  const byId = new Map(players.map((p) => [p.id, p]));
+  const swipe = useRef<{ x: number; y: number; current: string | null } | null>(null);
+  const press = useRef<{ seat: string; timer: ReturnType<typeof setTimeout>; long: boolean } | null>(null);
+  const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
+  const dragStart = useRef<{ x: number; y: number } | null>(null);
+
+  const select = (seat: string | null) => {
+    if (seat) vibrate(seats.find((x) => x.id === seat)?.vibrateMs ?? 30);
+    props.onSpeaker(seat);
+  };
+
+  return (
+    <div class={s['map']} data-recording={props.recording}>
+      <svg class={s['table']} viewBox={`${-VIEW / 2} ${-VIEW / 2} ${VIEW} ${VIEW}`} aria-hidden="true">
+        <circle r="0.85" class={s['tableShape']} />
+      </svg>
+
+      {seats.map((seat) => {
+        const p = byId.get(seat.id);
+        const dead = !alive.has(seat.id);
+        const next = props.next.includes(seat.id);
+        const selected = props.speaker === seat.id;
+        return (
+          <button
+            key={seat.id}
+            type="button"
+            class={`${s['seat']} ${next ? s['next'] : ''} ${selected ? s['selected'] : ''}`}
+            style={{ left: pos(seat.x), top: pos(seat.y) }}
+            data-seat={seat.id}
+            data-selected={selected ? 'true' : undefined}
+            disabled={dead}
+            aria-pressed={selected}
+            aria-label={`${p?.name ?? seat.id}${p?.mark ? `（${p.mark}）` : ''}${next ? '次の話者候補' : ''}${dead ? '（死亡）' : ''}`}
+            onPointerDown={(e) => {
+              if (dead || props.recording || props.awaitingSpeaker) return;
+              const id = seat.id;
+              press.current = {
+                seat: id,
+                long: false,
+                timer: setTimeout(() => {
+                  if (!press.current) return;
+                  press.current.long = true;
+                  vibrate(seat.vibrateMs);
+                  props.onStart(id);
+                }, LONG_PRESS_MS),
+              };
+              (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+            }}
+            onPointerUp={() => {
+              const pr = press.current;
+              press.current = null;
+              if (pr) {
+                clearTimeout(pr.timer);
+                if (pr.long) props.onEnd();
+              }
+            }}
+            onClick={() => {
+              if (dead) return;
+              if (props.recording || props.awaitingSpeaker) props.onAssign(seat.id);
+            }}
+          >
+            <span class={s['seatName']} aria-hidden="true">
+              {p?.name ?? seat.id}
+              {p?.mark ? ` ${p.mark}` : ''}
+            </span>
+            {next && (
+              <span class={s['nextMark']} aria-hidden="true">
+                次
+              </span>
+            )}
+          </button>
+        );
+      })}
+
+      <button
+        type="button"
+        class={`${s['center']} ${props.recording ? s['live'] : ''}`}
+        aria-label={props.recording ? '録音中（指を離すと終わる）' : '押して話す（話者の方向へ滑らせる）'}
+        onPointerDown={(e) => {
+          (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+          swipe.current = { x: e.clientX, y: e.clientY, current: null };
+          props.onStart(null);
+        }}
+        onPointerMove={(e) => {
+          const sw = swipe.current;
+          if (!sw) return;
+          const next = pickSeatAt(seats, alive, e.clientX - sw.x, e.clientY - sw.y, sw.current);
+          if (next !== sw.current) {
+            sw.current = next;
+            select(next);
+          }
+        }}
+        onPointerUp={() => {
+          if (!swipe.current) return;
+          swipe.current = null;
+          props.onEnd();
+        }}
+        onPointerCancel={() => {
+          if (!swipe.current) return;
+          swipe.current = null;
+          props.onEnd();
+        }}
+      >
+        {props.recording ? '録音中' : '話す'}
+      </button>
+
+      {props.lastCard && (
+        <div
+          class={s['card']}
+          role="note"
+          aria-label="直前の発言（席へドラッグすると話者を付け替える）"
+          style={
+            drag
+              ? { transform: `translate(calc(-50% + ${drag.x}px), ${drag.y}px)`, pointerEvents: 'none' }
+              : undefined
+          }
+          onPointerDown={(e) => {
+            (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+            dragStart.current = { x: e.clientX, y: e.clientY };
+            setDrag({ x: 0, y: 0 });
+          }}
+          onPointerMove={(e) => {
+            if (dragStart.current)
+              setDrag({ x: e.clientX - dragStart.current.x, y: e.clientY - dragStart.current.y });
+          }}
+          onPointerUp={(e) => {
+            dragStart.current = null;
+            setDrag(null);
+            const el = document
+              .elementsFromPoint(e.clientX, e.clientY)
+              .find((x) => x instanceof HTMLElement && x.dataset['seat']) as HTMLElement | undefined;
+            const id = el?.dataset['seat'];
+            if (id && alive.has(id) && id !== props.lastCard?.speaker) props.onReassign(id);
+          }}
+        >
+          <span class={s['cardSpeaker']}>
+            {props.lastCard.speaker ? (byId.get(props.lastCard.speaker)?.name ?? '') : '話者未定'}
+          </span>
+          {props.lastCard.text}
+        </div>
+      )}
+    </div>
+  );
+}
