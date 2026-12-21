@@ -6,7 +6,7 @@ import type { Assessment } from '@domain/inference/weights';
 import { firstPlayers, logOf, P, regulationOf } from '@domain/test-support/builders';
 import { playSolo, soloGame } from '@domain/test-support/solo';
 import type { Fact, PlayerId, Role } from '@domain/types';
-import { buildReview, reasonsOf, type ReviewInput } from './review';
+import { buildReview, reasonsOf, wolfRanking, type Review, type ReviewInput } from './review';
 
 const rules = rulesJson as unknown as RulesContent;
 const NAMES: Record<string, string> = { A: 'あなた', B: 'アリス', C: 'タク', D: 'ミオ', E: 'ケイ' };
@@ -135,5 +135,55 @@ describe('振り返り（APP-03）', () => {
     expect(r.wolves).toHaveLength(2);
     for (const v of r.votes) expect(v.hit).toBe(state.secrets.roles[v.target] === 'werewolf');
     expect(r.won).toBe(state.winner === 'village');
+  });
+});
+
+describe('人狼度の当たり方（REAL-12）', () => {
+  const players = (wolf: string): Review['players'] =>
+    (['A', 'B', 'C', 'D'] as const).map((x) => ({
+      player: P[x],
+      name: x,
+      role: x === wolf ? 'werewolf' : 'villager',
+      team: x === wolf ? 'wolf' : 'village',
+      alive: true,
+      you: x === 'A',
+    }));
+  const review = (wolf: string, days: Partial<Record<'A' | 'B' | 'C' | 'D', number>>[]): Review => ({
+    players: players(wolf),
+    days: days.map((d, i) => ({
+      day: i + 1,
+      yours: Object.fromEntries(Object.entries(d).map(([k, v]) => [P[k as 'A'], v])),
+      cpu: {},
+    })),
+    votes: [],
+    wolves: [],
+  });
+
+  it('各日の上位（人狼の数だけ。あなたを除く）に人狼が入ったかと、全体の割合', () => {
+    const r = wolfRanking(
+      review('C', [
+        { A: 0.9, B: 0.5, C: 0.4, D: 0.1 },
+        { B: 0.3, C: 0.6, D: 0.3 },
+      ]),
+      P.A,
+    );
+    expect(r.days).toEqual([
+      { day: 1, top: [P.B], hits: 0, wolves: 1 },
+      { day: 2, top: [P.C], hits: 1, wolves: 1 },
+    ]);
+    expect(r.rate).toBe(0.5);
+  });
+
+  it('同じ値なら席順。あなたが人狼なら数えない。記録係（あなたなし）は全員から選ぶ', () => {
+    expect(wolfRanking(review('C', [{ B: 0.5, C: 0.5, D: 0.5 }]), P.A).days[0]!.top).toEqual([P.B]);
+    expect(wolfRanking(review('A', [{ B: 0.5 }]), P.A)).toEqual({
+      days: [{ day: 1, top: [], hits: 0, wolves: 0 }],
+    });
+    expect(wolfRanking(review('A', [{ A: 0.8, B: 0.5 }])).days[0]).toEqual({
+      day: 1,
+      top: [P.A],
+      hits: 1,
+      wolves: 1,
+    });
   });
 });

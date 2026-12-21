@@ -82,6 +82,7 @@ function Table({
         <nav aria-label="画面の切り替え" class={s['switch']}>
           <Link href={`/game/${gid}/board`}>盤面</Link>
           <Link href={`/game/${gid}/log`}>ログ</Link>
+          <Link href={`/game/${gid}/review`}>ゲームを終える（役職を入れて振り返る）</Link>
         </nav>
         <section class={s['status']} aria-label="いまの状況">
           <span>{screen.title}</span>

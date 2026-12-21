@@ -1,10 +1,19 @@
 import { useEffect, useState } from 'preact/hooks';
 import { useParams } from 'wouter-preact';
-import { loadReview, loadSoloStats, type ReviewLoad, type SoloStatsView } from '@app/review/load';
+import {
+  loadReview,
+  loadSoloStats,
+  saveAdviceFeedback,
+  saveRealResult,
+  type AdviceFeedback,
+  type ReviewLoad,
+  type SoloStatsView,
+} from '@app/review/load';
+import { REAL_ROLES } from '@app/real/setup';
 import type { Review as ReviewData } from '@app/review/review';
 import { ADVICE_TYPE_LABELS } from '@app/advice/advise';
 import { roleLabel } from '@app/solo/setup';
-import { Card, Tag } from '../components';
+import { Button, Card, Tag } from '../components';
 import { Page } from './Page';
 import s from './screens.module.css';
 
@@ -28,8 +37,17 @@ export function Review() {
   const { id } = useParams<{ id: string }>();
   const [load, setLoad] = useState<ReviewLoad | undefined>();
   const [stats, setStats] = useState<SoloStatsView | undefined>();
+  const [feedback, setFeedback] = useState<AdviceFeedback>({});
+  const reload = () =>
+    void loadReview(id).then(
+      (l) => {
+        setLoad(l);
+        if (l.kind === 'ready') setFeedback(l.feedback);
+      },
+      () => setLoad({ kind: 'missing' }),
+    );
   useEffect(() => {
-    void loadReview(id).then(setLoad, () => setLoad({ kind: 'missing' }));
+    reload();
     void loadSoloStats().then(setStats);
   }, [id]);
   return (
@@ -39,7 +57,37 @@ export function Review() {
         <p role="alert">この対局はまだ終わっていません。終わってから振り返れます。</p>
       )}
       {load?.kind === 'noRoles' && <p role="alert">全員の役職が分からないので、振り返りを作れません。</p>}
+      {load?.kind === 'enterRoles' && <EnterRoles id={id} load={load} onDone={reload} />}
       {load?.kind === 'ready' && <ReviewBody review={load.review} winner={load.winner} />}
+      {load?.kind === 'ready' && load.ranking.days.length > 0 && (
+        <Card title="人狼度の当たり方">
+          <p>
+            各日の人狼度の上位に、実際の人狼が入った割合: <strong>{pct(load.ranking.rate)}</strong>
+          </p>
+          <table class={s['table']}>
+            <thead>
+              <tr>
+                <th scope="col">日</th>
+                <th scope="col">上位</th>
+                <th scope="col">当たり</th>
+              </tr>
+            </thead>
+            <tbody>
+              {load.ranking.days.map((d) => (
+                <tr key={d.day}>
+                  <th scope="row">{d.day}日目</th>
+                  <td>
+                    {d.top.map((p) => load.review.players.find((x) => x.player === p)?.name ?? p).join('・')}
+                  </td>
+                  <td>
+                    {d.hits}/{d.wolves}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
+      )}
       {load?.kind === 'ready' && load.moments.length > 0 && (
         <Card title="勝負どころ">
           {load.moments.map((m) => (
@@ -52,6 +100,27 @@ export function Review() {
                   <li key={a.id}>
                     <Tag tone="advice">{ADVICE_TYPE_LABELS[a.type]}</Tag>
                     <span>{a.text}</span>
+                    <span class={s['feedback']} role="group" aria-label={`「${a.text}」の記録`}>
+                      {(
+                        [
+                          ['used', '使った'],
+                          ['helped', '役に立った'],
+                        ] as const
+                      ).map(([mark, label]) => (
+                        <Button
+                          key={mark}
+                          variant="ghost"
+                          aria-pressed={feedback[a.id]?.[mark] === true}
+                          onClick={() =>
+                            void saveAdviceFeedback(id, a.id, mark, feedback[a.id]?.[mark] !== true).then(
+                              setFeedback,
+                            )
+                          }
+                        >
+                          {label}
+                        </Button>
+                      ))}
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -236,6 +305,95 @@ function Stats({ stats }: { readonly stats: SoloStatsView }) {
           </tbody>
         </table>
       )}
+    </Card>
+  );
+}
+
+/** リアルの村: 実際の役職と勝ち負けを入れる（REAL-12・F-13）。 */
+function EnterRoles({
+  id,
+  load,
+  onDone,
+}: {
+  readonly id: string;
+  readonly load: Extract<ReviewLoad, { kind: 'enterRoles' }>;
+  readonly onDone: () => void;
+}) {
+  const [roles, setRoles] = useState<Record<string, string>>({ ...load.known });
+  const [winner, setWinner] = useState<'village' | 'wolf' | undefined>();
+  const [errors, setErrors] = useState<string[]>([]);
+  const choices = REAL_ROLES.filter((r) => load.roles[r] > 0);
+  return (
+    <Card title="実際の役職を入れる">
+      <p class={s['help']}>ゲームの後に、全員の役職と勝った陣営を入れると振り返りを見られます。</p>
+      <form
+        class={s['form']}
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!winner) {
+            setErrors(['勝った陣営を選んでください']);
+            return;
+          }
+          void saveRealResult(id, roles as Record<string, never>, winner, Date.now()).then((errs) => {
+            setErrors(errs);
+            if (errs.length === 0) onDone();
+          });
+        }}
+      >
+        <ol class={s['seatList']}>
+          {load.players.map((p) => (
+            <li key={p.id}>
+              <label class={s['field']}>
+                {p.name}の役職
+                <select
+                  value={roles[p.id] ?? ''}
+                  onChange={(e) => setRoles((r) => ({ ...r, [p.id]: e.currentTarget.value }))}
+                >
+                  <option value="">選んでください</option>
+                  {choices.map((r) => (
+                    <option key={r} value={r}>
+                      {roleLabel(r)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </li>
+          ))}
+        </ol>
+        <fieldset class={s['fieldset']}>
+          <legend>勝った陣営</legend>
+          <label class={s['choice']}>
+            <input
+              type="radio"
+              name="winner"
+              checked={winner === 'village'}
+              onChange={() => setWinner('village')}
+            />
+            村人陣営
+          </label>
+          <label class={s['choice']}>
+            <input
+              type="radio"
+              name="winner"
+              checked={winner === 'wolf'}
+              onChange={() => setWinner('wolf')}
+            />
+            人狼陣営
+          </label>
+        </fieldset>
+        {errors.length > 0 && (
+          <div role="alert">
+            <ul class={s['errors']} aria-label="直すところ">
+              {errors.map((e) => (
+                <li key={e}>{e}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+        <Button type="submit" variant="primary">
+          振り返りを見る
+        </Button>
+      </form>
     </Card>
   );
 }

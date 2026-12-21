@@ -1099,7 +1099,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm e2e tests/e2e/speech-worker.spec.ts --project real-engine` が成功し、実機の計測結果が `docs/perf/` にある
   - 参照: 設計 5.1・8・11.4、仕様 4
 
-- [ ] **REAL-12** リアルの振り返り `M`
+- [x] **REAL-12** リアルの振り返り `M`（完了 2026-12-21）
   - 依存: REAL-06, APP-03, UI-09, ADV-07
   - 内容: ゲームの後に実際の役職を入れてから振り返りを表示する（F-13）。人狼度の当たり方（各日の人狼度の上位に実際の人狼が入ったか）を出し、アドバイスに「使った／役に立った」を付けて端末内に記録する（仕様 11.1。送信しない）
   - 完了条件: `pnpm e2e tests/e2e/real-review.spec.ts` が成功する

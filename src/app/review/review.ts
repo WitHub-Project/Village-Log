@@ -191,3 +191,40 @@ export function buildReview(input: ReviewInput): Review {
     ...(input.winner ? { won: input.winner === yourTeam } : {}),
   };
 }
+
+export interface WolfRankDay {
+  readonly day: number;
+  /** その日の人狼度の上位（人狼の数だけ。あなたを除く）。 */
+  readonly top: readonly PlayerId[];
+  /** 上位に入った実際の人狼の数。 */
+  readonly hits: number;
+  readonly wolves: number;
+}
+
+/**
+ * 人狼度の当たり方（REAL-12。仕様 11.1）: 各日の人狼度の上位（人狼の数だけ）に、実際の人狼が何人入ったか。
+ * 同じ値なら席順。あなた（exclude。記録係なら無し）は除く。
+ */
+export function wolfRanking(
+  review: Review,
+  exclude?: PlayerId,
+): {
+  readonly days: readonly WolfRankDay[];
+  readonly rate?: number;
+} {
+  const wolves = review.players.filter((p) => p.role === 'werewolf');
+  const wolfIds = new Set(wolves.map((p) => p.player));
+  const candidates = review.players.filter((p) => p.player !== exclude).map((p) => p.player);
+  const days = review.days.map((d): WolfRankDay => {
+    const k = Math.min(wolves.filter((w) => w.player !== exclude).length, candidates.length);
+    const top = [...candidates]
+      .map((p, i) => ({ p, i, w: d.yours[p] ?? 0 }))
+      .sort((a, b) => b.w - a.w || a.i - b.i)
+      .slice(0, k)
+      .map((x) => x.p);
+    return { day: d.day, top, hits: top.filter((p) => wolfIds.has(p)).length, wolves: k };
+  });
+  const total = days.reduce((n, d) => n + d.wolves, 0);
+  const hit = days.reduce((n, d) => n + d.hits, 0);
+  return { days, ...(total > 0 ? { rate: hit / total } : {}) };
+}
