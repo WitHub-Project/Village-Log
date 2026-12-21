@@ -874,7 +874,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm e2e tests/e2e/components.spec.ts` が成功する（見本の表示と axe の違反0件）
   - 参照: 仕様 8.1
 
-- [ ] **UI-02** ルーターとアプリの枠 `S`
+- [x] **UI-02** ルーターとアプリの枠 `S`（完了 2026-12-21）
   - 依存: UI-01
   - 内容: wouter-preact のハッシュルーター（設計 10.1 の9ルート）。戻る操作をしても進行中のゲームは保存済みで「続きから」で戻れる。見つからないページ
   - 完了条件: `pnpm e2e tests/e2e/routes.spec.ts` が成功する

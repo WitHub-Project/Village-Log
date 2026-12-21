@@ -52,7 +52,8 @@
     "workbox-expiration": "7.4.1",
     "workbox-precaching": "7.4.1",
     "workbox-routing": "7.4.1",
-    "workbox-strategies": "7.4.1"
+    "workbox-strategies": "7.4.1",
+    "wouter-preact": "3.13.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
