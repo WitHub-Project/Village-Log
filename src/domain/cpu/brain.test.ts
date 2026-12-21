@@ -120,7 +120,7 @@ describe('あなたの質問への受け答え（UX-08）', () => {
     });
     expect(s.round).toBe(0);
     const next = brain.utterances.length;
-    s = apply(s, { type: 'nextRound' }, brain);
+    apply(s, { type: 'nextRound' }, brain);
     expect(
       brain.utterances
         .slice(next)
