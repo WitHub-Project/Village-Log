@@ -5,6 +5,7 @@ import { Board } from './screens/Board';
 import { Home } from './screens/Home';
 import { Log } from './screens/Log';
 import { Page } from './screens/Page';
+import { RealSetup } from './screens/RealSetup';
 import { Review } from './screens/Review';
 import { Settings } from './screens/Settings';
 import { SoloPlay } from './screens/SoloPlay';
@@ -41,9 +42,7 @@ export function App() {
         <Route path="/" component={Home} />
         <Route path="/solo/new" component={SoloSetup} />
         <Route path="/solo/:id" component={SoloPlay} />
-        <Route path="/real/new">
-          <Page title="リアルの村の設定" />
-        </Route>
+        <Route path="/real/new" component={RealSetup} />
         <Route path="/real/:id">
           <GamePage title="リアルのプレイ" />
         </Route>

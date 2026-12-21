@@ -218,11 +218,13 @@ function SoloSetupForm({ data }: { readonly data: SoloSetupData }) {
       </Card>
 
       {!check.ok && (
-        <ul class={s['errors']} role="alert" aria-label="直すところ">
-          {check.errors.map((e) => (
-            <li key={e}>{e}</li>
-          ))}
-        </ul>
+        <div role="alert">
+          <ul class={s['errors']} aria-label="直すところ">
+            {check.errors.map((e) => (
+              <li key={e}>{e}</li>
+            ))}
+          </ul>
+        </div>
       )}
       <Button type="submit" variant="primary" disabled={!check.ok}>
         この設定で始める

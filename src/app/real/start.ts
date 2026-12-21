@@ -1,0 +1,79 @@
+import { ENGINE_VERSION } from '@domain/gm/engine';
+import type { GameId, Knowledge } from '@domain/types';
+import { startGame } from '@storage/games';
+import { getSetting, putSetting, type VillageLogDb } from '@storage/schema';
+import { appContent, contentOf } from '../content/store';
+import { APP_VERSION } from '../settings';
+import { appDb } from '../shell';
+import {
+  prepareRealGame,
+  realOptions,
+  resizeSeats,
+  type RealChoice,
+  type RealOptions,
+  type RealPrepareResult,
+} from './setup';
+
+/**
+ * リアルの村を始める（REAL-03）。前回の設定（座席を含む）を覚えて次のゲームに引き継ぐ。
+ * あなたの役職と私的情報はゲームごとの設定に置く（画面では★だけ）。
+ */
+const LAST_KEY = 'realLastChoice';
+export const realKnowledgeKey = (id: string) => `realKnowledge:${id}`;
+
+export interface RealSetupData {
+  readonly options: RealOptions;
+  readonly initial: RealChoice;
+}
+
+export async function loadRealSetup(): Promise<RealSetupData> {
+  const options = realOptions(contentOf(await appContent(), 'regulations'));
+  const last = await getSetting<RealChoice | undefined>(await appDb(), LAST_KEY, undefined);
+  const valid =
+    last && (last.regulationId === 'manual' || options.presets.some((p) => p.id === last.regulationId));
+  if (!valid) return { options, initial: options.defaults };
+  // 座席は引き継ぐ。役職と仲間はゲームごとに選び直す
+  const { yourRole: _r, mates: _m, ...rest } = last;
+  return {
+    options,
+    initial: { ...options.defaults, ...rest, seats: resizeSeats(last.seats, last.seats.length) },
+  };
+}
+
+export async function startRealSetup(
+  choice: RealChoice,
+  options: RealOptions,
+): Promise<RealPrepareResult & { id?: string }> {
+  const r = prepareRealGame(choice, options);
+  if (!r.ok) return r;
+  const db = await appDb();
+  const boot = await appContent();
+  const id = crypto.randomUUID() as GameId;
+  await startGame(
+    db,
+    {
+      id,
+      pillar: 'real',
+      mode: r.game.mode,
+      regulation: r.game.regulation,
+      ...(r.game.you ? { you: r.game.you } : {}),
+      tableShape: r.game.tableShape,
+      startedAt: Date.now(),
+    },
+    r.game.players.map((p) => ({ ...p })),
+    {
+      app: APP_VERSION,
+      engine: String(ENGINE_VERSION),
+      content: JSON.stringify(boot.versions),
+      aiCore: 'fake',
+    },
+  );
+  await putSetting(db, realKnowledgeKey(id), r.game.knowledge);
+  await putSetting(db, LAST_KEY, choice);
+  return { ...r, id };
+}
+
+/** リアルの村のあなたの知識（記録係・未登録なら空）。 */
+export async function realKnowledge(id: string, db?: VillageLogDb): Promise<Knowledge | undefined> {
+  return getSetting<Knowledge | undefined>(db ?? (await appDb()), realKnowledgeKey(id), undefined);
+}
