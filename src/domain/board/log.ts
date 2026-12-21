@@ -119,6 +119,38 @@ export function reassignSpeaker(
   return { log: a.log, retracted: r.entry, added: a.entry };
 }
 
+/**
+ * 1つの発言から作った事実の話者を、まとめて付け替える（REAL-08）。却下・取り消し済み・主体のない事実と、
+ * すでに新しい話者のものは飛ばす。足した事実（取り消しと新しい事実）を順に返す。
+ */
+export function reassignUtterance(
+  log: FactLog,
+  sourceUtteranceId: string,
+  speaker: PlayerId,
+  at: number,
+): { log: FactLog; entries: FactEntry[] } {
+  const gone = retractedIds(log);
+  const targets = log.filter(
+    (e) =>
+      e.sourceUtteranceId === sourceUtteranceId &&
+      e.status !== 'rejected' &&
+      !gone.has(e.id) &&
+      actorOf(e.fact) !== undefined &&
+      actorOf(e.fact) !== speaker,
+  );
+  let cur = log;
+  const entries: FactEntry[] = [];
+  for (const e of targets) {
+    const r = reassignSpeaker(cur, e.id, speaker, at);
+    cur = r.log;
+    entries.push(r.retracted, r.added);
+  }
+  return { log: cur, entries };
+}
+
+const actorOf = (f: Fact): PlayerId | undefined =>
+  'by' in f ? f.by : f.kind === 'relation' ? f.from : undefined;
+
 /** 盤面に入れる事実（確定済み・取り消されていない・取り消しそのものではない）。ログの順。 */
 export function effectiveEntries(log: FactLog): FactEntry[] {
   const retracted = retractedIds(log);

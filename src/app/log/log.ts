@@ -1,4 +1,6 @@
 import { ROLE_LABELS, factId, type Fact, type FactEntry, type GameId, type PlayerId } from '@domain/types';
+import { reassignUtterance, retractedIds } from '@domain/board/log';
+import { closeRealPlay } from '../real/play';
 import { loadSavedGame, recordFacts, setFactStatus } from '@storage/games';
 import type { VillageLogDb } from '@storage/schema';
 import { appDb } from '../shell';
@@ -92,8 +94,9 @@ export async function loadLog(gameId: string, db?: VillageLogDb): Promise<GameLo
   const nameOf = (p: PlayerId) => players.find((x) => x.id === p)?.name ?? String(p);
   const utterances = await d.utterances.where('gameId').equals(id).toArray();
   const bySource = new Map<string, FactEntry[]>();
+  const gone = retractedIds(saved.log);
   for (const e of saved.log) {
-    if (!e.sourceUtteranceId || e.status === 'rejected') continue;
+    if (!e.sourceUtteranceId || e.status === 'rejected' || gone.has(e.id)) continue;
     bySource.set(e.sourceUtteranceId, [...(bySource.get(e.sourceUtteranceId) ?? []), e]);
   }
   const items = utterances
@@ -131,6 +134,29 @@ export async function loadLog(gameId: string, db?: VillageLogDb): Promise<GameLo
 /** タグを消す（事実を却下にする）。 */
 export async function removeTag(gameId: string, fact: string, db?: VillageLogDb): Promise<void> {
   await setFactStatus(db ?? (await appDb()), gameId as GameId, factId(fact), 'rejected');
+  closeRealPlay();
+}
+
+/**
+ * 発言の話者を付け替える（取り消し＋新しい話者の事実。REAL-08・仕様 4.1）。
+ * 話者未定の発言は話者だけを決める（事実は、プレイ画面で席をタップしたときに作る）。
+ */
+export async function reassignSpeaker(
+  gameId: string,
+  utteranceId: string,
+  to: string,
+  now: number,
+  db?: VillageLogDb,
+): Promise<void> {
+  const d = db ?? (await appDb());
+  const id = gameId as GameId;
+  const saved = await loadSavedGame(d, id);
+  if (!saved) return;
+  const r = reassignUtterance(saved.log, utteranceId, to as PlayerId, now);
+  if (r.entries.length) await recordFacts(d, id, r.entries);
+  await d.utterances.update(utteranceId, { speaker: to as PlayerId, speakerStatus: 'known' });
+  // 開いたままのプレイ画面は、次に開くときに保存から作り直す
+  closeRealPlay();
 }
 
 /** タグの対象を付け替える（元を却下し、対象だけ変えた事実を確定で足す）。 */
@@ -157,4 +183,5 @@ export async function retargetTag(
       confidence: 1,
     },
   ]);
+  closeRealPlay();
 }

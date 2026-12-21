@@ -67,6 +67,7 @@ export interface RealPlay {
   setSpeaker(speaker: string | null): void;
   release(): void;
   assign(seat: string): void;
+  reassign(utteranceId: string, seat: string): void;
   confirm(factId: string, yes: boolean): Promise<void>;
   undo(factId: string): Promise<void>;
   manual(input: ManualInput): Promise<void>;
@@ -263,6 +264,7 @@ function createPlay(
     setSpeaker: (sp) => session.setSpeaker(sp),
     release: () => void session.release(),
     assign: (seat) => void session.assign(seat),
+    reassign: (u, seat) => void session.reassign(u, seat),
     confirm: (f, yes) => session.confirm(f, yes),
     undo: (f) => session.undo(f),
     manual: (m) => session.manual([toFact(m)]),

@@ -53,6 +53,7 @@ function fakes(script: StopResult['final'][], opts: { failStart?: boolean; stopD
     summary: () => Promise.resolve(undefined),
     appendEntries: () => Promise.resolve(),
     nextSpeakers: () => Promise.resolve([P[2]!]),
+    reassignUtterance: () => Promise.resolve([]),
     addFacts: (facts, at) =>
       Promise.resolve(
         facts.map((fact) => ({
@@ -105,6 +106,20 @@ describe('RealSession（REAL-05）', () => {
     ]);
     expect(s.view.value.lines.map((l) => l.name)).toEqual(['タク', 'レン']);
     expect(s.view.value.next).toEqual(['p3']);
+  });
+
+  it('話者を付け替えると、ログの行と保存した発言の話者が変わる（REAL-08）', async () => {
+    const s = await session(fakes([seg('占い師COします')]));
+    await s.press('p2');
+    await s.release();
+    const line = s.view.value.lines[0]!;
+    await s.reassign(line.id, 'p3');
+    expect(s.view.value.lines[0]).toMatchObject({ speaker: 'p3', name: 'レン' });
+    expect(await db!.utterances.get(line.id)).toMatchObject({ speaker: 'p3', speakerStatus: 'known' });
+    // 同じ話者・手入力の行は何もしない
+    await s.reassign(line.id, 'p3');
+    await s.reassign('none', 'p1');
+    expect(s.view.value.lines).toHaveLength(1);
   });
 
   it('音声が使えなければ録音を止め、手入力を案内する', async () => {

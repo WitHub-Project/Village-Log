@@ -30,7 +30,15 @@ export interface SpeechPort {
 
 export type BrainPort = Pick<
   { [K in keyof BrainApi]: (...a: Parameters<BrainApi[K]>) => Promise<Awaited<ReturnType<BrainApi[K]>>> },
-  'input' | 'setStatus' | 'retract' | 'infer' | 'summary' | 'appendEntries' | 'nextSpeakers' | 'addFacts'
+  | 'input'
+  | 'setStatus'
+  | 'retract'
+  | 'infer'
+  | 'summary'
+  | 'appendEntries'
+  | 'nextSpeakers'
+  | 'addFacts'
+  | 'reassignUtterance'
 >;
 
 export interface RealDeps {
@@ -456,6 +464,45 @@ export class RealSession {
           : { day: day + 1, phase: 'day' };
     this.#set(next);
     return this.manual([{ kind: 'phase', day: next.day, phase: next.phase }]);
+  }
+
+  /** 発言の話者を付け替える（直前の発言カードを席へドラッグ。取り消し＋新しい話者の事実。仕様 4.1）。 */
+  reassign(utteranceId: string, speaker: string): Promise<void> {
+    return this.#act(async () => {
+      const line = this.#view.value.lines.find((l) => l.id === utteranceId);
+      if (!line?.speaker || line.speaker === speaker) return;
+      const entries = await this.deps.brain.reassignUtterance(
+        utteranceId,
+        speaker as PlayerId,
+        this.deps.now(),
+      );
+      await recordFacts(this.deps.db, this.deps.gameId, entries);
+      await this.deps.db.utterances.update(utteranceId, {
+        speaker: speaker as PlayerId,
+        speakerStatus: 'known',
+      });
+      const gone = new Set(
+        entries.flatMap((e) => (e.fact.kind === 'retract' ? [e.fact.factId as string] : [])),
+      );
+      const added = entries.filter((e) => e.fact.kind !== 'retract' && e.fact.kind !== 'talk');
+      const tagged = (e: FactEntry) => ({
+        factId: e.id,
+        label: `${this.#name(speaker as PlayerId)}: ${this.#label(e)}`,
+      });
+      this.#set({
+        lines: this.#view.value.lines.map((l) =>
+          l.id === utteranceId
+            ? { ...l, speaker, name: this.#name(speaker as PlayerId), tags: added.map(this.#label) }
+            : l,
+        ),
+        pending: [
+          ...this.#view.value.pending.filter((p) => !gone.has(p.factId)),
+          ...added.filter((e) => e.status === 'pending').map(tagged),
+        ],
+        undoable: this.#view.value.undoable.filter((u) => !gone.has(u.factId)),
+      });
+      await this.#refresh();
+    });
   }
 
   /** 確認待ちを確定・却下する（仕様 4.3）。 */

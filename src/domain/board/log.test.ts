@@ -13,6 +13,7 @@ import {
   retractedIds,
   withActor,
   type FactLog,
+  reassignUtterance,
 } from './log';
 
 const A = playerId('A');
@@ -110,6 +111,29 @@ describe('reassignSpeaker', () => {
     expect(() => reassignSpeaker(log, factId('f1'), B, 2)).toThrow();
     expect(() => reassignSpeaker(log, factId('f9'), B, 2)).toThrow();
     expect(() => withActor({ kind: 'phase', day: 1, phase: 'day' }, A)).toThrow();
+  });
+});
+
+describe('reassignUtterance', () => {
+  it('1つの発言の事実をまとめて付け替え、却下・取り消し済み・同じ話者・主体のないものは飛ばす', () => {
+    let log = append(
+      [],
+      { kind: 'talk', day: 1, by: A, mentions: [] },
+      { at: 1, sourceUtteranceId: 'u1' },
+    ).log;
+    log = append(log, coA, { at: 1, sourceUtteranceId: 'u1' }).log;
+    log = append(log, divA, { at: 1, sourceUtteranceId: 'u1', status: 'pending' }).log;
+    log = append(log, { ...coA, by: B }, { at: 1, sourceUtteranceId: 'u2' }).log;
+    log = reject(log, factId('f3'));
+    const r = reassignUtterance(log, 'u1', C, 9);
+    expect(r.entries.map((e) => e.fact.kind)).toEqual(['retract', 'talk', 'retract', 'co']);
+    expect(confirmedFacts(r.log)).toEqual([
+      { ...coA, by: B },
+      { kind: 'talk', day: 1, by: C, mentions: [] },
+      { ...coA, by: C },
+    ]);
+    expect(reassignUtterance(r.log, 'u1', C, 10).entries).toEqual([]);
+    expect(reassignUtterance(r.log, 'none', C, 10).entries).toEqual([]);
   });
 });
 

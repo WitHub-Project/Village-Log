@@ -1075,7 +1075,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm e2e tests/e2e/recorder.spec.ts` が成功する
   - 参照: 仕様 2.2・2.3
 
-- [ ] **REAL-08** ログの修正と話者の付け替え `S`
+- [x] **REAL-08** ログの修正と話者の付け替え `S`（完了 2026-12-21）
   - 依存: REAL-06, UI-08
   - 内容: タグの修正・削除、話者の付け替え（取り消し＋新しい話者の事実）
   - 完了条件: `pnpm e2e tests/e2e/real-log.spec.ts` が成功する

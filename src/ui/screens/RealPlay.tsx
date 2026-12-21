@@ -55,6 +55,7 @@ function Table({ play, id }: { readonly play: Play; readonly id: string }) {
   const voiceOff = !screen.voice || screen.speech.kind === 'failed';
   const run = (f: () => Promise<void>) => void f().catch(() => undefined);
   const gid = encodeURIComponent(id);
+  const last = [...v.lines].reverse().find((l) => l.speaker && l.name !== '手入力');
 
   return (
     <Page title="リアルの村">
@@ -118,11 +119,14 @@ function Table({ play, id }: { readonly play: Play; readonly id: string }) {
         speaker={v.speaker}
         awaitingSpeaker={v.awaitingSpeaker}
         voiceOff={voiceOff}
+        {...(last
+          ? { lastCard: { text: last.text, ...(last.speaker ? { speaker: last.speaker } : {}) } }
+          : {})}
         onStart={(sp) => play.press(sp)}
         onSpeaker={(sp) => play.setSpeaker(sp)}
         onEnd={() => play.release()}
         onAssign={(seat) => play.assign(seat)}
-        onReassign={() => undefined}
+        onReassign={(seat) => last && play.reassign(last.id, seat)}
       />
       {v.awaitingSpeaker && <p class={s['muted']}>話した人の席をタップしてください。</p>}
 

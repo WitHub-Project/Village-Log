@@ -1,6 +1,6 @@
 import { advanceBoard, buildBoard, claimedRole, type Board } from '@domain/board/board';
 import { nextSpeakers } from '@domain/seating/seating';
-import { append, confirm, reject, retract, type FactLog } from '@domain/board/log';
+import { append, confirm, reassignUtterance, reject, retract, type FactLog } from '@domain/board/log';
 import type { DictionaryEntry } from '@domain/content';
 import {
   detectContradictions,
@@ -194,6 +194,14 @@ export class BrainCore {
       out.push(r.entry);
     }
     return out;
+  }
+
+  /** 1つの発言から作った事実の話者を付け替える（取り消し＋新しい話者の事実。REAL-08）。 */
+  reassignUtterance(sourceUtteranceId: string, speaker: PlayerId, at: number): FactEntry[] {
+    const r = reassignUtterance(this.log, sourceUtteranceId, speaker, at);
+    this.log = r.log;
+    this.board = buildBoard(this.setup.players, this.log);
+    return r.entries;
   }
 
   /** ほかの経路で決まった事実（定型ボタン・GM）をそのまま足す。 */

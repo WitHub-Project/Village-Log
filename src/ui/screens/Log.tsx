@@ -1,16 +1,25 @@
 import { useEffect, useState } from 'preact/hooks';
 import { useParams } from 'wouter-preact';
-import { loadLog, removeTag, retargetTag, type GameLog, type LogTag } from '@app/log/log';
+import {
+  loadLog,
+  reassignSpeaker,
+  removeTag,
+  retargetTag,
+  type GameLog,
+  type LogItem,
+  type LogTag,
+} from '@app/log/log';
 import { Button, IconButton, Sheet, Tag } from '../components';
 import { Page } from './Page';
 import s from './screens.module.css';
 
-/** ログ（UI-08。仕様 4.2）。`[日目・時刻] 名前：発言` とタグ。タグの修正・削除と、プレイヤーでの絞り込み。 */
+/** ログ（UI-08・REAL-08。仕様 4.1・4.2）。`[日目・時刻] 名前：発言` とタグ。タグの修正・削除、話者の付け替えと、プレイヤーでの絞り込み。 */
 export function Log() {
   const { id } = useParams<{ id: string }>();
   const [log, setLog] = useState<GameLog | null | undefined>();
   const [who, setWho] = useState('all');
   const [editing, setEditing] = useState<LogTag | undefined>();
+  const [speakerOf, setSpeakerOf] = useState<LogItem | undefined>();
   const reload = () => void loadLog(id).then((l) => setLog(l ?? null));
   useEffect(reload, [id]);
 
@@ -46,6 +55,11 @@ export function Log() {
                 [{i.day}日目・{i.time}] {i.name}：
               </span>
               {i.text}
+              {log.editable && (
+                <Button variant="ghost" onClick={() => setSpeakerOf(i)}>
+                  {`${i.name}の発言の話者を付け替える`}
+                </Button>
+              )}
               {i.tags.length > 0 && (
                 <ul class={s['tags']} aria-label="タグ">
                   {i.tags.map((t) => (
@@ -90,6 +104,28 @@ export function Log() {
                   const t = editing!;
                   setEditing(undefined);
                   void retargetTag(id, t.factId, p.id, Date.now()).then(reload);
+                }}
+              >
+                {p.name}
+              </Button>
+            ))}
+        </div>
+      </Sheet>
+      <Sheet
+        open={speakerOf !== undefined}
+        title={speakerOf ? `「${speakerOf.text}」を話した人` : ''}
+        onClose={() => setSpeakerOf(undefined)}
+      >
+        <div class={s['entries']}>
+          {log.players
+            .filter((p) => p.id !== speakerOf?.speaker)
+            .map((p) => (
+              <Button
+                key={p.id}
+                onClick={() => {
+                  const u = speakerOf!;
+                  setSpeakerOf(undefined);
+                  void reassignSpeaker(id, u.id, p.id, Date.now()).then(reload);
                 }}
               >
                 {p.name}

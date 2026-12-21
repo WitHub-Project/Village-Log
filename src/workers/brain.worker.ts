@@ -59,6 +59,9 @@ export const brainApi = {
   addFacts(facts: readonly Fact[], at: number): FactEntry[] {
     return need().addFacts(facts, at);
   },
+  reassignUtterance(sourceUtteranceId: string, speaker: PlayerId, at: number): FactEntry[] {
+    return need().reassignUtterance(sourceUtteranceId, speaker, at);
+  },
   appendEntries(entries: readonly FactEntry[]): void {
     need().appendEntries(entries);
   },
