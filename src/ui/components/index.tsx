@@ -243,16 +243,36 @@ export interface ChatItem {
   readonly speaker: string;
   readonly text: string;
   readonly personality?: Personality | undefined;
+  /** あなたの発言（吹き出しのときは右へずらす）。 */
+  readonly you?: boolean;
 }
 
-/** チャット（新しい発言を読み上げる。aria-live）。 */
-export function ChatLog({ items, label }: { readonly items: readonly ChatItem[]; readonly label: string }) {
+/**
+ * チャット（新しい発言を読み上げる。aria-live）。
+ * bubbles: 発言ごとに吹き出しの枠に入れ、あなたの発言を右・ほかの人を左にずらす（ソロ。UX-09）。
+ */
+export function ChatLog({
+  items,
+  label,
+  bubbles = false,
+}: {
+  readonly items: readonly ChatItem[];
+  readonly label: string;
+  readonly bubbles?: boolean;
+}) {
+  const item = (m: ChatItem) =>
+    bubbles ? `${s['bubble']}${m.you ? ` ${s['bubbleYou']}` : ''}` : s['chatItem'];
   return (
-    <ol class={s['chat']} aria-label={label} aria-live="polite" aria-relevant="additions">
+    <ol
+      class={bubbles ? `${s['chat']} ${s['bubbles']}` : s['chat']}
+      aria-label={label}
+      aria-live="polite"
+      aria-relevant="additions"
+    >
       {items.map((m) => (
         <li
           key={m.id}
-          class={s['chatItem']}
+          class={item(m)}
           style={m.personality ? { '--speaker-color': personalityColor(m.personality) } : undefined}
         >
           <div class={s['chatSpeaker']}>{m.speaker}</div>

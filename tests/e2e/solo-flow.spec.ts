@@ -146,3 +146,35 @@ test('ソロの設定でニックネームを決められる（UX-08）', async 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('ソロの対戦');
   await expect(page.getByRole('list', { name: 'プレイヤー' })).toContainText('まこ');
 });
+
+test('議論は発言ごとの吹き出しで、あなたの発言は右・CPU は左にずれ、新しい発言に合わせて下へ送る（UX-09）', async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await page.setViewportSize({ width: 390, height: 760 });
+  await start(page, 'flow-bubbles');
+  await page.getByRole('button', { name: '〇〇を疑う' }).click();
+  await page.getByRole('dialog', { name: '誰を疑う？' }).getByRole('button', { name: 'レン' }).click();
+  await expect(items(page).last()).toContainText('レンさんが怪しいと思います');
+  const before = await items(page).count();
+  await page.getByRole('button', { name: '次へ' }).click();
+  await expect.poll(() => items(page).count()).toBeGreaterThan(before + 3);
+  await expect(page.getByRole('button', { name: '次へ' })).toBeEnabled();
+
+  // あなたの吹き出しは右、CPU の吹き出しは左に寄る
+  const list = (await chat(page).boundingBox())!;
+  const mine = (await items(page)
+    .nth(before - 1)
+    .boundingBox())!;
+  const cpu = (await items(page).nth(before).boundingBox())!;
+  expect(list.x + list.width - (mine.x + mine.width)).toBeLessThan(2);
+  expect(cpu.x - list.x).toBeLessThan(2);
+  expect(mine.x).toBeGreaterThan(cpu.x + 20);
+
+  // 議論の枠は、いちばん新しい発言が見える所まで下へ送られている
+  const box = page.getByRole('region', { name: '議論' });
+  await expect
+    .poll(() => box.evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight))
+    .toBeLessThan(4);
+  await expectNoA11yViolations(page);
+});

@@ -3,6 +3,7 @@ import { Link, Route, Router, Switch } from 'wouter-preact';
 import { useHashLocation } from 'wouter-preact/use-hash-location';
 import { trackScreen } from '@app/shared/analytics';
 import { Button } from './components';
+import { AppHeader } from './components/Header';
 import { Board } from './screens/Board';
 import { Home } from './screens/Home';
 import { Log } from './screens/Log';
@@ -17,6 +18,7 @@ import { SoloSetup } from './screens/SoloSetup';
 /**
  * アプリの枠（UI-02。設計 10.1）。ハッシュルーターで9つの画面と「見つからないページ」。
  * 進行中のゲームは保存済みなので、戻る操作をしても「続きから」で戻れる。
+ * どの画面にも、ロゴを置いたヘッダー（押すとホーム）を上に出す（UX-09）。
  */
 
 function NotFound() {
@@ -35,6 +37,7 @@ export function App() {
   useEffect(() => trackScreen(location), [location]);
   return (
     <Router hook={useHashLocation}>
+      <AppHeader />
       <Switch>
         <Route path="/" component={Home} />
         <Route path="/solo/new" component={SoloSetup} />
