@@ -112,6 +112,25 @@ test('リアルのプレイ画面: 録音から記録・確認待ち・聞き取
   await page.getByRole('checkbox', { name: '音声入力' }).uncheck();
   await expect(page.getByRole('button', { name: '音声入力はオフ' })).toBeDisabled();
 
+  // 保存が終わるのを待つ
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          new Promise<unknown>((resolve) => {
+            const o = indexedDB.open('village-log');
+            o.onsuccess = () => {
+              const r = o.result.transaction('settings').objectStore('settings').get('voiceInput');
+              r.onsuccess = () => {
+                resolve((r.result as { value?: unknown } | undefined)?.value);
+                o.result.close();
+              };
+            };
+          }),
+      ),
+    )
+    .toBe(false);
+
   // 7. 再読み込みで続きから
   await page.reload();
   await expect(status).toContainText('2日目・議論');

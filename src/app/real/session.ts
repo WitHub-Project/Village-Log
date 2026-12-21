@@ -158,7 +158,16 @@ export class RealSession {
     this.#view.value = { ...this.#view.value, ...patch };
   }
   #name = (p: PlayerId) => this.#names.get(p) ?? String(p);
-  #label = (e: FactEntry) => tagLabel(e.fact, this.#name) ?? e.fact.kind;
+  #label = (e: FactEntry): string => {
+    const f = e.fact;
+    const t = tagLabel(f, this.#name);
+    if (t) return t;
+    if (f.kind === 'execute') return `処刑: ${this.#name(f.target)}`;
+    if (f.kind === 'attack') return `襲撃: ${this.#name(f.target)}`;
+    if (f.kind === 'suddenDeath') return `突然死: ${this.#name(f.target)}`;
+    if (f.kind === 'vote') return `投票: ${this.#name(f.target)}`;
+    return f.kind;
+  };
 
   /** 操作を1つずつ順に処理する。 */
   #act<T>(fn: () => Promise<T>): Promise<T> {

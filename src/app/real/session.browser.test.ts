@@ -133,6 +133,7 @@ describe('RealSession（REAL-05）', () => {
     expect(s.view.value).toMatchObject({ day: 1, phase: 'vote' });
     await s.manual([{ kind: 'execute', day: 1, target: P[2]! }]);
     expect(s.view.value.dead).toEqual(['p3']);
+    expect(s.view.value.lines.at(-1)).toMatchObject({ name: '手入力', text: '処刑: レン' });
     await s.advance();
     expect(s.view.value).toMatchObject({ day: 1, phase: 'night' });
     await s.advance();
@@ -173,6 +174,7 @@ describe('RealSession（REAL-05）', () => {
     expect(s.view.value).toMatchObject({ day: 2, phase: 'vote', dead: ['p3'], awaitingSpeaker: true });
     expect(s.view.value.lines.map((l) => [l.name, l.tags])).toEqual([
       ['タク', ['占い師CO']],
+      ['手入力', ['襲撃: レン']],
       ['話者未定', []],
     ]);
     expect(s.view.value.pending).toEqual([{ factId: 'f9', label: 'タク: 占い師CO' }]);
