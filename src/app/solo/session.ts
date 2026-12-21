@@ -1,0 +1,327 @@
+import { signal, type ReadonlySignal, type Signal } from '@preact/signals';
+import type { Difficulty } from '@domain/content';
+import {
+  awaiting,
+  startSolo,
+  type Awaiting,
+  type SaidFact,
+  type SoloCommand,
+  type SoloState,
+} from '@domain/gm/engine';
+import { alivePlayers, buildBoard } from '@domain/board/board';
+import type { FactEntry, GameId, Knowledge, PlayerId, Regulation, Role } from '@domain/types';
+import type { Understanding } from '@domain/utterance/understand';
+import { createRng } from '@workers/rng';
+import type { CpuStepResult, CpuUtteranceOut, CpuWorkerSetup, SoloStateData } from '@workers/cpu.worker';
+import { finishGame, recordFacts, startGame, type GameVersions } from '@storage/games';
+import type { SecretVault } from '@storage/secret-vault';
+import type { VillageLogDb } from '@storage/schema';
+import { recordSoloGame } from '../stats/solo-stats';
+
+/**
+ * app/solo（APP-02。設計 5.2、DEC-06、ADR 0009）。1つのソロのゲームの進行をまとめる。
+ * - GM の秘匿状態（本当の役職・CPU の知識・夜の行動・シード）の正本はこの中だけに持ち、画面には公開の状態だけを Signals で渡す
+ * - 保存は事実（公開）を facts に、秘匿状態を SecretVault に。終わったら公開して戦績を更新する
+ * - CPU の判断は cpu Worker（1手を進めて次の状態を返す）。議論中は次のラウンドを先読みし、あなたが話したら捨てる
+ */
+export interface CpuPort {
+  init(setup: CpuWorkerSetup): Promise<void>;
+  step(data: SoloStateData, command: SoloCommand): Promise<CpuStepResult>;
+  prefetch(data: SoloStateData): Promise<boolean>;
+  discard(): Promise<void>;
+}
+
+export interface SoloDeps {
+  readonly db: VillageLogDb;
+  readonly vault: SecretVault;
+  readonly cpu: CpuPort;
+  readonly versions: GameVersions;
+  /** いまの時刻（エポックミリ秒）。 */
+  readonly now: () => number;
+  /** CPU のセリフを1件ずつ出す間（既定 1.5 秒。テストでは 0）。 */
+  readonly wait?: (ms: number) => Promise<void>;
+  readonly lineIntervalMs?: number;
+  /** 自由入力の分類と抽出（brain Worker の understand）。なければ自由入力は使えない。 */
+  readonly understand?: (req: {
+    readonly text: string;
+    readonly speaker: PlayerId;
+    readonly day: number;
+    readonly lastSpeaker?: PlayerId;
+  }) => Promise<Understanding>;
+}
+
+/** 自由入力の結果。確信度の低い事実は確認してから足す（confirm で言い直すか、say で足す）。 */
+export interface FreeTextResult {
+  readonly understanding: Understanding;
+  /** 足した事実（確定のもの）。 */
+  readonly said: readonly SaidFact[];
+  /** 確認待ちの事実（「〇〇さんへの疑いですか？」）。 */
+  readonly pending: readonly SaidFact[];
+}
+
+export interface NewSoloGame {
+  readonly id: GameId;
+  readonly regulation: Regulation;
+  readonly difficulty: Difficulty;
+  /** 席順の名前（先頭があなた）。 */
+  readonly names: readonly string[];
+  readonly seed: number;
+  readonly rounds?: number;
+  readonly yourRole?: Role;
+  readonly cpu: Omit<CpuWorkerSetup, 'names' | 'difficulty'>;
+}
+
+export interface PublicPlayer {
+  readonly id: PlayerId;
+  readonly name: string;
+  readonly alive: boolean;
+  readonly you: boolean;
+}
+
+/** 画面に渡す公開の状態（秘匿状態を含まない。あなたが知っていることだけ）。 */
+export interface SoloView {
+  readonly gameId: GameId;
+  readonly day: number;
+  readonly phase: SoloState['clock']['phase'];
+  readonly round: number;
+  readonly rounds: number;
+  readonly players: readonly PublicPlayer[];
+  readonly you: PlayerId;
+  readonly yourRole: Role;
+  /** あなたの知識（占い結果・仲間など）。 */
+  readonly yourKnowledge: Knowledge;
+  /** 公開の事実ログ。 */
+  readonly log: readonly FactEntry[];
+  readonly utterances: readonly CpuUtteranceOut[];
+  readonly awaiting: Awaiting;
+  readonly busy: boolean;
+  readonly winner?: 'village' | 'wolf';
+  /** 終わったあとに公開する本当の役職。 */
+  readonly revealedRoles?: Readonly<Record<PlayerId, Role>>;
+}
+
+const strip = ({ rng: _rng, ...data }: SoloState): SoloStateData => data;
+const withRng = (data: SoloStateData): SoloState => ({ ...data, rng: createRng });
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+export class SoloSession {
+  #state: SoloState;
+  #saved = 0;
+  #utterances: CpuUtteranceOut[] = [];
+  #busy = false;
+  #revealed: Readonly<Record<PlayerId, Role>> | undefined;
+  readonly #view: Signal<SoloView>;
+  readonly #names: Readonly<Record<PlayerId, string>>;
+
+  private constructor(
+    private readonly deps: SoloDeps,
+    private readonly game: NewSoloGame,
+    state: SoloState,
+  ) {
+    this.#state = state;
+    this.#names = Object.fromEntries(state.players.map((p, i) => [p, game.names[i] ?? String(p)]));
+    this.#view = signal<SoloView>(this.#publicView());
+  }
+
+  /** 新しいゲームを作り、保存して CPU を用意する。 */
+  static async create(deps: SoloDeps, game: NewSoloGame): Promise<SoloSession> {
+    const players = game.names.map((_, i) => `p${i + 1}` as PlayerId);
+    const state = startSolo({
+      players,
+      you: players[0]!,
+      regulation: game.regulation,
+      seed: game.seed,
+      rng: createRng,
+      at: deps.now(),
+      ...(game.rounds !== undefined ? { rounds: game.rounds } : {}),
+      ...(game.yourRole ? { yourRole: game.yourRole } : {}),
+    });
+    const session = new SoloSession(deps, game, state);
+    await startGame(
+      deps.db,
+      {
+        id: game.id,
+        pillar: 'solo',
+        mode: 'battle',
+        regulation: game.regulation,
+        you: state.you,
+        difficulty: game.difficulty,
+        startedAt: deps.now(),
+      },
+      players.map((id, i) => ({ id, name: game.names[i]!, seat: i })),
+      deps.versions,
+    );
+    await deps.vault.ensureKey(game.id);
+    await session.#saveSecrets();
+    await deps.cpu.init({ ...game.cpu, difficulty: game.difficulty, names: session.#names });
+    await session.#persist();
+    session.#publish();
+    return session;
+  }
+
+  /** 画面に渡す公開の状態。 */
+  get view(): ReadonlySignal<SoloView> {
+    return this.#view;
+  }
+
+  // ---- あなたの入力 ----
+
+  /** 定型ボタン（事実をそのまま作る）。自由入力は brain で分類した事実を渡す。 */
+  say(facts: readonly SaidFact[]): Promise<void> {
+    return this.#run({ type: 'say', facts }, { discardPrefetch: true });
+  }
+  /** 自由入力（brain で分類し、確定の事実を足す。確信度の低いものは確認待ちとして返す）。 */
+  async sayText(text: string): Promise<FreeTextResult> {
+    if (!this.deps.understand) throw new Error('自由入力の分類がない');
+    await this.deps.cpu.discard();
+    const last = this.#utterances[this.#utterances.length - 1];
+    const u = await this.deps.understand({
+      text,
+      speaker: this.#state.you,
+      day: this.#state.clock.day,
+      ...(last ? { lastSpeaker: last.speaker } : {}),
+    });
+    const said = u.facts
+      .filter((f) => f.status === 'confirmed')
+      .map((f) => ({ fact: f.fact, confidence: f.confidence }));
+    const pending = u.facts
+      .filter((f) => f.status === 'pending')
+      .map((f) => ({ fact: f.fact, confidence: f.confidence }));
+    if (said.length) await this.say(said);
+    return { understanding: u, said, pending };
+  }
+
+  /** CPU の発言のラウンドを1つ進める（セリフは間をあけて1件ずつ出す）。 */
+  nextRound(): Promise<void> {
+    return this.#run({ type: 'nextRound' });
+  }
+  toVote(): Promise<void> {
+    return this.#run({ type: 'toVote' }, { discardPrefetch: true });
+  }
+  vote(target: PlayerId): Promise<void> {
+    return this.#run({ type: 'vote', target });
+  }
+  night(target: PlayerId): Promise<void> {
+    return this.#run({ type: 'night', target });
+  }
+
+  /** GM が自動で進める段階を、あなたの番か終わりまで進める。 */
+  async advance(): Promise<void> {
+    for (let guard = 0; guard < 200 && awaiting(this.#state).kind === 'auto'; guard++)
+      await this.#run({ type: 'advance' }, { quiet: true });
+    this.#publish();
+    await this.#prefetch();
+  }
+
+  // ---- 内部 ----
+
+  async #run(command: SoloCommand, opts: { discardPrefetch?: boolean; quiet?: boolean } = {}): Promise<void> {
+    if (this.#busy) throw new Error('前の操作の途中');
+    this.#busy = true;
+    try {
+      if (opts.discardPrefetch) await this.deps.cpu.discard();
+      const result = await this.deps.cpu.step(strip(this.#state), command);
+      const before = this.#state;
+      this.#state = withRng(result.state);
+      await this.#persist();
+      if (before.clock.day !== this.#state.clock.day || this.#state.clock.phase === 'night')
+        await this.#saveSecrets();
+      for (const u of result.utterances) {
+        this.#utterances.push(u);
+        await this.#saveUtterance(u);
+        this.#publish();
+        if (!opts.quiet) await (this.deps.wait ?? sleep)(this.deps.lineIntervalMs ?? 1500);
+      }
+      if (this.#state.clock.phase === 'ended') await this.#finish();
+    } finally {
+      this.#busy = false;
+    }
+    if (!opts.quiet) {
+      this.#publish();
+      if (awaiting(this.#state).kind === 'auto') await this.advance();
+      else await this.#prefetch();
+    }
+  }
+
+  async #prefetch() {
+    if (awaiting(this.#state).kind === 'talk') await this.deps.cpu.prefetch(strip(this.#state));
+  }
+
+  async #persist() {
+    const fresh = this.#state.log.slice(this.#saved);
+    if (fresh.length) await recordFacts(this.deps.db, this.game.id, fresh);
+    this.#saved = this.#state.log.length;
+  }
+
+  async #saveSecrets() {
+    const { vault } = this.deps;
+    const s = this.#state.secrets;
+    await vault.seal(this.game.id, 'roles', s.roles);
+    await vault.seal(this.game.id, 'knowledge', s.knowledge);
+    await vault.seal(this.game.id, 'nightActions', s.nightActions);
+    await vault.seal(this.game.id, 'seed', this.#state.seed);
+  }
+
+  async #saveUtterance(u: CpuUtteranceOut) {
+    await this.deps.db.utterances.put({
+      id: `${this.game.id}:${this.#utterances.length}`,
+      gameId: this.game.id,
+      day: u.day,
+      at: this.deps.now(),
+      speaker: u.speaker,
+      speakerStatus: 'known',
+      text: u.text,
+      lineId: u.lineId,
+    });
+  }
+
+  async #finish() {
+    const winner = this.#state.winner!;
+    await this.#saveSecrets();
+    await finishGame(this.deps.db, this.game.id, { endedAt: this.deps.now(), winner });
+    const role = this.#state.secrets.roles[this.#state.you]!;
+    const yourTeam = role === 'werewolf' || role === 'madman' ? 'wolf' : 'village';
+    await recordSoloGame(this.deps.db, { role, difficulty: this.game.difficulty, won: winner === yourTeam });
+    // 終わったので公開する（保存したものを開いて確かめる）
+    const opened = await this.deps.vault.reveal(this.game.id);
+    this.#revealed = opened.roles as Readonly<Record<PlayerId, Role>>;
+    // 本当の役職を players に移す（schema の約束）
+    await this.deps.db.transaction('rw', this.deps.db.players, async () => {
+      for (const [id, role] of Object.entries(this.#revealed!))
+        await this.deps.db.players.where('[gameId+id]').equals([this.game.id, id]).modify({ role });
+    });
+  }
+
+  #publicView(): SoloView {
+    const s = this.#state;
+    const board = buildBoard(s.players, s.log);
+    const alive = new Set(alivePlayers(board));
+    const knowledge = s.secrets.knowledge[s.you]!;
+    return {
+      gameId: this.game.id,
+      day: s.clock.day,
+      phase: s.clock.phase,
+      round: s.round,
+      rounds: s.rounds,
+      players: s.players.map((id) => ({
+        id,
+        name: this.#names[id]!,
+        alive: alive.has(id),
+        you: id === s.you,
+      })),
+      you: s.you,
+      yourRole: s.secrets.roles[s.you]!,
+      yourKnowledge: knowledge,
+      log: s.log,
+      utterances: [...this.#utterances],
+      awaiting: awaiting(s),
+      busy: this.#busy,
+      ...(s.winner ? { winner: s.winner } : {}),
+      ...(this.#revealed ? { revealedRoles: this.#revealed } : {}),
+    };
+  }
+
+  #publish() {
+    this.#view.value = this.#publicView();
+  }
+}

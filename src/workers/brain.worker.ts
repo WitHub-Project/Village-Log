@@ -40,6 +40,10 @@ export const brainApi = {
     core = c;
     inferLatest = coalesce(() => c.infer(), INFER_COALESCE_MS);
   },
+  /** 4 だけ（分類と抽出。事実は足さない。app/solo の自由入力）。 */
+  understand(req: UnderstandRequest): Promise<Timed<Understanding>> {
+    return need().understand(req);
+  },
   /** 4 と 5（話者が未定なら 4 だけ）。 */
   async input(req: UnderstandRequest, at: number, sourceUtteranceId?: string): Promise<InputResult> {
     const c = need();

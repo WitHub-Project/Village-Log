@@ -848,7 +848,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm test:browser src/app/content` が成功する
   - 参照: 設計 3（app/content）、仕様 3.3
 
-- [ ] **APP-02** app/solo `L` ★
+- [x] **APP-02** app/solo `L` ★（完了 2026-12-21）
   - 依存: WRK-02, WRK-03, STO-02, STO-03, APP-01
   - 内容: GM の秘匿状態（本当の役職・CPU の知識・夜の行動・シード）の正本を app/solo の中に閉じ込め、ui には公開の状態だけを Signals で渡し、保存は SecretVault を通す（DEC-06）。設定からのゲーム作成（シードの生成と配役は GM-02 の関数で）、あなたの入力（定型ボタンは事実をそのまま作る。自由入力は brain で分類し、必要なら確認する）、CPU のラウンド（1.5秒おきに1件ずつ、裏で次を先読みし、あなたの発言で先読みを捨てる）、投票と夜、終了時の公開（STO-02）、戦績の更新。状態は Signals で画面に渡す
   - 完了条件: `pnpm test:browser src/app/solo` が成功する（固定シードで1戦を最後まで）
