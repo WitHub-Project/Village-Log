@@ -19,6 +19,7 @@ import { appContent, contentOf } from '../content/store';
 import { APP_VERSION, LEVEL_KEY, LIGHT_KEY, VOICE_KEY, type UserLevel } from '../settings';
 import { seatModels, type SeatModel } from '../real/seatmap';
 import { MISHEAR_BELOW } from '../real/session';
+import { createSpeaker, loadTts, type Speaker } from '../shared/tts';
 import { openSpeech, type SpeechInput } from '../real/speech';
 import type { ScriptedUtterance } from '@domain/ports/fakes';
 import { appDb } from '../shell';
@@ -217,6 +218,7 @@ async function openNow(id: string): Promise<OpenResult> {
         ...(script ? { script } : {}),
       })
     : undefined;
+  const tts = await loadTts();
   const cpuClient = createWorkerClient<CpuApi>(
     () => new Worker(new URL('../../workers/cpu.worker.ts', import.meta.url), { type: 'module' }),
   );
@@ -287,6 +289,13 @@ async function openNow(id: string): Promise<OpenResult> {
         chars: chars.map((c) => c!),
         advice: { advices: contentOf(boot, 'advices'), rules, level },
         speech,
+        ...(tts.solo ? { speaker: createSpeaker(tts.voice) } : {}),
+        voices: Object.fromEntries(
+          chars.map((c, i) => [
+            players[i + 1]!,
+            (personalities.find((p) => p.id === c!.personality) ?? personalities[0]!).voice,
+          ]),
+        ),
       }),
     };
   } catch (e) {
@@ -325,6 +334,9 @@ function createPlay(opts: {
   chars: readonly Char[];
   advice: Pick<Parameters<typeof adviseNow>[0], 'advices' | 'rules' | 'level'>;
   speech?: SpeechInput | undefined;
+  /** 読み上げ（UX-01。CPU のセリフを性格の声の高さと速さで）。 */
+  speaker?: Speaker | undefined;
+  voices?: Readonly<Record<string, { readonly pitch: number; readonly rate: number }>>;
 }): SoloPlay {
   const { db, session, setup, brain } = opts;
   const view = session.view;
@@ -399,6 +411,7 @@ function createPlay(opts: {
     }));
     seenCpu = v.utterances.length;
     chat.value = [...chat.value, ...fresh];
+    for (const line of fresh) opts.speaker?.speak(line.text, opts.voices?.[line.speaker] ?? {});
   });
 
   // 練習モード: 公開の事実とあなたの知識が変わったら推理し直す
@@ -649,6 +662,7 @@ function createPlay(opts: {
       stopInfer();
       stopWishes();
       stopAdvice();
+      opts.speaker?.stop();
       opts.close();
     },
   };

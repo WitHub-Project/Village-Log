@@ -11,6 +11,7 @@ import {
   SOLO_ROLES,
   type SoloChoice,
 } from '@app/solo/setup';
+import { loadTts, saveTts, TTS_DEFAULT, type TtsSettings } from '@app/shared/tts';
 import { Avatar, Button, Card } from '../components';
 import { Page } from './Page';
 import s from './screens.module.css';
@@ -36,6 +37,8 @@ function SoloSetupForm({ data }: { readonly data: SoloSetupData }) {
   const { options } = data;
   const [choice, setChoice] = useState<SoloChoice>(data.initial);
   const [, navigate] = useLocation();
+  const [tts, setTts] = useState<TtsSettings>(TTS_DEFAULT);
+  useEffect(() => void loadTts().then(setTts), []);
   const set = (patch: Partial<SoloChoice>) => setChoice((c) => ({ ...c, ...patch }));
   const reg = regulationOf(choice, options);
   const check = useMemo(() => prepareSoloGame(choice, options, 'check', 1), [choice, options]);
@@ -168,6 +171,18 @@ function SoloSetupForm({ data }: { readonly data: SoloSetupData }) {
             練習（推理とアドバイスを見ながら）
           </label>
         </fieldset>
+        <label class={s['choice']}>
+          <input
+            type="checkbox"
+            checked={tts.solo}
+            onChange={(e) => {
+              const next = { ...tts, solo: e.currentTarget.checked };
+              setTts(next);
+              void saveTts(next);
+            }}
+          />
+          CPU のセリフを読み上げる（声は設定の画面で選べます）
+        </label>
       </Card>
 
       <Card title="CPU">

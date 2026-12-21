@@ -14,6 +14,14 @@ import {
   type UserLevel,
   type VersionsInfo,
 } from '@app/settings';
+import {
+  japaneseVoices,
+  loadTts,
+  onVoicesChanged,
+  saveTts,
+  TTS_DEFAULT,
+  type TtsSettings,
+} from '@app/shared/tts';
 import { Button, Card, Dialog, ToastRegion, type ToastItem } from '../components';
 import { FAIR_PLAY_NOTICE, PRIVACY_NOTICE } from './Home';
 import { Page } from './Page';
@@ -59,6 +67,17 @@ export function Settings() {
       notify(on ? '軽量モードにしました' : '軽量モードをやめました');
     });
   };
+  const [tts, setTts] = useState<TtsSettings>(TTS_DEFAULT);
+  const [voices, setVoices] = useState(japaneseVoices());
+  useEffect(() => {
+    void loadTts().then(setTts);
+    return onVoicesChanged(() => setVoices(japaneseVoices()));
+  }, []);
+  const applyTts = (next: TtsSettings) => {
+    setTts(next);
+    void saveTts(next).then(() => notify('読み上げを変えました'));
+  };
+  const onTts = (patch: Partial<TtsSettings>) => applyTts({ ...tts, ...patch });
   const onDelete = () => {
     setConfirm(false);
     void deleteAllData().then(() => {
@@ -109,6 +128,45 @@ export function Settings() {
                 : 'まだ調べていません（リアルの村を開くと自動で選びます）'}
             </p>
             <p class={s['help']}>音声は端末の中だけで文字にし、保存も送信もしません。</p>
+          </Card>
+          <Card title="読み上げ">
+            <label class={s['choice']}>
+              <input
+                type="checkbox"
+                checked={tts.real}
+                onChange={(e) => onTts({ real: e.currentTarget.checked })}
+              />
+              リアルの村で、矛盾とアドバイスの先頭1件を読み上げる（同じ内容は1日1回）
+            </label>
+            <label class={s['choice']}>
+              <input
+                type="checkbox"
+                checked={tts.solo}
+                onChange={(e) => onTts({ solo: e.currentTarget.checked })}
+              />
+              ソロで CPU のセリフを読み上げる
+            </label>
+            <label class={s['field']}>
+              声
+              <select
+                value={tts.voice ?? ''}
+                onChange={(e) => {
+                  const v = e.currentTarget.value;
+                  const { voice: _v, ...rest } = tts;
+                  applyTts(v ? { ...rest, voice: v } : rest);
+                }}
+              >
+                <option value="">自動（日本語の声）</option>
+                {voices.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {voices.length === 0 && (
+              <p class={s['help']}>この端末には日本語の読み上げの声が見つかりません。</p>
+            )}
           </Card>
           <Card title="電池">
             <label class={s['choice']}>

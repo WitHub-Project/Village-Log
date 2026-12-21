@@ -21,6 +21,7 @@ import { seatModels, type SeatModel } from './seatmap';
 import { REAL_PHASE_LABELS, type RealView } from './session';
 import type { SpeechState } from './speech';
 import { keepAwake } from './wakelock';
+import { createSpeaker, loadTts, type Speaker } from '../shared/tts';
 import { orientationRotation, type RotationState } from './orientation';
 
 /**
@@ -152,6 +153,7 @@ async function create(id: string): Promise<RealOpen> {
   const voice = signal(await getSetting<boolean>(db, VOICE_KEY, true));
   const dim = signal(await getSetting<boolean>(db, DIM_KEY, false));
   const suggestLight = signal(!light && (await lowBattery()));
+  const tts = await loadTts();
   return {
     kind: 'ready',
     play: createPlay(id, opened, {
@@ -162,6 +164,7 @@ async function create(id: string): Promise<RealOpen> {
       dim,
       light,
       suggestLight,
+      ...(tts.real ? { speaker: createSpeaker(tts.voice) } : {}),
     }),
   };
 }
@@ -177,6 +180,8 @@ function createPlay(
     dim: Signal<boolean>;
     light: boolean;
     suggestLight: Signal<boolean>;
+    /** 読み上げ（UX-01。矛盾とアドバイスの先頭1件、同じ内容は1日1回）。 */
+    speaker?: Speaker;
   },
 ): RealPlay {
   const { session } = opened;
@@ -307,6 +312,13 @@ function createPlay(
     };
   });
 
+  // 読み上げ: 通知の先頭1件を、同じ内容は1日に1回
+  const stopSpeak = effect(() => {
+    const sc = screen.value;
+    const head = sc.notifications[0];
+    if (opts.speaker && head) opts.speaker.speakOnce(sc.view.day, head.text);
+  });
+
   const toFact = (m: ManualInput): Fact => {
     const day = session.view.value.day;
     switch (m.kind) {
@@ -361,6 +373,8 @@ function createPlay(
       removeGone();
       stopAdvice();
       stopAwake();
+      stopSpeak();
+      opts.speaker?.stop();
       orient.dispose();
       opened.close();
     },
