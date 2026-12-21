@@ -6,6 +6,8 @@ import { defineConfig, devices } from '@playwright/test';
  * PR の CI では `--project chromium` だけを回す。
  */
 const port = Number(process.env['E2E_PORT'] ?? 4173);
+/** 配信済みの URL に対して走らせる（`pnpm e2e:remote`。REL-05）。このときは手元のサーバーを立てない。 */
+const remote = process.env['E2E_BASE_URL'];
 
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -14,7 +16,7 @@ export default defineConfig({
   retries: process.env['CI'] ? 1 : 0,
   reporter: process.env['CI'] ? [['github'], ['html', { open: 'never' }]] : [['list']],
   use: {
-    baseURL: `http://localhost:${port}`,
+    baseURL: remote ?? `http://localhost:${port}`,
     trace: 'retain-on-failure',
     locale: 'ja-JP',
     colorScheme: 'dark',
@@ -27,10 +29,14 @@ export default defineConfig({
     { name: 'mobile-safari', use: { ...devices['iPhone 14'] } },
     { name: 'tablet', use: { ...devices['iPad (gen 7)'] } },
   ],
-  webServer: {
-    command: `pnpm build:e2e && pnpm preview --port ${port} --strictPort`,
-    url: `http://localhost:${port}`,
-    reuseExistingServer: !process.env['CI'],
-    timeout: 120_000,
-  },
+  ...(remote
+    ? {}
+    : {
+        webServer: {
+          command: `pnpm build:e2e && pnpm preview --port ${port} --strictPort`,
+          url: `http://localhost:${port}`,
+          reuseExistingServer: !process.env['CI'],
+          timeout: 120_000,
+        },
+      }),
 });

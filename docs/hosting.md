@@ -41,3 +41,9 @@
 `tests/e2e/headers.spec.ts` が、preview の応答ヘッダーと `dist/_headers` が同じであることを確かめる。
 
 COOP/COEP（DEC-14）は、TV-06 でシングルスレッドの推論が予算内と分かるまでは付けておく（付けていて困るのは、別のオリジンの画像などを CORP なしで読めないことだけで、いまは読んでいない）。
+
+## 配信済みの URL で確かめる（REL-05）
+
+`pnpm e2e:remote [テストのパス]` は、手元のサーバーを立てずに `E2E_BASE_URL`（なければ本番 https://village-log.withub.jp）に対して画面テストを走らせる（既定は Chromium だけ）。`tests/e2e/headers.spec.ts` は、配信先では `_headers` を読めないので `securityHeaders()` と同じヘッダーが付いているかを確かめ、CSP 違反がないことも見る。
+
+2026-12-21 の時点で、本番のページには Cloudflare の Web Analytics のビーコンが差し込まれ、CSP で止まっている。Cloudflare の管理画面で Web Analytics（RUM）の自動設定を切ること（PLAN §9）。

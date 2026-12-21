@@ -1226,6 +1226,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
 | 2026-12-21 | REL-01 | COOP/COEP（DEC-14）は TV-06 の結果が出るまで付けたままにする（docs/hosting.md）。シングルスレッドで予算内なら外すか決める | TV-06 の後に見直す |
 | 2026-12-21 | UI-05 | CPU のセリフの差し込みで、あなたの名前が「あなた」なので「あなたさん」になる。設定で呼び名を決められるようにするか、セリフの側で二人称にするかを決める（配信データの監修 REL-03 と一緒に） | 人が決める |
 | 2026-12-21 | REL-05 | 👤 main の配信は `wrangler.jsonc`（Cloudflare Workers の Static Assets、village-log.withub.jp、Workers Builds）で用意済み。残りは PR ごとのプレビュー配信（いまは preview_urls: false）とその URL、`pnpm e2e:remote` で確かめる先の決定 | 人がプレビューの方式を決める |
+| 2026-12-21 | REL-05 | 👤 本番（village-log.withub.jp）のページに Cloudflare が Web Analytics のビーコン（static.cloudflareinsights.com/beacon.min.js）を差し込んでいる。CSP で止まるので外へは送られないが、外部の解析ツールは入れない約束なので、Cloudflare の管理画面で Web Analytics（RUM）の自動設定をこのサイトで切る。切るまで `pnpm e2e:remote tests/e2e/headers.spec.ts` は CSP 違反で落ちる（それが正しい） | 人が Cloudflare の設定を変える |
 
 ---
 

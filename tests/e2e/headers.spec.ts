@@ -1,7 +1,11 @@
 import { expect, test } from '@playwright/test';
+import { securityHeaders } from '../../scripts/vite/headers';
+
+/** 配信済みの URL に対して走らせているか（REL-05。診断のページは本番にない）。 */
+const REMOTE = Boolean(process.env['E2E_BASE_URL']);
 
 /** 配信ヘッダー（TV-03）。crossOriginIsolated・CSP 違反なし・SharedArrayBuffer。 */
-const PAGES = ['/', '/diagnostics/worker-ping.html', '/diagnostics/brain-worker.html'];
+const PAGES = REMOTE ? ['/'] : ['/', '/diagnostics/worker-ping.html', '/diagnostics/brain-worker.html'];
 
 for (const path of PAGES)
   test(`配信ヘッダー: ${path}`, async ({ page }) => {
@@ -39,14 +43,19 @@ for (const path of PAGES)
 
 test('本番の _headers は preview のヘッダーと同じ（REL-01）', async ({ page, request }) => {
   const res = await page.goto('/');
-  const text = await (await request.get('/_headers')).text();
-  const all = text.split('\n\n')[0]!.split('\n').slice(1);
-  const want = Object.fromEntries(
-    all.map((l) => {
-      const i = l.indexOf(':');
-      return [l.slice(0, i).trim().toLowerCase(), l.slice(i + 1).trim()];
-    }),
-  );
+  // 配信先では _headers は配られないので、同じ元（securityHeaders）と比べる
+  const want = REMOTE
+    ? Object.fromEntries(Object.entries(securityHeaders()).map(([k, v]) => [k.toLowerCase(), v]))
+    : Object.fromEntries(
+        (await (await request.get('/_headers')).text())
+          .split('\n\n')[0]!
+          .split('\n')
+          .slice(1)
+          .map((l) => {
+            const i = l.indexOf(':');
+            return [l.slice(0, i).trim().toLowerCase(), l.slice(i + 1).trim()];
+          }),
+      );
   const got = res!.headers();
   for (const [k, v] of Object.entries(want)) expect(got[k], k).toBe(v);
 });

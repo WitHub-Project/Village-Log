@@ -23,6 +23,7 @@
     "test:watch": "vitest --project unit",
     "test:coverage": "vitest run --project unit --coverage",
     "e2e": "playwright test",
+    "e2e:remote": "node scripts/e2e-remote.mjs",
     "size": "size-limit",
     "verify": "pnpm plan:check && pnpm lint && pnpm typecheck && pnpm test:coverage && pnpm test:browser && pnpm content:check && pnpm situations:coverage --assert && pnpm build && pnpm size",
     "plan:check": "node scripts/plan-check.mjs",
