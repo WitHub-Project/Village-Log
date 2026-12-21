@@ -51,4 +51,12 @@ test('preview', async ({ page }) => {
   await page.evaluate(() => window.scrollBy(0, -60));
   await page.waitForTimeout(800);
   await page.screenshot({ path: 'preview/5-solo-header-back.png' });
+  await page
+    .getByRole('list', { name: '議論のログ' })
+    .getByRole('listitem')
+    .filter({ hasText: 'レンさんが怪しいと思います' })
+    .evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await page.evaluate(() => window.scrollBy(0, -10));
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: 'preview/6-solo-mine.png' });
 });
