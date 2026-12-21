@@ -1,0 +1,154 @@
+import { useEffect, useState } from 'preact/hooks';
+import { Link, useLocation, useParams } from 'wouter-preact';
+import { loadBoard, saveBoardMemo, type LoadedBoard } from '@app/board/board';
+import { Card, Tag } from '../components';
+import { useSwipe } from '../components/swipe';
+import { Page } from './Page';
+import s from './screens.module.css';
+
+const SEVERITY = { definite: '確定', caution: '注意', info: '参考' } as Record<string, string>;
+
+/** 盤面（UI-07。仕様 5.4・8）。プレイ画面と左右のスワイプで行き来する。 */
+export function Board() {
+  const { id } = useParams<{ id: string }>();
+  const [, navigate] = useLocation();
+  const [data, setData] = useState<LoadedBoard | null | undefined>();
+  const [memo, setMemo] = useState('');
+  useEffect(() => {
+    void loadBoard(id).then((b) => {
+      setData(b ?? null);
+      setMemo(b?.memo ?? '');
+    });
+  }, [id]);
+  const play = data ? `/${data.pillar}/${encodeURIComponent(id)}` : undefined;
+  useSwipe(undefined, play ? () => navigate(play) : undefined);
+
+  if (data === undefined) return <Page title="盤面" />;
+  if (data === null)
+    return (
+      <Page title="盤面">
+        <p role="alert">この対局は見つかりません。</p>
+      </Page>
+    );
+  const v = data.view;
+  return (
+    <Page title="盤面">
+      {play && (
+        <nav aria-label="画面の切り替え">
+          <Link href={play} class={s['link']}>
+            ← プレイ画面へ（右へスワイプ）
+          </Link>
+        </nav>
+      )}
+      <Card title="CO 表">
+        {v.co.length === 0 ? (
+          <p>まだ CO はありません。</p>
+        ) : (
+          <table class={s['table']}>
+            <thead>
+              <tr>
+                <th scope="col">役職</th>
+                <th scope="col">名前</th>
+                <th scope="col">結果</th>
+              </tr>
+            </thead>
+            <tbody>
+              {v.co.flatMap((row) =>
+                row.claimants.map((c, i) => (
+                  <tr key={`${row.role}-${c.name}`}>
+                    <th scope="row">{i === 0 ? row.role : ''}</th>
+                    <td>
+                      {c.name}
+                      {!c.alive && '（死亡）'}
+                      {c.withdrawn && '（撤回）'}
+                    </td>
+                    <td>{c.results.join('、') || '—'}</td>
+                  </tr>
+                )),
+              )}
+            </tbody>
+          </table>
+        )}
+      </Card>
+
+      <Card title={v.showInference ? '生死と人狼度' : '生死'}>
+        {v.showInference && (v.insufficient || v.zero) && (
+          <p class={s['help']}>
+            {v.zero
+              ? '今の記録では成り立つ内訳がありません。入力の誤りがないか確かめてください。'
+              : 'まだ確定情報が少ないので、人狼度は出していません。'}
+          </p>
+        )}
+        <ul class={s['boardPlayers']} aria-label="プレイヤー">
+          {v.players.map((p) => (
+            <li key={p.id}>
+              <span class={p.alive ? s['name'] : s['deadName']}>
+                {p.name}
+                {p.you && '（あなた）'}
+              </span>
+              <span class={s['help']}>{p.alive ? '生存' : p.death}</span>
+              {p.label && <Tag tone={p.label.startsWith('確定') ? 'advice' : 'neutral'}>{p.label}</Tag>}
+              {p.wolf !== undefined && (
+                <meter min={0} max={1} value={p.wolf} aria-label={`${p.name}の人狼度`} class={s['meter']} />
+              )}
+              {p.reason && <small class={s['reason']}>{p.reason}</small>}
+            </li>
+          ))}
+        </ul>
+        {v.showInference && <p class={s['help']}>人狼度は記録からの推定です（5%刻み）。</p>}
+      </Card>
+
+      {v.showInference && (
+        <Card title="ライン候補">
+          {v.lines.length === 0 ? (
+            <p>目立つつながりはまだありません。</p>
+          ) : (
+            <ul class={s['list']}>
+              {v.lines.map((l) => (
+                <li key={`${l.a}-${l.b}`}>
+                  {l.a} と {l.b}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      )}
+
+      {v.showInference && (
+        <Card title="矛盾">
+          {v.findings.length === 0 ? (
+            <p>見つかっていません。</p>
+          ) : (
+            <ul class={s['votes']}>
+              {v.findings.map((f) => (
+                <li key={f.text}>
+                  <Tag tone="contradiction">{SEVERITY[f.severity] ?? f.severity}</Tag>
+                  <span>{f.text}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      )}
+
+      {data.memoMode && (
+        <Card title="メモ">
+          <p class={s['help']}>対戦モードでは推理を出しません。気づいたことを自分で書いておけます。</p>
+          <label class={s['field']}>
+            <span class={s['visuallyHidden']}>メモ</span>
+            <textarea
+              class={s['memo']}
+              rows={6}
+              value={memo}
+              onInput={(e) => {
+                const t = e.currentTarget.value;
+                setMemo(t);
+                void saveBoardMemo(id, t);
+              }}
+            />
+          </label>
+        </Card>
+      )}
+    </Page>
+  );
+}

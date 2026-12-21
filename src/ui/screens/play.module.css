@@ -115,3 +115,13 @@
 .wishes {
   color: var(--color-advice);
 }
+.switch {
+  display: flex;
+  gap: var(--space-4);
+}
+.switch a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min);
+  color: var(--color-primary);
+}

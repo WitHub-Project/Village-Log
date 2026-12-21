@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Link, useParams } from 'wouter-preact';
+import { Link, useLocation, useParams } from 'wouter-preact';
 import { openSoloPlay, type OpenResult, type SoloPlay as Play, type SoloScreen } from '@app/solo/play';
 import { roleLabel, SOLO_ROLES } from '@app/solo/setup';
 import { Avatar, Button, Card, ChatLog, Sheet, Tag } from '../components';
+import { useSwipe } from '../components/swipe';
 import { Page } from './Page';
 import s from './play.module.css';
 
@@ -69,6 +70,9 @@ function Board({ play, id }: { readonly play: Play; readonly id: string }) {
   const [screen, setScreen] = useState<SoloScreen>(play.screen.value);
   const [picker, setPicker] = useState<Picker>();
   const [text, setText] = useState('');
+  const [, navigate] = useLocation();
+  const board = `/game/${encodeURIComponent(id)}/board`;
+  useSwipe(() => navigate(board));
   useEffect(() => play.screen.subscribe(setScreen), [play]);
   const w = screen.awaiting;
   const talk = w.kind === 'talk' && screen.youAlive;
@@ -78,6 +82,10 @@ function Board({ play, id }: { readonly play: Play; readonly id: string }) {
 
   return (
     <Page title="ソロの対戦">
+      <nav aria-label="画面の切り替え" class={s['switch']}>
+        <Link href={board}>盤面へ →（左へスワイプ）</Link>
+        <Link href={`/game/${encodeURIComponent(id)}/log`}>ログ</Link>
+      </nav>
       <section class={s['status']} aria-label="いまの状況">
         <span>
           {screen.day}日目・{PHASE[screen.phase] ?? screen.phase}
