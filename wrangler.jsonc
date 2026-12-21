@@ -1,0 +1,15 @@
+// 画面だけを Cloudflare Workers（Static Assets）で配る設定。
+// main に push すると Cloudflare の Workers Builds がビルドしてデプロイする。
+// Worker のコードは持たない。ヘッダー（CSP など）は、ビルドで作る dist/_headers で付ける。
+// アカウント ID・トークンはここに書かない（デプロイ用トークンは Workers Builds が Cloudflare 側で持つ）。
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "village-log",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist"
+  },
+  "routes": [{ "pattern": "village-log.withub.jp", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false
+}
