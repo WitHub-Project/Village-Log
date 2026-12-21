@@ -922,7 +922,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm e2e tests/e2e/review.spec.ts` が成功する
   - 参照: 仕様 6.7・8、F-13
 
-- [ ] **UI-10** 設定 `S`
+- [x] **UI-10** 設定 `S`（完了 2026-12-21）
   - 依存: UI-02, STO-04
   - 内容: 初心者・中級者、保存期間、データの削除、使っている版（アプリ・配信データ・ai-core・モデル）、大会での注意。音声の項目は Phase 2・3 で足す
   - 完了条件: `pnpm e2e tests/e2e/settings.spec.ts` が成功する

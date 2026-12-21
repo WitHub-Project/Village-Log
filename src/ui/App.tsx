@@ -3,6 +3,7 @@ import { useHashLocation } from 'wouter-preact/use-hash-location';
 import { Button } from './components';
 import { Home } from './screens/Home';
 import { Page } from './screens/Page';
+import { Settings } from './screens/Settings';
 
 /**
  * アプリの枠（UI-02。設計 10.1）。ハッシュルーターで9つの画面と「見つからないページ」。
@@ -54,9 +55,7 @@ export function App() {
         <Route path="/game/:id/review">
           <GamePage title="振り返り" />
         </Route>
-        <Route path="/settings">
-          <Page title="設定" />
-        </Route>
+        <Route path="/settings" component={Settings} />
         <Route component={NotFound} />
       </Switch>
     </Router>

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import preact from '@preact/preset-vite';
 import basicSsl from '@vitejs/plugin-basic-ssl';
@@ -30,6 +31,11 @@ export const aliases = {
 
 /** モデルの配信元（ai-core の配信先が決まったら入れる。TV-03・docs/hosting.md）。 */
 const modelOrigin = process.env['VITE_MODEL_ORIGIN'];
+
+/** アプリの版（package.json。設定の画面に出す。UI-10） */
+process.env['VITE_APP_VERSION'] ??= (
+  JSON.parse(readFileSync(root('package.json'), 'utf8')) as { version: string }
+).version;
 
 export default defineConfig(({ mode }) => ({
   // `pnpm dev:https`（--mode https）のときだけ自己署名の証明書で HTTPS にする（BASE-09）。
