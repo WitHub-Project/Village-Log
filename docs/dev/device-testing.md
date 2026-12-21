@@ -28,6 +28,7 @@
    - iPhone・iPad（Safari）: 「詳細を表示」→「このWebサイトを閲覧」
    - Android（Chrome）: 「詳細設定」→「<IP>にアクセスする（安全ではありません）」
 5. 計測ページ（TV-02）は `https://<開発機の IP>:5173/bench.html`
+6. 音声入力も試すなら、2 の前に `pnpm models:fetch` を実行しておく（約162MB。開発サーバーが `/models/` で配る。ADR 0018）
 
 ## うまくいかないとき
 

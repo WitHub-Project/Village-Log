@@ -1,5 +1,8 @@
 allowBuilds:
   esbuild: true
+  # onnxruntime-web と wrangler の依存。インストール時の処理（版の確認など）は動かさない
+  protobufjs: false
+  workerd: false
 minimumReleaseAgeExclude:
   - read-excel-file@9.3.30
   - write-excel-file@4.1.21

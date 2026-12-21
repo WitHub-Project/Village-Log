@@ -27,6 +27,6 @@
       "@ui/*": ["./src/ui/*"]
     }
   },
-  "include": ["src", "tests", "scripts", "eval", "*.config.ts"],
+  "include": ["src", "tests", "scripts", "worker", "eval", "*.config.ts"],
   "exclude": ["tests/fixtures/lint"]
 }

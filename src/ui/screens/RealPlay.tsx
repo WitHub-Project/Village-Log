@@ -11,6 +11,7 @@ import {
 import { REAL_ROLES, roleLabel } from '@app/real/setup';
 import { Button, ChatLog, Sheet, Tag } from '../components';
 import { SeatMap } from '../components/SeatMap';
+import { SpeechSetup } from '../components/SpeechSetup';
 import { Page } from './Page';
 import s from './play.module.css';
 
@@ -71,7 +72,7 @@ function Table({
     return () => play.setOnScreen(false);
   }, [play]);
   const v = screen.view;
-  const voiceOff = screen.light || !screen.voice || screen.speech.kind === 'failed';
+  const voiceOff = screen.light || !screen.voice || screen.speech.kind !== 'ready';
   const run = (f: () => Promise<void>) => void f().catch(() => undefined);
   const gid = encodeURIComponent(id);
   const last = [...v.lines].reverse().find((l) => l.speaker && l.name !== '手入力');
@@ -180,14 +181,19 @@ function Table({
           ) : screen.speech.kind === 'failed' ? (
             <p class={s['muted']}>音声入力は使えません（{screen.speech.error}）。手入力で記録できます。</p>
           ) : (
-            <label class={s['toggle']}>
-              <input
-                type="checkbox"
-                checked={screen.voice}
-                onChange={(e) => run(() => play.setVoice(e.currentTarget.checked))}
-              />
-              音声入力
-            </label>
+            <>
+              <label class={s['toggle']}>
+                <input
+                  type="checkbox"
+                  checked={screen.voice}
+                  onChange={(e) => run(() => play.setVoice(e.currentTarget.checked))}
+                />
+                音声入力
+              </label>
+              {screen.voice && (
+                <SpeechSetup state={screen.speech} onPrepare={() => run(() => play.prepareVoice())} />
+              )}
+            </>
           )}
           {screen.rotationState !== 'unsupported' && (
             <label class={s['toggle']}>

@@ -12,6 +12,7 @@ import { ADVICE_TYPE_LABELS } from '@app/advice/advise';
 import { roleLabel, SOLO_ROLES } from '@app/solo/setup';
 import { Avatar, Button, Card, ChatLog, Sheet, Tag } from '../components';
 import { SeatMap } from '../components/SeatMap';
+import { SpeechSetup } from '../components/SpeechSetup';
 import { useSwipe } from '../components/swipe';
 import { Page } from './Page';
 import s from './play.module.css';
@@ -126,6 +127,13 @@ function Board({ play, id }: { readonly play: Play; readonly id: string }) {
   const follow = useFollowChat(screen.chat);
   const w = screen.awaiting;
   const talk = w.kind === 'talk' && screen.youAlive;
+  // 声で話す欄を出している間だけ、マイクを開いておく
+  const listening = talk && talkByVoice && screen.voice?.ready === true;
+  useEffect(() => {
+    if (!listening) return;
+    play.voiceWake();
+    return () => play.voiceRest();
+  }, [play, listening]);
   const busy = screen.busy;
   const others = screen.players.filter((p) => !p.you && p.alive);
   const run = (f: () => Promise<void>) => void f().catch(() => undefined);
@@ -303,6 +311,7 @@ function Board({ play, id }: { readonly play: Play; readonly id: string }) {
           <p class={s['muted']}>
             押して話します。質問したい人の方へ滑らせるとその人への質問、滑らせなければ全員への発言です。
           </p>
+          <SpeechSetup state={screen.voice.speech} onPrepare={() => run(() => play.voicePrepare())} />
           {screen.voice.recording && (
             <p role="status" class={s['muted']}>
               端末内で処理中・保存しません

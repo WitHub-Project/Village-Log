@@ -14,7 +14,10 @@ afterEach(() => {
   db = undefined;
 });
 
-function fakes(script: StopResult['final'][], opts: { failStart?: boolean; stopDelay?: number } = {}) {
+function fakes(
+  script: StopResult['final'][],
+  opts: { failStart?: boolean; failStop?: boolean; stopDelay?: number } = {},
+) {
   const calls: string[] = [];
   let n = 0;
   const speech: SpeechPort = {
@@ -24,6 +27,7 @@ function fakes(script: StopResult['final'][], opts: { failStart?: boolean; stopD
     },
     stop: async () => {
       calls.push('stop');
+      if (opts.failStop) throw new Error('マイクが止まった');
       if (opts.stopDelay) await new Promise((r) => setTimeout(r, opts.stopDelay));
       return { final: script[n++] ?? null, segments: [], bufferCleared: true };
     },
@@ -106,6 +110,14 @@ describe('RealSession（REAL-05）', () => {
     ]);
     expect(s.view.value.lines.map((l) => l.name)).toEqual(['タク', 'レン']);
     expect(s.view.value.next).toEqual(['p3']);
+  });
+
+  it('離したときに音声認識が失敗しても、録音中のまま止まらず、手入力を案内する（REAL-11）', async () => {
+    const s = await session(fakes([], { failStop: true }));
+    await s.press('p2');
+    expect(await s.release()).toBeUndefined();
+    expect(s.view.value).toMatchObject({ recording: false, notice: { kind: 'speechFailed' }, lines: [] });
+    expect(await s.press('p2')).toBe(true);
   });
 
   it('話者を付け替えると、ログの行と保存した発言の話者が変わる（REAL-08）', async () => {

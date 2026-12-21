@@ -12,6 +12,7 @@ import {
   lowBattery,
   saveLight,
   SPEECH_MODE_KEY,
+  SPEECH_MODEL_KEY,
   VOICE_KEY,
   type UserLevel,
 } from '../settings';
@@ -94,6 +95,8 @@ export interface RealPlay {
   manual(input: ManualInput): Promise<void>;
   advance(): Promise<void>;
   setVoice(on: boolean): Promise<void>;
+  /** 「音声入力を始める」（モデルを取って読み込む。REAL-11）。 */
+  prepareVoice(): Promise<void>;
   setDim(on: boolean): Promise<void>;
   /** 方位で回す（iPhone は初めに許可を求める。ボタンの操作の中で呼ぶ）。 */
   setRotate(on: boolean): Promise<void>;
@@ -195,7 +198,11 @@ function createPlay(
   // 音声認識の方式を設定画面に出すため覚えておく
   const stopMode = effect(() => {
     const s = opened.speech.state.value;
-    if (s.kind === 'ready') void appDb().then((d) => putSetting(d, SPEECH_MODE_KEY, s.info.mode));
+    if (s.kind !== 'ready') return;
+    void appDb().then(async (d) => {
+      await putSetting(d, SPEECH_MODE_KEY, s.info.mode);
+      await putSetting(d, SPEECH_MODEL_KEY, s.info.modelVersion);
+    });
   });
 
   // 方位での回転（UX-03）
@@ -204,9 +211,19 @@ function createPlay(
   // 聞き取り中（音声入力がオンで、使える間）は画面を点けたまま保つ（REAL-10）
   const onScreen = signal(false);
   const listening = computed(
-    () => onScreen.value && opts.voice.value && !opts.light && opened.speech.state.value.kind !== 'failed',
+    () =>
+      onScreen.value &&
+      opts.voice.value &&
+      !opts.light &&
+      !['failed', 'setup'].includes(opened.speech.state.value.kind),
   );
   const stopAwake = keepAwake(listening);
+  // 使える間はマイクを開いておき、使っていない間（オフにした・盤面などへ移った）は閉じる
+  const stopMic = effect(() => {
+    const ready = opened.speech.state.value.kind === 'ready';
+    if (!listening.value) opened.speech.rest();
+    else if (ready) opened.speech.wake();
+  });
 
   // 矛盾は前回から増えたものだけを通知にする
   const contradictions = signal<RealNotification[]>([]);
@@ -367,8 +384,10 @@ function createPlay(
       opts.voice.value = on;
       await putSetting(await appDb(), VOICE_KEY, on);
     },
+    prepareVoice: () => opened.speech.prepare(),
     close() {
       stopMode();
+      stopMic();
       stopFindings();
       removeGone();
       stopAdvice();

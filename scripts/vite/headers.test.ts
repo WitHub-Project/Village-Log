@@ -3,16 +3,12 @@ import { ANALYTICS_ORIGIN } from '../../src/app/shared/analytics';
 import { contentSecurityPolicy, pagesHeadersFile, parseHeadersFile, securityHeaders } from './headers';
 
 describe('配信ヘッダー（TV-03・REL-01）', () => {
-  it('CSP は自サイト・モデルの配信元・Google アナリティクスだけに通信を許し、外部のスクリプトを読まない', () => {
-    const csp = contentSecurityPolicy('https://models.example.com');
-    expect(csp).toContain("connect-src 'self' https://models.example.com");
+  it('CSP は自サイトと Google アナリティクスだけに通信を許し、外部のスクリプトを読まない', () => {
+    const csp = contentSecurityPolicy();
+    expect(csp).toContain(`connect-src 'self' ${ANALYTICS_ORIGIN};`);
     expect(csp).toContain("script-src 'self' 'wasm-unsafe-eval';");
     expect(csp).toContain("object-src 'none'");
-    expect(csp.match(/https?:\/\/[^ ;]+/g)).toEqual([
-      'https://models.example.com',
-      'https://www.google-analytics.com',
-    ]);
-    expect(contentSecurityPolicy()).toContain(`connect-src 'self' ${ANALYTICS_ORIGIN};`);
+    expect(csp.match(/https?:\/\/[^ ;]+/g)).toEqual(['https://www.google-analytics.com']);
   });
 
   it('開発サーバーは CSP なし、それ以外は同じ', () => {
@@ -21,9 +17,9 @@ describe('配信ヘッダー（TV-03・REL-01）', () => {
   });
 
   it('Cloudflare Pages の _headers は preview と同じヘッダーを全部の道に付ける', () => {
-    const file = pagesHeadersFile({ modelOrigin: 'https://models.example.com' });
+    const file = pagesHeadersFile();
     const parsed = parseHeadersFile(file);
-    expect(parsed['/*']).toEqual(securityHeaders({ modelOrigin: 'https://models.example.com' }));
+    expect(parsed['/*']).toEqual(securityHeaders());
     expect(parsed['/sw.js']).toEqual({ 'Cache-Control': 'no-cache' });
     // ページは Cloudflare に書き換えさせない（解析のスクリプトを差し込ませない）
     expect(parsed['/']?.['Cache-Control']).toContain('no-transform');

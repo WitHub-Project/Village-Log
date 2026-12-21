@@ -1,4 +1,7 @@
 dist
+.cache
+.stage
+.wrangler
 coverage
 content
 pnpm-lock.yaml

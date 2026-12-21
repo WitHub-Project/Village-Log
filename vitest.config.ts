@@ -39,6 +39,7 @@ export default defineConfig((env) =>
               include: [
                 'src/**/*.test.{ts,tsx}',
                 'scripts/**/*.test.ts',
+                'worker/**/*.test.ts',
                 'eval/**/*.test.ts',
                 'tests/contract/**/*.test.ts',
                 'tests/replay/**/*.test.ts',

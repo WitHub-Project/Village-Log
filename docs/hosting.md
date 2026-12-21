@@ -6,7 +6,7 @@
 
 | ヘッダー | 値 | 理由 |
 |---|---|---|
-| `Content-Security-Policy` | `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' <モデルの配信元> https://www.google-analytics.com; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; media-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'` | 通信先を自サイトとモデルの配信元に限る。例外は Google アナリティクスの送り先だけで、スクリプトは読まない（設計 11.4・ADR-0015）。WebAssembly（推論）は `wasm-unsafe-eval` |
+| `Content-Security-Policy` | `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' https://www.google-analytics.com; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; media-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'` | 通信先を自サイトに限る（モデルも自サイトから配る）。例外は Google アナリティクスの送り先だけで、スクリプトは読まない（設計 11.4・ADR-0015）。WebAssembly（推論）は `wasm-unsafe-eval` |
 | `Cross-Origin-Opener-Policy` | `same-origin` | crossOriginIsolated にする（SharedArrayBuffer を音声・推論の Worker で使う） |
 | `Cross-Origin-Embedder-Policy` | `require-corp` | 同上 |
 | `Cross-Origin-Resource-Policy` | `same-origin` | 自サイトのファイルを他のサイトに読み込ませない |
@@ -14,16 +14,21 @@
 | `Referrer-Policy` | `no-referrer` | 端末の外へ情報を出さない |
 | `X-Content-Type-Options` | `nosniff` | |
 
-モデルの配信元は、ビルドのときに環境変数 `VITE_MODEL_ORIGIN`（例: `https://models.example.com`）で渡すと `connect-src` に入る。
+## 音声認識のモデル（DEC-03・ADR 0018）
 
-## モデルの配信元（witcore）に要るもの
+モデル（5ファイル、約162MB）は、アプリと同じサイトの `/models/` から配る（寄り添いノートと同じ方法）。別のオリジンを使わないので、CORS も CSP の追加も要らない。
 
-アプリは `Cross-Origin-Embedder-Policy: require-corp` なので、別のオリジンから読むモデルは次のどちらかがないと読み込めない。
+1. main に push すると、Workers Builds が `pnpm build` の後に `npx wrangler deploy` を動かす
+2. `wrangler.jsonc` の `build.command`（`pnpm build:site`）が、モデルを取り（`.cache/models`）、音声入力ありでビルドし、`.stage` に置く。25 MiB 以上のものは 20 MiB ごとに分け、一覧を `_split-index.json` に書く
+3. Worker（`worker/index.ts`）が `/models/*` への GET に、分けたものをつないで返す。ヘッダーは上の表と同じで、`Cache-Control: public, max-age=31536000, immutable`（道に中身のハッシュが入るので変わらない）
 
-- **CORS で読む（推奨）**: `fetch(url, { mode: 'cors' })` で読み、配信元が `Access-Control-Allow-Origin: <アプリのオリジン>`（または `*`）を返す。`Range` で分けて読むなら `Access-Control-Allow-Headers: Range` と `Access-Control-Expose-Headers: Content-Length, Content-Range, ETag` も
-- **CORS なしで読む**: 配信元が `Cross-Origin-Resource-Policy: cross-origin` を返す
+どの版のモデルを使うかは witcore が決める。アプリは使う前に SHA-256 を確かめる。
 
-どちらの場合も、モデルはハッシュを確かめてから使う（設計 11.4。witcore への要望は `docs/witcore-requests.md`）。キャッシュのため `Cache-Control: public, max-age=31536000, immutable` と、版ごとに違う URL にする。
+| 確かめること | コマンド |
+|---|---|
+| 置く形とデプロイの試し実行（何も変えない） | `pnpm exec wrangler deploy --dry-run` |
+| 本番と同じ Worker で本物の音声認識 | `pnpm e2e:real` |
+| 実機で音声入力を試す | `pnpm models:fetch` の後に `pnpm dev:https`（`docs/dev/device-testing.md`） |
 
 ## 開発サーバー
 

@@ -5,6 +5,8 @@ import basicSsl from '@vitejs/plugin-basic-ssl';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { contentPlugin } from './scripts/vite/content-plugin.ts';
+import { modelsFetched, modelsPlugin } from './scripts/vite/models-plugin.ts';
+import { ortMemoryCap } from './scripts/vite/ort-memory-cap.ts';
 import { pagesHeadersPlugin, previewHeadersPlugin, securityHeaders } from './scripts/vite/headers.ts';
 import { witcoreVersion } from './scripts/vite/witcore-version.ts';
 
@@ -32,9 +34,6 @@ export const aliases = {
   '@ui': src('ui'),
 };
 
-/** モデルの配信元（witcore の配信先が決まったら入れる。TV-03・docs/hosting.md）。 */
-const modelOrigin = process.env['VITE_MODEL_ORIGIN'];
-
 /** アプリの版（package.json。設定の画面に出す。UI-10） */
 process.env['VITE_APP_VERSION'] ??= (
   JSON.parse(readFileSync(root('package.json'), 'utf8')) as { version: string }
@@ -43,56 +42,66 @@ process.env['VITE_APP_VERSION'] ??= (
 /** 共通ライブラリ witcore の版（ゲームの記録と設定の画面に残す） */
 process.env['VITE_WITCORE_VERSION'] ??= witcoreVersion();
 
-export default defineConfig(({ mode }) => ({
-  // `pnpm dev:https`（--mode https）のときだけ自己署名の証明書で HTTPS にする（BASE-09）。
-  plugins: [
-    preact(),
-    contentPlugin(root('content')),
-    // 本番の配信先（Cloudflare Pages）のヘッダー（REL-01）。preview と同じものを dist/_headers に書く
-    pagesHeadersPlugin(modelOrigin ? { modelOrigin } : {}),
-    previewHeadersPlugin(modelOrigin ? { modelOrigin } : {}),
-    ...(mode === 'https' ? [basicSsl({ name: 'village-log-dev' })] : []),
-    // PWA（REL-02。設計 11.3）。Service Worker は src/sw.ts（injectManifest）。登録は main.tsx が本番だけで行う
-    VitePWA({
-      strategies: 'injectManifest',
-      srcDir: 'src',
-      filename: 'sw.ts',
-      injectRegister: false,
-      registerType: 'prompt',
-      manifest: {
-        name: 'Village Log',
-        short_name: 'Village Log',
-        description: '人狼ゲームのソロプレイと、リアルの人狼の支援・攻略',
-        lang: 'ja',
-        start_url: '/',
-        scope: '/',
-        display: 'standalone',
-        orientation: 'portrait',
-        background_color: '#0a0b12',
-        theme_color: '#0a0b12',
-        icons: [
-          { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-          { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-          { src: '/icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
-        ],
+export default defineConfig(({ mode, command, isPreview }) => {
+  // 音声認識のモデルを一緒に配るか（ADR 0018）。本番は scripts/models/stage.ts が渡す。
+  // 開発サーバーは、モデルを取ってあれば（pnpm models:fetch）使う。どちらでもなければ音声入力は使えない
+  if (command === 'serve' && !isPreview && mode !== 'test' && modelsFetched())
+    process.env['VITE_SPEECH_MODELS'] ??= '1';
+  return {
+    // `pnpm dev:https`（--mode https）のときだけ自己署名の証明書で HTTPS にする（BASE-09）。
+    plugins: [
+      preact(),
+      ortMemoryCap(),
+      modelsPlugin(),
+      contentPlugin(root('content')),
+      // 本番の配信先（Cloudflare Pages）のヘッダー（REL-01）。preview と同じものを dist/_headers に書く
+      pagesHeadersPlugin(),
+      previewHeadersPlugin(),
+      ...(mode === 'https' ? [basicSsl({ name: 'village-log-dev' })] : []),
+      // PWA（REL-02。設計 11.3）。Service Worker は src/sw.ts（injectManifest）。登録は main.tsx が本番だけで行う
+      VitePWA({
+        strategies: 'injectManifest',
+        srcDir: 'src',
+        filename: 'sw.ts',
+        injectRegister: false,
+        registerType: 'prompt',
+        manifest: {
+          name: 'Village Log',
+          short_name: 'Village Log',
+          description: '人狼ゲームのソロプレイと、リアルの人狼の支援・攻略',
+          lang: 'ja',
+          start_url: '/',
+          scope: '/',
+          display: 'standalone',
+          orientation: 'portrait',
+          background_color: '#0a0b12',
+          theme_color: '#0a0b12',
+          icons: [
+            { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+            { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+            { src: '/icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          ],
+        },
+        injectManifest: {
+          globPatterns: ['**/*.{js,css,html,webp,png,svg,json,woff2}'],
+          maximumFileSizeToCacheInBytes: 2 * 1024 * 1024,
+        },
+        devOptions: { enabled: false },
+      }),
+    ],
+    resolve: { alias: aliases },
+    // 本番と同じ配信ヘッダー（TV-03）。開発サーバーは Vite の差し込むスクリプトがあるので CSP を付けない
+    preview: { headers: securityHeaders() },
+    server: { headers: securityHeaders({ csp: false }) },
+    worker: { format: 'es' as const, plugins: () => [ortMemoryCap()] },
+    // wasm を import.meta.url から読むので、開発サーバーでまとめさせない
+    optimizeDeps: { exclude: ['onnxruntime-web'] },
+    build: {
+      target: 'es2023',
+      sourcemap: true,
+      rolldownOptions: {
+        input: { main: root('index.html'), ...(mode === 'e2e' ? diagnostics : {}) },
       },
-      injectManifest: {
-        globPatterns: ['**/*.{js,css,html,webp,png,svg,json,woff2}'],
-        maximumFileSizeToCacheInBytes: 2 * 1024 * 1024,
-      },
-      devOptions: { enabled: false },
-    }),
-  ],
-  resolve: { alias: aliases },
-  // 本番と同じ配信ヘッダー（TV-03）。開発サーバーは Vite の差し込むスクリプトがあるので CSP を付けない
-  preview: { headers: securityHeaders(modelOrigin ? { modelOrigin } : {}) },
-  server: { headers: securityHeaders({ csp: false }) },
-  worker: { format: 'es' as const },
-  build: {
-    target: 'es2023',
-    sourcemap: true,
-    rolldownOptions: {
-      input: { main: root('index.html'), ...(mode === 'e2e' ? diagnostics : {}) },
     },
-  },
-}));
+  };
+});

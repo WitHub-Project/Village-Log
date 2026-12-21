@@ -1,13 +1,19 @@
-// 画面だけを Cloudflare Workers（Static Assets）で配る設定。
+// 画面と音声認識のモデルを Cloudflare Workers（Static Assets）で配る設定。
 // main に push すると Cloudflare の Workers Builds がビルドしてデプロイする。
-// Worker のコードは持たない。ヘッダー（CSP など）は、ビルドで作る dist/_headers で付ける。
+// deploy の前に build.command がモデルを取ってビルドし、.stage を作る（ADR 0018）。
+// Worker のコードが動くのは /models/* だけ（25 MiB を超えるので分けて置いたモデルをつないで返す）。
+// ヘッダー（CSP など）は、ビルドで作る _headers で付ける。
 // アカウント ID・トークンはここに書かない（デプロイ用トークンは Workers Builds が Cloudflare 側で持つ）。
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "village-log",
   "compatibility_date": "2026-12-01",
+  "main": "./worker/index.ts",
+  "build": { "command": "pnpm build:site", "watch_dir": "./worker" },
   "assets": {
-    "directory": "./dist",
+    "directory": "./.stage",
+    "binding": "ASSETS",
+    "run_worker_first": ["/models/*"],
   },
   "routes": [{ "pattern": "village-log.withub.jp", "custom_domain": true }],
   "workers_dev": false,

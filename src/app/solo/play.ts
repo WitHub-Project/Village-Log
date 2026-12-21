@@ -23,7 +23,7 @@ import { APP_VERSION, LEVEL_KEY, LIGHT_KEY, VOICE_KEY, WITCORE_VERSION, type Use
 import { seatModels, type SeatModel } from '../real/seatmap';
 import { MISHEAR_BELOW } from '../real/session';
 import { createSpeaker, loadTts, type Speaker } from '../shared/tts';
-import { openSpeech, type SpeechInput } from '../real/speech';
+import { openSpeech, type SpeechInput, type SpeechState } from '../real/speech';
 import type { ScriptedUtterance } from '@domain/ports/fakes';
 import { appDb } from '../shell';
 import { soloSetupKey } from './pending';
@@ -102,6 +102,7 @@ export interface SoloScreen {
     readonly recording: boolean;
     readonly target: string | null;
     readonly ready: boolean;
+    readonly speech: SpeechState;
     readonly notice?: string;
   };
   /** 練習モードの推理（表示用の人狼度）。 */
@@ -132,6 +133,12 @@ export interface SoloPlay {
   declareVote(target: string): Promise<void>;
   sayText(text: string, swipeTarget?: string): Promise<void>;
   /** 声で話す（UX-02）: 押す・スワイプの席（null は全員）・離す。 */
+  /** 「音声入力を始める」（モデルを取って読み込む。REAL-11）。 */
+  voicePrepare(): Promise<void>;
+  /** 声で話す欄を出している（マイクを開いておく）。 */
+  voiceWake(): void;
+  /** 声で話す欄を閉じた・画面を離れた（マイクを閉じる）。 */
+  voiceRest(): void;
   voicePress(): void;
   voiceTarget(target: string | null): void;
   voiceRelease(): Promise<void>;
@@ -541,7 +548,7 @@ function createPlay(opts: {
       mates: (v.yourKnowledge.wolfMates ?? []).map(nameOf),
       wishes: wishes.value,
       advices: advices.value,
-      // 音声認識のエンジンがない端末（REAL-11 まで）では声で話す入口を出さない
+      // 音声認識のエンジンがないとき（モデルを一緒に配らないビルド）は声で話す入口を出さない
       ...(opts.speech && opts.speech.state.value.kind !== 'failed'
         ? {
             voice: {
@@ -549,6 +556,7 @@ function createPlay(opts: {
               recording: voice.value.recording,
               target: voice.value.target,
               ready: opts.speech.state.value.kind === 'ready',
+              speech: opts.speech.state.value,
               ...(voice.value.notice ? { notice: voice.value.notice } : {}),
             },
           }
@@ -691,6 +699,9 @@ function createPlay(opts: {
         })),
       ];
     }),
+    voicePrepare: () => opts.speech?.prepare() ?? Promise.resolve(),
+    voiceWake: () => opts.speech?.wake(),
+    voiceRest: () => opts.speech?.rest(),
     voicePress() {
       const sp = opts.speech;
       if (!sp || voice.value.recording) return;
@@ -716,7 +727,15 @@ function createPlay(opts: {
       const target = voice.value.target;
       // 押してすぐ離しても、録音が始まってから止める
       if (!(await starting)) return;
-      const r = await sp.stop();
+      const r = await sp.stop().catch(() => undefined);
+      if (!r) {
+        voice.value = {
+          recording: false,
+          target: null,
+          notice: '音声入力を使えません。文字で入力してください',
+        };
+        return;
+      }
       const final = r.final;
       if (!final || final.confidence < MISHEAR_BELOW || !final.text.trim()) {
         voice.value = { recording: false, target: null, notice: '聞き取れませんでした' };

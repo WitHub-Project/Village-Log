@@ -1,5 +1,9 @@
 node_modules/
 dist/
+# 音声認識のモデルと、本番に置く形（ADR 0018）
+.cache/
+.stage/
+.wrangler/
 dist-ssr/
 coverage/
 .vite/

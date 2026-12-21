@@ -4,6 +4,7 @@ import { purgeExpired, RETENTION_DAYS_DEFAULT, SETTING_RETENTION_DAYS } from '@s
 import { appDb } from './shell';
 import { clearAnalyticsIds } from './shared/analytics';
 import { CONTENT_VERSIONS_KEY, type ContentVersions } from './content/boot';
+import { MODEL_CACHE } from '@workers/model-cache';
 
 /** 設定（UI-10。仕様 8）。画面は storage を直接読まず、ここを通す。 */
 export type SpeechMode = SpeechInitResult['mode'];
@@ -26,6 +27,8 @@ export interface AppSettings {
 /** 音声入力のオン・オフと、自動で決めた音声認識の方式（app/real/play が書く）。 */
 export const VOICE_KEY = 'voiceInput';
 export const SPEECH_MODE_KEY = 'speechMode';
+/** 最後に読み込んだ音声認識のモデルの版（REAL-11）。 */
+export const SPEECH_MODEL_KEY = 'speechModel';
 /** 最低輝度モード（プレイ画面の通知以外を更に暗く。UX-04）。 */
 export const DIM_KEY = 'dimMode';
 /** 電池の軽量モード（手入力だけ。音声認識を読み込まない。UX-06）。 */
@@ -110,16 +113,28 @@ export async function versionsInfo(db?: VillageLogDb): Promise<VersionsInfo> {
     app: APP_VERSION,
     content: await getSetting<ContentVersions>(d, CONTENT_VERSIONS_KEY, {}),
     aiCore: WITCORE_VERSION,
-    // 埋め込みと音声認識のモデルはまだつないでいない（NLU-06・REAL-11）。つないだらモデルの版を入れる
-    model: '未読み込み',
+    // 埋め込みのモデルはまだつないでいない（NLU-06）
+    model: await getSetting<string>(d, SPEECH_MODEL_KEY, '未読み込み'),
   };
 }
 
-/** すべてのデータを消す（対局・設定・配信データのキャッシュ・アクセス解析の番号）。元に戻せない。 */
+/** 音声認識のモデルが端末にあるか。 */
+export async function modelsStored(): Promise<boolean> {
+  return typeof caches !== 'undefined' && (await caches.has(MODEL_CACHE));
+}
+
+/** 音声認識のモデルを消す（次に音声入力を始めるときに取り直す）。 */
+export async function deleteModels(db?: VillageLogDb): Promise<void> {
+  if (typeof caches !== 'undefined') await caches.delete(MODEL_CACHE);
+  await (db ?? (await appDb())).settings.delete(SPEECH_MODEL_KEY);
+}
+
+/** すべてのデータを消す（対局・設定・配信データのキャッシュ・モデル・アクセス解析の番号）。元に戻せない。 */
 export async function deleteAllData(db?: VillageLogDb): Promise<void> {
   const d = db ?? (await appDb());
   await d.transaction('rw', d.tables, async () => {
     for (const t of d.tables) await t.clear();
   });
+  await deleteModels(d);
   clearAnalyticsIds();
 }

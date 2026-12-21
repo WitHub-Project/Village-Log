@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'preact/hooks';
 import {
   deleteAllData,
+  deleteModels,
   loadSettings,
+  modelsStored,
   RETENTION_CHOICES,
   saveLevel,
   saveRetention,
@@ -36,7 +38,9 @@ export function Settings() {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const notify = (text: string) => setToasts((t) => [...t, { id: `${Date.now()}-${t.length}`, text }]);
 
+  const [stored, setStored] = useState(false);
   const reload = () => {
+    void modelsStored().then(setStored, () => setStored(false));
     void loadSettings().then(setSettings);
     void versionsInfo().then(setVersions);
   };
@@ -84,6 +88,12 @@ export function Settings() {
     setAnalyticsStopped(!on);
     setAnalytics(on);
     notify(on ? 'アクセス解析をオンにしました' : 'アクセス解析を止めました');
+  };
+  const onDeleteModels = () => {
+    void deleteModels().then(() => {
+      reload();
+      notify('音声認識のモデルを消しました');
+    });
   };
   const onDelete = () => {
     setConfirm(false);
@@ -135,6 +145,16 @@ export function Settings() {
                 : 'まだ調べていません（リアルの村を開くと自動で選びます）'}
             </p>
             <p class={s['help']}>音声は端末の中だけで文字にし、保存も送信もしません。</p>
+            {stored && (
+              <>
+                <p class={s['help']}>
+                  音声認識のモデル（約160MB）が端末にあります。消しても、次に音声入力を始めるときに取り直せます。
+                </p>
+                <Button variant="ghost" onClick={onDeleteModels}>
+                  音声認識のモデルを消す
+                </Button>
+              </>
+            )}
           </Card>
           <Card title="読み上げ">
             <label class={s['choice']}>
@@ -270,7 +290,7 @@ export function Settings() {
           </>
         }
       >
-        <p>対局・戦績・設定をすべて消します。元に戻せません。</p>
+        <p>対局・戦績・設定と、保存した音声認識のモデルをすべて消します。元に戻せません。</p>
       </Dialog>
       <ToastRegion items={toasts} />
     </Page>

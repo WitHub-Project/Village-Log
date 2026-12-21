@@ -24,6 +24,9 @@
     "test:coverage": "vitest run --project unit --coverage",
     "e2e": "playwright test",
     "e2e:remote": "node scripts/e2e-remote.mjs",
+    "e2e:real": "node scripts/e2e-real.mjs",
+    "models:fetch": "tsx scripts/models/fetch.ts",
+    "build:site": "tsx scripts/models/stage.ts",
     "size": "size-limit",
     "verify": "pnpm plan:check && pnpm lint && pnpm typecheck && pnpm test:coverage && pnpm test:browser && pnpm content:check && pnpm situations:coverage --assert && pnpm build && pnpm size",
     "plan:check": "node scripts/plan-check.mjs",
@@ -49,6 +52,7 @@
     "@withub-project/witcore": "file:vendor/withub-project-witcore-0.2.0.tgz",
     "comlink": "4.4.2",
     "dexie": "4.4.7",
+    "onnxruntime-web": "1.31.1",
     "preact": "11.3.0",
     "pure-rand": "8.4.2",
     "valibot": "1.6.0",
@@ -89,6 +93,7 @@
     "vitest": "5.1.2",
     "workbox-build": "7.4.1",
     "workbox-window": "7.4.1",
+    "wrangler": "4.176.0",
     "write-excel-file": "4.1.21"
   }
 }

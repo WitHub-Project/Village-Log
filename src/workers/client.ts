@@ -43,6 +43,11 @@ export function transfer<T>(value: T, transferables: Transferable[]): T {
   return Comlink.transfer(value, transferables);
 }
 
+/** 関数を Worker へ渡す（進み具合の知らせなど。Worker が呼ぶと、渡した側で動く）。 */
+export function callback<A extends unknown[]>(fn: (...args: A) => void) {
+  return Comlink.proxy(fn);
+}
+
 /** 古い世代の結果。 */
 export class StaleResultError extends Error {
   constructor() {

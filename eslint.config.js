@@ -42,6 +42,8 @@ export default tseslint.config(
   {
     ignores: [
       'dist/**',
+      '.stage/**',
+      '.wrangler/**',
       'coverage/**',
       'node_modules/**',
       'playwright-report/**',

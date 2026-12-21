@@ -290,7 +290,18 @@ export class RealSession {
     return this.#act(async () => {
       if (!this.#view.value.recording) return undefined;
       const speaker = this.#view.value.speaker;
-      const r = await this.deps.speech.stop();
+      let r: StopResult;
+      try {
+        r = await this.deps.speech.stop();
+      } catch (e) {
+        // マイクや認識の失敗は、離したときに分かる
+        this.#set({
+          recording: false,
+          awaitingSpeaker: false,
+          notice: { kind: 'speechFailed', error: e instanceof Error ? e.message : String(e) },
+        });
+        return undefined;
+      }
       const t2 = this.deps.clock();
       this.#set({ recording: false });
       const final: SpeechSegment | null = r.final;
