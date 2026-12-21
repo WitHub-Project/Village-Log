@@ -204,7 +204,8 @@ export class SoloSession {
     return this.#run({ type: 'say', facts }, { discardPrefetch: true });
   }
   /** 自由入力（brain で分類し、確定の事実を足す。確信度の低いものは確認待ちとして返す）。 */
-  async sayText(text: string): Promise<FreeTextResult> {
+  /** 自由入力・声（swipeTarget はスワイプした席。声で特定の人に質問するとき。仕様 6.3）。 */
+  async sayText(text: string, opts: { readonly swipeTarget?: PlayerId } = {}): Promise<FreeTextResult> {
     if (!this.deps.understand) throw new Error('自由入力の分類がない');
     await this.deps.cpu.discard();
     const last = this.#utterances[this.#utterances.length - 1];
@@ -213,6 +214,7 @@ export class SoloSession {
       speaker: this.#state.you,
       day: this.#state.clock.day,
       ...(last ? { lastSpeaker: last.speaker } : {}),
+      ...(opts.swipeTarget ? { swipeTarget: opts.swipeTarget } : {}),
     });
     const said = u.facts
       .filter((f) => f.status === 'confirmed')

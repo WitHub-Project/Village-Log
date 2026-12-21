@@ -1139,7 +1139,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm e2e tests/e2e/tts.spec.ts` が成功する
   - 参照: 仕様 3.2・8.1、F-12
 
-- [ ] **UX-02** 声でのソロの対話 `M`
+- [x] **UX-02** 声でのソロの対話 `M`（完了 2026-12-21）
   - 依存: REAL-02, REAL-04, APP-02
   - 内容: ソロで押して話す。スワイプした席の CPU が質問の相手、スワイプしなければ全員への質問
   - 完了条件: `pnpm e2e tests/e2e/solo-voice.spec.ts` が成功する（台本のエンジン）

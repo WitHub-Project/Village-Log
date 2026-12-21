@@ -183,6 +183,12 @@ describe('app/solo（APP-02）', () => {
     expect(
       log.some((e) => e.fact.kind === 'voteDeclare' && 'target' in e.fact && e.fact.target === 'p5'),
     ).toBe(true);
+    // 声でスワイプした席は質問の相手になる（UX-02）
+    const asked = await s.sayText('どう思いますか', { swipeTarget: 'p3' as PlayerId });
+    expect(asked.understanding.target).toBe('p3');
+    expect(asked.pending.map((p) => p.fact)).toContainEqual(
+      expect.objectContaining({ kind: 'relation', to: 'p3', type: 'question' }),
+    );
     await expect(
       SoloSession.create(
         {

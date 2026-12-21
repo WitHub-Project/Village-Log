@@ -4,6 +4,7 @@ import { openSoloPlay, type OpenResult, type SoloPlay as Play, type SoloScreen }
 import { ADVICE_TYPE_LABELS } from '@app/advice/advise';
 import { roleLabel, SOLO_ROLES } from '@app/solo/setup';
 import { Avatar, Button, Card, ChatLog, Sheet, Tag } from '../components';
+import { SeatMap } from '../components/SeatMap';
 import { useSwipe } from '../components/swipe';
 import { Page } from './Page';
 import s from './play.module.css';
@@ -71,6 +72,7 @@ function Board({ play, id }: { readonly play: Play; readonly id: string }) {
   const [screen, setScreen] = useState<SoloScreen>(play.screen.value);
   const [picker, setPicker] = useState<Picker>();
   const [text, setText] = useState('');
+  const [talkByVoice, setTalkByVoice] = useState(false);
   const [, navigate] = useLocation();
   const board = `/game/${encodeURIComponent(id)}/board`;
   useSwipe(() => navigate(board));
@@ -189,7 +191,45 @@ function Board({ play, id }: { readonly play: Play; readonly id: string }) {
               送る
             </Button>
           </form>
+          {screen.voice && (
+            <Button variant="ghost" aria-expanded={talkByVoice} onClick={() => setTalkByVoice((v) => !v)}>
+              {talkByVoice ? '声で話すのをやめる' : '声で話す'}
+            </Button>
+          )}
         </Card>
+      )}
+
+      {talk && screen.voice && talkByVoice && (
+        <section aria-label="声で話す" class={s['voice']}>
+          <p class={s['muted']}>
+            押して話します。質問したい人の方へ滑らせるとその人への質問、滑らせなければ全員への発言です。
+          </p>
+          {screen.voice.recording && (
+            <p role="status" class={s['muted']}>
+              端末内で処理中・保存しません
+            </p>
+          )}
+          {screen.voice.notice && <p role="alert">{screen.voice.notice}</p>}
+          <SeatMap
+            seats={screen.voice.seats}
+            players={screen.players.map((p) => ({
+              id: p.id,
+              name: p.name,
+              alive: p.alive,
+              ...(p.you ? { you: true } : {}),
+            }))}
+            next={[]}
+            recording={screen.voice.recording}
+            speaker={screen.voice.target}
+            awaitingSpeaker={false}
+            voiceOff={!screen.voice.ready || busy}
+            onStart={() => play.voicePress()}
+            onSpeaker={(t) => play.voiceTarget(t)}
+            onEnd={() => run(() => play.voiceRelease())}
+            onAssign={() => undefined}
+            onReassign={() => undefined}
+          />
+        </section>
       )}
 
       {screen.advices.length > 0 && (

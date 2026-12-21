@@ -12,7 +12,7 @@ export function useSwipe(onLeft?: () => void, onRight?: () => void): void {
     let last: { x: number; y: number } | undefined;
     const down = (e: PointerEvent) => {
       const t = e.target as HTMLElement | null;
-      start = t?.closest('input, textarea, select, [role="dialog"]')
+      start = t?.closest('input, textarea, select, [role="dialog"], [data-no-swipe]')
         ? undefined
         : { x: e.clientX, y: e.clientY };
       last = start;

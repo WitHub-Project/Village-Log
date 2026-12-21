@@ -16,7 +16,11 @@ import { createSecretVault } from '@storage/secret-vault';
 import { getSetting, type VillageLogDb } from '@storage/schema';
 import { adviseNow, type ShownAdvice } from '../advice/advise';
 import { appContent, contentOf } from '../content/store';
-import { APP_VERSION, LEVEL_KEY, type UserLevel } from '../settings';
+import { APP_VERSION, LEVEL_KEY, LIGHT_KEY, VOICE_KEY, type UserLevel } from '../settings';
+import { seatModels, type SeatModel } from '../real/seatmap';
+import { MISHEAR_BELOW } from '../real/session';
+import { openSpeech, type SpeechInput } from '../real/speech';
+import type { ScriptedUtterance } from '@domain/ports/fakes';
 import { appDb } from '../shell';
 import { soloSetupKey } from './pending';
 import { SoloSession, type CpuPort, type NewSoloGame, type SoloView } from './session';
@@ -77,6 +81,14 @@ export interface SoloScreen {
   readonly wishes: readonly { readonly mate: string; readonly target: string }[];
   /** 練習モードの発言アドバイス（3件まで。ADV-08）。 */
   readonly advices: readonly ShownAdvice[];
+  /** 声で話す（UX-02）。音声入力がオフか軽量モードなら undefined。 */
+  readonly voice?: {
+    readonly seats: readonly SeatModel[];
+    readonly recording: boolean;
+    readonly target: string | null;
+    readonly ready: boolean;
+    readonly notice?: string;
+  };
   /** 練習モードの推理（表示用の人狼度）。 */
   readonly wolf?: Readonly<Record<string, number>>;
   readonly pending: readonly PendingConfirm[];
@@ -100,7 +112,11 @@ export interface SoloPlay {
   suspect(target: string): Promise<void>;
   question(target: string): Promise<void>;
   declareVote(target: string): Promise<void>;
-  sayText(text: string): Promise<void>;
+  sayText(text: string, swipeTarget?: string): Promise<void>;
+  /** 声で話す（UX-02）: 押す・スワイプの席（null は全員）・離す。 */
+  voicePress(): void;
+  voiceTarget(target: string | null): void;
+  voiceRelease(): Promise<void>;
   confirm(id: string, yes: boolean): Promise<void>;
   next(): Promise<void>;
   toVote(): Promise<void>;
@@ -188,6 +204,19 @@ async function openNow(id: string): Promise<OpenResult> {
     },
   };
 
+  // 声で話す（UX-02）。音声入力がオンで軽量モードでなければ、speech Worker を立てる
+  const voiceOn =
+    (await getSetting<boolean>(db, VOICE_KEY, true)) && !(await getSetting<boolean>(db, LIGHT_KEY, false));
+  const script =
+    import.meta.env.MODE === 'e2e'
+      ? await getSetting<ScriptedUtterance[] | undefined>(db, 'e2eSpeechScript', undefined)
+      : undefined;
+  const speech = voiceOn
+    ? openSpeech({
+        players: names.map((name, i) => ({ id: players[i]!, name })),
+        ...(script ? { script } : {}),
+      })
+    : undefined;
   const cpuClient = createWorkerClient<CpuApi>(
     () => new Worker(new URL('../../workers/cpu.worker.ts', import.meta.url), { type: 'module' }),
   );
@@ -217,6 +246,7 @@ async function openNow(id: string): Promise<OpenResult> {
       (await brainClient.api.understand(req)).value,
   };
   const close = () => {
+    speech?.close();
     cpuClient.terminate();
     brainClient.terminate();
   };
@@ -256,6 +286,7 @@ async function openNow(id: string): Promise<OpenResult> {
         history,
         chars: chars.map((c) => c!),
         advice: { advices: contentOf(boot, 'advices'), rules, level },
+        speech,
       }),
     };
   } catch (e) {
@@ -293,6 +324,7 @@ function createPlay(opts: {
   history: ChatLine[];
   chars: readonly Char[];
   advice: Pick<Parameters<typeof adviseNow>[0], 'advices' | 'rules' | 'level'>;
+  speech?: SpeechInput | undefined;
 }): SoloPlay {
   const { db, session, setup, brain } = opts;
   const view = session.view;
@@ -304,6 +336,15 @@ function createPlay(opts: {
     opts.history.map((c) => ({ ...c, ...withPersonality(personalityOf(c.speaker)) })),
   );
   const wolf = signal<Readonly<Record<string, number>> | undefined>(undefined);
+  const seats = seatModels(
+    view.value.players.map((p) => p.id),
+    'round',
+  );
+  const voice = signal<{ recording: boolean; target: string | null; notice?: string }>({
+    recording: false,
+    target: null,
+  });
+  let starting: Promise<boolean> = Promise.resolve(false);
   const pending = signal<(PendingConfirm & { fact: Fact; confidence: number })[]>([]);
   const wishes = signal<{ mate: string; target: string }[]>([]);
   let wishKey = '';
@@ -455,6 +496,17 @@ function createPlay(opts: {
       mates: (v.yourKnowledge.wolfMates ?? []).map(nameOf),
       wishes: wishes.value,
       advices: advices.value,
+      ...(opts.speech
+        ? {
+            voice: {
+              seats,
+              recording: voice.value.recording,
+              target: voice.value.target,
+              ready: opts.speech.state.value.kind === 'ready',
+              ...(voice.value.notice ? { notice: voice.value.notice } : {}),
+            },
+          }
+        : {}),
       ...lastVoteOf(v, nameOf),
       ...(wolf.value ? { wolf: wolf.value } : {}),
       pending: pending.value.map(({ id, label }) => ({ id, label })),
@@ -493,7 +545,7 @@ function createPlay(opts: {
     await session.say([...facts, talk].map((fact): SaidFact => ({ fact })));
   };
 
-  return {
+  const play: SoloPlay = {
     screen,
     co: act((role: Role) =>
       say(`${ROLE_LABELS[role]}COします`, [{ kind: 'co', day: day(), by: you(), role }]),
@@ -531,11 +583,11 @@ function createPlay(opts: {
         { kind: 'voteDeclare', day: day(), by: you(), target: t as PlayerId },
       ]),
     ),
-    sayText: act(async (text: string) => {
+    sayText: act(async (text: string, swipeTarget?: string) => {
       const trimmed = text.trim();
       if (!trimmed) return;
       await addMine(trimmed);
-      const r = await session.sayText(trimmed);
+      const r = await session.sayText(trimmed, swipeTarget ? { swipeTarget: swipeTarget as PlayerId } : {});
       pending.value = [
         ...pending.value,
         ...r.pending.map((p, i) => ({
@@ -546,6 +598,40 @@ function createPlay(opts: {
         })),
       ];
     }),
+    voicePress() {
+      const sp = opts.speech;
+      if (!sp || voice.value.recording) return;
+      voice.value = { recording: true, target: null };
+      starting = sp.start().then(
+        () => true,
+        () => {
+          voice.value = {
+            recording: false,
+            target: null,
+            notice: '音声入力を使えません。文字で入力してください',
+          };
+          return false;
+        },
+      );
+    },
+    voiceTarget(target) {
+      if (voice.value.recording) voice.value = { ...voice.value, target };
+    },
+    async voiceRelease() {
+      const sp = opts.speech;
+      if (!sp || !voice.value.recording) return;
+      const target = voice.value.target;
+      // 押してすぐ離しても、録音が始まってから止める
+      if (!(await starting)) return;
+      const r = await sp.stop();
+      const final = r.final;
+      if (!final || final.confidence < MISHEAR_BELOW || !final.text.trim()) {
+        voice.value = { recording: false, target: null, notice: '聞き取れませんでした' };
+        return;
+      }
+      voice.value = { recording: false, target };
+      await play.sayText(final.text, target ?? undefined);
+    },
     confirm: act(async (id: string, yes: boolean) => {
       const p = pending.value.find((x) => x.id === id);
       pending.value = pending.value.filter((x) => x.id !== id);
@@ -566,6 +652,7 @@ function createPlay(opts: {
       opts.close();
     },
   };
+  return play;
 }
 
 /** いちばん新しい投票（決選があれば決選）の発表。 */

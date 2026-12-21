@@ -216,3 +216,8 @@
   filter: brightness(0.45);
   transition: filter 200ms;
 }
+.voice {
+  display: grid;
+  gap: var(--space-3);
+  padding-bottom: var(--space-6);
+}

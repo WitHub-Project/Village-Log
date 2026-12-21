@@ -70,7 +70,7 @@ export function SeatMap(props: SeatMapProps) {
   };
 
   return (
-    <div class={s['map']} data-recording={props.recording} data-rotation={Math.round(rot)}>
+    <div class={s['map']} data-recording={props.recording} data-rotation={Math.round(rot)} data-no-swipe>
       <svg
         class={s['table']}
         style={{ transform: `rotate(${rot}deg)` }}
