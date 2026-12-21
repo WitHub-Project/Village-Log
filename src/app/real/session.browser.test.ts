@@ -53,6 +53,16 @@ function fakes(script: StopResult['final'][], opts: { failStart?: boolean; stopD
     summary: () => Promise.resolve(undefined),
     appendEntries: () => Promise.resolve(),
     nextSpeakers: () => Promise.resolve([P[2]!]),
+    addFacts: (facts, at) =>
+      Promise.resolve(
+        facts.map((fact) => ({
+          id: `m${f++}` as FactId,
+          at,
+          fact,
+          status: 'confirmed' as const,
+          confidence: 1,
+        })),
+      ),
   };
   return { speech, brain, calls };
 }
@@ -115,6 +125,22 @@ describe('RealSession（REAL-05）', () => {
     expect(s.view.value.undoable).toEqual([]);
   });
 
+  it('手入力の処刑・襲撃で死亡にし、段階を議論 → 投票 → 夜 → 次の日へ進める（F-06・F-07）', async () => {
+    const s = await session(fakes([]));
+    await s.manual([{ kind: 'co', day: 1, by: P[1]!, role: 'seer' }]);
+    expect(s.view.value.lines.at(-1)).toMatchObject({ name: '手入力', text: 'タク: 占い師CO' });
+    await s.advance();
+    expect(s.view.value).toMatchObject({ day: 1, phase: 'vote' });
+    await s.manual([{ kind: 'execute', day: 1, target: P[2]! }]);
+    expect(s.view.value.dead).toEqual(['p3']);
+    await s.advance();
+    expect(s.view.value).toMatchObject({ day: 1, phase: 'night' });
+    await s.advance();
+    expect(s.view.value).toMatchObject({ day: 2, phase: 'day' });
+    // 段階の事実はログの行にしない
+    expect(s.view.value.lines).toHaveLength(2);
+  });
+
   it('再開では保存した発言・確認待ち・話者未定を戻し、発言の番号を続ける', async () => {
     db ??= await openDb(`real-session-${crypto.randomUUID()}`);
     const utterances = [
@@ -130,6 +156,8 @@ describe('RealSession（REAL-05）', () => {
       },
     ];
     const log: FactEntry[] = [
+      { id: 'f7' as FactId, fact: { kind: 'phase', day: 2, phase: 'vote' }, status: 'confirmed', at: 1 },
+      { id: 'f8' as FactId, fact: { kind: 'attack', day: 2, target: P[2]! }, status: 'confirmed', at: 1 },
       {
         id: 'f9' as FactId,
         fact: { kind: 'co', day: 2, by: P[1]!, role: 'seer' },
@@ -142,7 +170,7 @@ describe('RealSession（REAL-05）', () => {
     await db.utterances.bulkPut(utterances);
     const f = fakes([seg('c')]);
     const s = await session(f, { utterances, log });
-    expect(s.view.value).toMatchObject({ day: 2, awaitingSpeaker: true });
+    expect(s.view.value).toMatchObject({ day: 2, phase: 'vote', dead: ['p3'], awaitingSpeaker: true });
     expect(s.view.value.lines.map((l) => [l.name, l.tags])).toEqual([
       ['タク', ['占い師CO']],
       ['話者未定', []],

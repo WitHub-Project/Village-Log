@@ -33,6 +33,8 @@ export interface SeatMapProps {
   readonly onEnd: () => void;
   readonly onAssign: (seat: string) => void;
   readonly onReassign: (seat: string) => void;
+  /** 音声入力がオフ・使えないときは中央ボタンを止める（席のタップと長押しも録音しない）。 */
+  readonly voiceOff?: boolean;
 }
 
 const VIEW = 2.7;
@@ -79,7 +81,7 @@ export function SeatMap(props: SeatMapProps) {
             aria-pressed={selected}
             aria-label={`${p?.name ?? seat.id}${p?.mark ? `（${p.mark}）` : ''}${next ? '次の話者候補' : ''}${dead ? '（死亡）' : ''}`}
             onPointerDown={(e) => {
-              if (dead || props.recording || props.awaitingSpeaker) return;
+              if (dead || props.recording || props.awaitingSpeaker || props.voiceOff) return;
               const id = seat.id;
               press.current = {
                 seat: id,
@@ -122,7 +124,14 @@ export function SeatMap(props: SeatMapProps) {
       <button
         type="button"
         class={`${s['center']} ${props.recording ? s['live'] : ''}`}
-        aria-label={props.recording ? '録音中（指を離すと終わる）' : '押して話す（話者の方向へ滑らせる）'}
+        disabled={props.voiceOff}
+        aria-label={
+          props.voiceOff
+            ? '音声入力はオフ'
+            : props.recording
+              ? '録音中（指を離すと終わる）'
+              : '押して話す（話者の方向へ滑らせる）'
+        }
         onPointerDown={(e) => {
           (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
           swipe.current = { x: e.clientX, y: e.clientY, current: null };
@@ -148,7 +157,7 @@ export function SeatMap(props: SeatMapProps) {
           props.onEnd();
         }}
       >
-        {props.recording ? '録音中' : '話す'}
+        {props.voiceOff ? 'オフ' : props.recording ? '録音中' : '話す'}
       </button>
 
       {props.lastCard && (

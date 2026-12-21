@@ -1,6 +1,7 @@
 import { signal, type ReadonlySignal } from '@preact/signals';
 import type { SpeechSegment } from '@domain/ports/ai-core';
-import type { FactEntry, FactId, GameId, Knowledge, PlayerId, Regulation } from '@domain/types';
+import { retractedIds } from '@domain/board/log';
+import type { Fact, FactEntry, FactId, GameId, Knowledge, PlayerId, Regulation } from '@domain/types';
 import type { InferenceDelta, InferenceSummary } from '@workers/brain-core';
 import type { BrainApi, InputResult } from '@workers/brain.worker';
 import type { StopResult } from '@workers/speech.worker';
@@ -29,7 +30,7 @@ export interface SpeechPort {
 
 export type BrainPort = Pick<
   { [K in keyof BrainApi]: (...a: Parameters<BrainApi[K]>) => Promise<Awaited<ReturnType<BrainApi[K]>>> },
-  'input' | 'setStatus' | 'retract' | 'infer' | 'summary' | 'appendEntries' | 'nextSpeakers'
+  'input' | 'setStatus' | 'retract' | 'infer' | 'summary' | 'appendEntries' | 'nextSpeakers' | 'addFacts'
 >;
 
 export interface RealDeps {
@@ -78,8 +79,20 @@ export type RealNotice =
   | { readonly kind: 'mishear'; readonly guide: boolean }
   | { readonly kind: 'speechFailed'; readonly error: string };
 
+/** リアルの段階（議論・投票・夜。F-07）。 */
+export type RealPhase = 'day' | 'vote' | 'night';
+export const REAL_PHASE_LABELS: Readonly<Record<RealPhase, string>> = {
+  day: '議論',
+  vote: '投票',
+  night: '夜',
+};
+const DEATHS = new Set(['execute', 'attack', 'suddenDeath']);
+
 export interface RealView {
   readonly day: number;
+  readonly phase: RealPhase;
+  /** 死亡した人（処刑・襲撃・突然死）。 */
+  readonly dead: readonly string[];
   readonly recording: boolean;
   /** 録音中か直前の発言の話者（未定は null）。 */
   readonly speaker: string | null;
@@ -113,6 +126,8 @@ const SEQ = /:r(\d+)$/;
 export class RealSession {
   readonly #view = signal<RealView>({
     day: 1,
+    phase: 'day',
+    dead: [],
     recording: false,
     speaker: null,
     awaitingSpeaker: false,
@@ -163,7 +178,34 @@ export class RealSession {
       if (!e.sourceUtteranceId || e.fact.kind === 'talk' || e.status === 'rejected') continue;
       tags.set(e.sourceUtteranceId, [...(tags.get(e.sourceUtteranceId) ?? []), this.#label(e)]);
     }
-    const lines = rows.map((u) => this.#line(u.id, u.day, u.speaker, u.text ?? '', tags.get(u.id) ?? []));
+    const gone0 = retractedIds(log);
+    const manual = log.filter(
+      (e) =>
+        !e.sourceUtteranceId &&
+        !gone0.has(e.id) &&
+        e.status !== 'rejected' &&
+        e.fact.kind !== 'talk' &&
+        e.fact.kind !== 'phase' &&
+        e.fact.kind !== 'retract',
+    );
+    const lines = [
+      ...rows.map((u) => ({
+        at: u.at,
+        line: this.#line(u.id, u.day, u.speaker, u.text ?? '', tags.get(u.id) ?? []),
+      })),
+      ...manual.map((e) => ({
+        at: e.at,
+        line: {
+          id: e.id,
+          day: 'day' in e.fact ? e.fact.day : 1,
+          name: '手入力',
+          text: this.#pendingLabel(e),
+          tags: [this.#label(e)],
+        },
+      })),
+    ]
+      .sort((a, b) => a.at - b.at)
+      .map((x) => x.line);
     const last = rows.at(-1);
     const waitingRow = last && last.speakerStatus === 'unknown' ? last : undefined;
     if (waitingRow)
@@ -175,8 +217,14 @@ export class RealSession {
         releasedAt: 0,
       };
     const days = [...rows.map((u) => u.day), ...log.map((e) => ('day' in e.fact ? e.fact.day : 1))];
+    const gone = retractedIds(log);
+    const live = log.filter((e) => !gone.has(e.id) && e.status !== 'rejected');
+    const lastPhase = [...live].reverse().find((e) => e.fact.kind === 'phase');
+    const phase = lastPhase?.fact.kind === 'phase' ? toRealPhase(lastPhase.fact.phase) : 'day';
     this.#set({
       day: Math.max(1, ...days),
+      phase,
+      dead: live.filter((e) => DEATHS.has(e.fact.kind)).map((e) => ('target' in e.fact ? e.fact.target : '')),
       lines,
       awaitingSpeaker: waitingRow !== undefined,
       pending: log
@@ -358,6 +406,49 @@ export class RealSession {
     };
   }
 
+  /** 手入力（定型ボタン: CO・結果・投票・処刑・襲撃。F-06）。確定で足し、ログに1行出す。 */
+  manual(facts: readonly Fact[]): Promise<void> {
+    return this.#act(async () => {
+      const entries = await this.deps.brain.addFacts(facts, this.deps.now());
+      await recordFacts(this.deps.db, this.deps.gameId, entries);
+      const deaths = entries
+        .filter((e) => DEATHS.has(e.fact.kind))
+        .map((e) => ('target' in e.fact ? e.fact.target : ''));
+      const shown = entries.filter((e) => e.fact.kind !== 'phase');
+      this.#set({
+        dead: [...new Set([...this.#view.value.dead, ...deaths])],
+        ...(shown.length
+          ? {
+              lines: [
+                ...this.#view.value.lines,
+                {
+                  id: shown[0]!.id,
+                  day: this.#view.value.day,
+                  name: '手入力',
+                  text: shown.map((e) => this.#pendingLabel(e)).join('、'),
+                  tags: shown.map(this.#label),
+                },
+              ],
+            }
+          : {}),
+      });
+      await this.#refresh();
+    });
+  }
+
+  /** 段階を進める（議論 → 投票 → 夜 → 次の日の議論。F-07）。 */
+  advance(): Promise<void> {
+    const { day, phase } = this.#view.value;
+    const next: { day: number; phase: RealPhase } =
+      phase === 'day'
+        ? { day, phase: 'vote' }
+        : phase === 'vote'
+          ? { day, phase: 'night' }
+          : { day: day + 1, phase: 'day' };
+    this.#set(next);
+    return this.manual([{ kind: 'phase', day: next.day, phase: next.phase }]);
+  }
+
   /** 確認待ちを確定・却下する（仕様 4.3）。 */
   confirm(factId: string, yes: boolean): Promise<void> {
     return this.#act(async () => {
@@ -396,4 +487,12 @@ export class RealSession {
       this.#set({ ...(summary ? { summary } : {}), changes: r.value });
     }
   }
+}
+
+function toRealPhase(p: string): RealPhase {
+  return p === 'vote' || p === 'runoff' || p === 'execution'
+    ? 'vote'
+    : p === 'night' || p === 'night0'
+      ? 'night'
+      : 'day';
 }

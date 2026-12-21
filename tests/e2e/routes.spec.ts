@@ -6,7 +6,7 @@ const ROUTES: [string, string][] = [
   ['#/solo/new', 'ソロの設定'],
   ['#/solo/g1', 'ソロの対戦'],
   ['#/real/new', 'リアルの村の設定'],
-  ['#/real/g2', 'リアルのプレイ'],
+  ['#/real/g2', 'リアルの村'],
   ['#/game/g1/board', '盤面'],
   ['#/game/g1/log', 'ログ'],
   ['#/game/g1/review', '振り返り'],

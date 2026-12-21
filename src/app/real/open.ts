@@ -1,5 +1,6 @@
 import type { ScriptedUtterance } from '@domain/ports/fakes';
-import type { GameId, Knowledge } from '@domain/types';
+import type { FactLog } from '@domain/board/log';
+import type { GameId, Knowledge, Regulation } from '@domain/types';
 import { loadSavedGame } from '@storage/games';
 import { createWorkerClient } from '@workers/client';
 import type { BrainApi } from '@workers/brain.worker';
@@ -20,6 +21,10 @@ export interface OpenedReal {
   readonly you?: string;
   readonly mode: 'assist' | 'recorder';
   readonly tableShape: 'round' | 'long' | 'ushape';
+  readonly regulation: Regulation;
+  readonly knowledge: Knowledge;
+  /** brain の事実ログ（アドバイスの計算に使う）。 */
+  log(): Promise<FactLog>;
   close(): void;
 }
 
@@ -86,6 +91,9 @@ export async function openReal(
       ...(saved.game.you ? { you: saved.game.you } : {}),
       mode: saved.game.mode === 'recorder' ? 'recorder' : 'assist',
       tableShape: saved.game.tableShape ?? 'round',
+      regulation: saved.game.regulation,
+      knowledge,
+      log: () => brain.api.log(),
       close,
     };
   } catch (e) {

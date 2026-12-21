@@ -12,7 +12,19 @@ export const RETENTION_CHOICES = [30, 90, 180, 365] as const;
 export interface AppSettings {
   readonly level: UserLevel;
   readonly retentionDays: number;
+  /** 音声入力を使うか（リアル支援。REAL-06）。 */
+  readonly voice: boolean;
+  /** 自動で決めた音声認識の方式（まだ調べていなければ undefined）。 */
+  readonly speechMode?: 'native-local' | 'whisper';
 }
+
+/** 音声入力のオン・オフと、自動で決めた音声認識の方式（app/real/play が書く）。 */
+export const VOICE_KEY = 'voiceInput';
+export const SPEECH_MODE_KEY = 'speechMode';
+export const SPEECH_MODE_LABELS = {
+  'native-local': '端末内の音声認識',
+  whisper: '小型 Whisper（端末内）',
+} as const;
 
 export interface VersionsInfo {
   readonly app: string;
@@ -29,7 +41,18 @@ export async function loadSettings(db?: VillageLogDb): Promise<AppSettings> {
   return {
     level: await getSetting<UserLevel>(d, LEVEL_KEY, 'beginner'),
     retentionDays: await getSetting<number>(d, SETTING_RETENTION_DAYS, RETENTION_DAYS_DEFAULT),
+    voice: await getSetting<boolean>(d, VOICE_KEY, true),
+    ...(await speechModeOf(d)),
   };
+}
+
+async function speechModeOf(d: VillageLogDb): Promise<{ speechMode?: 'native-local' | 'whisper' }> {
+  const m = await getSetting<'native-local' | 'whisper' | undefined>(d, SPEECH_MODE_KEY, undefined);
+  return m ? { speechMode: m } : {};
+}
+
+export async function saveVoice(on: boolean, db?: VillageLogDb): Promise<void> {
+  await putSetting(db ?? (await appDb()), VOICE_KEY, on);
 }
 
 export async function saveLevel(level: UserLevel, db?: VillageLogDb): Promise<void> {

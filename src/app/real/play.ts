@@ -1,0 +1,288 @@
+import { computed, effect, signal, type ReadonlySignal, type Signal } from '@preact/signals';
+import type { ScriptedUtterance } from '@domain/ports/fakes';
+import { formatFinding } from '@domain/inference/contradictions';
+import type { Color, Fact, PlayerId, Role } from '@domain/types';
+import { getSetting, putSetting } from '@storage/schema';
+import { adviseNow, ADVICE_TYPE_LABELS, type ShownAdvice } from '../advice/advise';
+import { appContent, contentOf } from '../content/store';
+import { LEVEL_KEY, SPEECH_MODE_KEY, VOICE_KEY, type UserLevel } from '../settings';
+import { appDb } from '../shell';
+import { openReal, type OpenedReal } from './open';
+import { seatModels, type SeatModel } from './seatmap';
+import { REAL_PHASE_LABELS, type RealView } from './session';
+import type { SpeechState } from './speech';
+
+/**
+ * リアルのプレイ画面のモデル（REAL-06。仕様 2.1・2.3・8・8.1、F-06・F-07・F-09・F-11）。
+ * 通知は矛盾（オレンジ）を先に、アドバイス（ライトブルー）を後に、同時に3件まで。
+ * あなたの役職名は出さず、席に★を付ける。
+ */
+export const MAX_NOTIFICATIONS = 3;
+
+export interface RealNotification {
+  readonly id: string;
+  readonly kind: 'contradiction' | 'advice';
+  readonly text: string;
+  readonly tag?: string;
+}
+
+export interface RealSeatPlayer {
+  readonly id: string;
+  readonly name: string;
+  readonly alive: boolean;
+  readonly you?: boolean;
+  readonly mark?: string;
+}
+
+export interface RealScreen {
+  readonly view: RealView;
+  readonly title: string;
+  readonly phaseLabel: string;
+  readonly mode: 'assist' | 'recorder';
+  readonly seats: readonly SeatModel[];
+  readonly players: readonly RealSeatPlayer[];
+  readonly notifications: readonly RealNotification[];
+  readonly speech: SpeechState;
+  readonly voice: boolean;
+  readonly noticeText?: string;
+  /** 次へ進む操作の名前。 */
+  readonly advanceLabel: string;
+}
+
+/** 手入力（F-06）。 */
+export type ManualInput =
+  | { readonly kind: 'co'; readonly by: string; readonly role: Role }
+  | {
+      readonly kind: 'divine' | 'medium';
+      readonly by: string;
+      readonly target: string;
+      readonly result: Color;
+    }
+  | { readonly kind: 'vote'; readonly by: string; readonly target: string }
+  | { readonly kind: 'execute' | 'attack'; readonly target: string };
+
+export interface RealPlay {
+  readonly screen: ReadonlySignal<RealScreen>;
+  press(speaker: string | null): void;
+  setSpeaker(speaker: string | null): void;
+  release(): void;
+  assign(seat: string): void;
+  confirm(factId: string, yes: boolean): Promise<void>;
+  undo(factId: string): Promise<void>;
+  manual(input: ManualInput): Promise<void>;
+  advance(): Promise<void>;
+  setVoice(on: boolean): Promise<void>;
+  close(): void;
+}
+
+export type RealOpen = { readonly kind: 'ready'; readonly play: RealPlay } | { readonly kind: 'missing' };
+
+let cache: { id: string; p: Promise<RealOpen> } | undefined;
+
+/** 同じ id は1回だけ開く（画面の作り直しで Worker を作り直さない）。 */
+export function openRealPlay(id: string): Promise<RealOpen> {
+  if (cache?.id !== id) {
+    cache?.p.then(
+      (r) => r.kind === 'ready' && r.play.close(),
+      () => undefined,
+    );
+    cache = { id, p: create(id) };
+  }
+  return cache.p;
+}
+
+export function closeRealPlay(): void {
+  cache?.p.then(
+    (r) => r.kind === 'ready' && r.play.close(),
+    () => undefined,
+  );
+  cache = undefined;
+}
+
+async function create(id: string): Promise<RealOpen> {
+  const db = await appDb();
+  // 画面テストのビルド（--mode e2e）だけ、音声認識の台本を決められる
+  const script =
+    import.meta.env.MODE === 'e2e'
+      ? await getSetting<ScriptedUtterance[] | undefined>(db, 'e2eSpeechScript', undefined)
+      : undefined;
+  const opened = await openReal(id, script ? { script } : {});
+  if (!opened) return { kind: 'missing' };
+  const boot = await appContent();
+  const rules = contentOf(boot, 'rules');
+  const level = await getSetting<UserLevel>(db, LEVEL_KEY, 'beginner');
+  const voice = signal(await getSetting<boolean>(db, VOICE_KEY, true));
+  return {
+    kind: 'ready',
+    play: createPlay(id, opened, { rules, advices: contentOf(boot, 'advices'), level, voice }),
+  };
+}
+
+function createPlay(
+  id: string,
+  opened: OpenedReal,
+  opts: {
+    rules: Parameters<typeof adviseNow>[0]['rules'];
+    advices: Parameters<typeof adviseNow>[0]['advices'];
+    level: UserLevel;
+    voice: Signal<boolean>;
+  },
+): RealPlay {
+  const { session } = opened;
+  const names = Object.fromEntries(opened.players.map((p) => [p.id, p.name]));
+  const nameOf = (p: PlayerId) => names[p] ?? String(p);
+  const seats = seatModels(
+    opened.players.map((p) => p.id),
+    opened.tableShape,
+  );
+
+  // 音声認識の方式を設定画面に出すため覚えておく
+  const stopMode = effect(() => {
+    const s = opened.speech.state.value;
+    if (s.kind === 'ready') void appDb().then((d) => putSetting(d, SPEECH_MODE_KEY, s.info.mode));
+  });
+
+  // 矛盾は前回から増えたものだけを通知にする
+  const contradictions = signal<RealNotification[]>([]);
+  const stopFindings = effect(() => {
+    const ch = session.view.value.changes;
+    if (!ch || ch.addedFindings.length === 0) return;
+    const added = ch.addedFindings.map((f, i) => ({
+      id: `c:${ch.logLength}:${i}`,
+      kind: 'contradiction' as const,
+      text: formatFinding(f, opts.rules.contradictions[f.id]?.message ?? f.id, nameOf),
+    }));
+    contradictions.value = [...added, ...contradictions.peek()].slice(0, MAX_NOTIFICATIONS);
+  });
+  const removeGone = effect(() => {
+    const ch = session.view.value.changes;
+    if (!ch || ch.removedFindings.length === 0) return;
+    contradictions.value = [];
+  });
+
+  // 発言アドバイス（支援モードで、あなたが生きていて議論の間。F-11）
+  const advices = signal<ShownAdvice[]>([]);
+  const shown: { adviceId: string; at: number }[] = [];
+  let adviceKey = '';
+  const stopAdvice = effect(() => {
+    const v = session.view.value;
+    const you = opened.you;
+    const canTalk =
+      opened.mode === 'assist' && you !== undefined && v.phase === 'day' && !v.dead.includes(you);
+    const key = canTalk ? `${v.day}:${v.lines.length}:${v.pending.length}` : '';
+    if (key === adviceKey) return;
+    adviceKey = key;
+    if (!canTalk) {
+      advices.value = [];
+      return;
+    }
+    void opened.log().then((log) => {
+      if (adviceKey !== key) return;
+      const now = Date.now();
+      const picked = adviseNow({
+        players: opened.players.map((p) => p.id as PlayerId),
+        names: names,
+        you: you as PlayerId,
+        day: v.day,
+        phase: 'day',
+        log,
+        regulation: opened.regulation,
+        knowledge: opened.knowledge,
+        rules: opts.rules,
+        advices: opts.advices,
+        level: opts.level,
+        now,
+        seed: hash(id) + v.day * 100 + v.lines.length,
+        shown,
+      });
+      for (const a of picked) shown.push({ adviceId: a.id, at: now });
+      advices.value = picked;
+    });
+  });
+
+  const screen = computed((): RealScreen => {
+    const v = session.view.value;
+    const notice = v.notice;
+    const notifications = [
+      ...contradictions.value,
+      ...advices.value.map((a) => ({
+        id: `a:${a.id}`,
+        kind: 'advice' as const,
+        text: a.text,
+        tag: ADVICE_TYPE_LABELS[a.type],
+      })),
+    ].slice(0, MAX_NOTIFICATIONS);
+    return {
+      view: v,
+      title: `${v.day}日目・${REAL_PHASE_LABELS[v.phase]}`,
+      phaseLabel: REAL_PHASE_LABELS[v.phase],
+      mode: opened.mode,
+      seats,
+      players: opened.players.map((p) => ({
+        id: p.id,
+        name: p.name,
+        alive: !v.dead.includes(p.id),
+        ...(p.id === opened.you ? { you: true, mark: '★' } : {}),
+      })),
+      notifications,
+      speech: opened.speech.state.value,
+      voice: opts.voice.value,
+      ...(notice
+        ? {
+            noticeText:
+              notice.kind === 'mishear'
+                ? notice.guide
+                  ? '聞き取れませんでした。続くときは手入力（CO・結果・投票）を使ってください'
+                  : '聞き取れませんでした'
+                : '音声入力を使えません。手入力（CO・結果・投票）で記録できます',
+          }
+        : {}),
+      advanceLabel: v.phase === 'day' ? '投票へ' : v.phase === 'vote' ? '夜へ' : `${v.day + 1}日目の朝へ`,
+    };
+  });
+
+  const toFact = (m: ManualInput): Fact => {
+    const day = session.view.value.day;
+    switch (m.kind) {
+      case 'co':
+        return { kind: 'co', day, by: m.by as PlayerId, role: m.role };
+      case 'divine':
+      case 'medium':
+        return { kind: m.kind, day, by: m.by as PlayerId, target: m.target as PlayerId, result: m.result };
+      case 'vote':
+        return { kind: 'vote', day, by: m.by as PlayerId, target: m.target as PlayerId, runoff: false };
+      case 'execute':
+      case 'attack':
+        return { kind: m.kind, day, target: m.target as PlayerId };
+    }
+  };
+
+  return {
+    screen,
+    press: (sp) => void session.press(sp),
+    setSpeaker: (sp) => session.setSpeaker(sp),
+    release: () => void session.release(),
+    assign: (seat) => void session.assign(seat),
+    confirm: (f, yes) => session.confirm(f, yes),
+    undo: (f) => session.undo(f),
+    manual: (m) => session.manual([toFact(m)]),
+    advance: () => session.advance(),
+    async setVoice(on) {
+      opts.voice.value = on;
+      await putSetting(await appDb(), VOICE_KEY, on);
+    },
+    close() {
+      stopMode();
+      stopFindings();
+      removeGone();
+      stopAdvice();
+      opened.close();
+    },
+  };
+}
+
+function hash(s: string): number {
+  let h = 0;
+  for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return h % 100000;
+}

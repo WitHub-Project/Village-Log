@@ -1,6 +1,6 @@
 import { advanceBoard, buildBoard, claimedRole, type Board } from '@domain/board/board';
 import { nextSpeakers } from '@domain/seating/seating';
-import { confirm, reject, retract, type FactLog } from '@domain/board/log';
+import { append, confirm, reject, retract, type FactLog } from '@domain/board/log';
 import type { DictionaryEntry } from '@domain/content';
 import {
   detectContradictions,
@@ -9,7 +9,7 @@ import {
 } from '@domain/inference/contradictions';
 import { DEFAULT_LINE_WEIGHTS, topLines, type Line, type LineWeights } from '@domain/inference/lines';
 import { weighInference, type WeightOptions } from '@domain/inference/weights';
-import type { FactEntry, FactId, Knowledge, PlayerId, Regulation } from '@domain/types';
+import type { Fact, FactEntry, FactId, Knowledge, PlayerId, Regulation } from '@domain/types';
 import { ruleClassifier } from '@domain/utterance/classify';
 import { compileDictionary, type Dictionary, type NameEntry } from '@domain/utterance/normalize';
 import {
@@ -182,6 +182,18 @@ export class BrainCore {
     }
     this.log = r.log;
     return { value: r.entries, ms: performance.now() - t0 };
+  }
+
+  /** 手入力（定型ボタン）の事実を確定で足す。ID はログの続きで決める。 */
+  addFacts(facts: readonly Fact[], at: number): FactEntry[] {
+    const out: FactEntry[] = [];
+    for (const fact of facts) {
+      const r = append(this.log, fact, { at, confidence: 1 });
+      this.log = r.log;
+      this.board = advanceBoard(this.board, this.log, r.entry);
+      out.push(r.entry);
+    }
+    return out;
   }
 
   /** ほかの経路で決まった事実（定型ボタン・GM）をそのまま足す。 */

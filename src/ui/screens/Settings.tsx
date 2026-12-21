@@ -5,6 +5,8 @@ import {
   RETENTION_CHOICES,
   saveLevel,
   saveRetention,
+  saveVoice,
+  SPEECH_MODE_LABELS,
   versionsInfo,
   type AppSettings,
   type UserLevel,
@@ -15,7 +17,7 @@ import { FAIR_PLAY_NOTICE, PRIVACY_NOTICE } from './Home';
 import { Page } from './Page';
 import s from './screens.module.css';
 
-/** 設定（UI-10。仕様 8）。音声の項目は Phase 2・3 で足す。 */
+/** 設定（UI-10・REAL-06。仕様 8）。 */
 export function Settings() {
   const [settings, setSettings] = useState<AppSettings | undefined>();
   const [versions, setVersions] = useState<VersionsInfo | undefined>();
@@ -39,6 +41,12 @@ export function Settings() {
     void saveRetention(days, Date.now()).then((removed) => {
       setSettings((v) => (v ? { ...v, retentionDays: days } : v));
       notify(removed > 0 ? `保存期間を変え、古い対局を${removed}件消しました` : '保存期間を変えました');
+    });
+  };
+  const onVoice = (on: boolean) => {
+    void saveVoice(on).then(() => {
+      setSettings((v) => (v ? { ...v, voice: on } : v));
+      notify(on ? '音声入力をオンにしました' : '音声入力をオフにしました');
     });
   };
   const onDelete = () => {
@@ -74,6 +82,23 @@ export function Settings() {
                 </label>
               ))}
             </fieldset>
+          </Card>
+          <Card title="音声入力">
+            <label class={s['choice']}>
+              <input
+                type="checkbox"
+                checked={settings.voice}
+                onChange={(e) => onVoice(e.currentTarget.checked)}
+              />
+              リアルの村で音声入力を使う
+            </label>
+            <p class={s['help']}>
+              音声認識の方式:{' '}
+              {settings.speechMode
+                ? `${SPEECH_MODE_LABELS[settings.speechMode]}（自動で選びました）`
+                : 'まだ調べていません（リアルの村を開くと自動で選びます）'}
+            </p>
+            <p class={s['help']}>音声は端末の中だけで文字にし、保存も送信もしません。</p>
           </Card>
           <Card title="データ">
             <label class={s['field']}>

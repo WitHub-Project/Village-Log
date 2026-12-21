@@ -74,6 +74,24 @@ describe('brain Worker の中身（WRK-02）', () => {
     ]);
   });
 
+  it('手入力の事実は確定で、ログの続きの ID で足す（REAL-06）', async () => {
+    const core = new BrainCore(setup());
+    core.record((await core.understand({ text: '占い師COします', speaker: P.B, day: 1 })).value, 1);
+    const n = core.factLog.length;
+    const added = core.addFacts(
+      [
+        { kind: 'execute', day: 1, target: P.C },
+        { kind: 'attack', day: 2, target: P.D },
+      ],
+      5,
+    );
+    expect(added.map((e) => [e.id, e.status, e.confidence])).toEqual([
+      [`f${n + 1}`, 'confirmed', 1],
+      [`f${n + 2}`, 'confirmed', 1],
+    ]);
+    expect(core.factLog).toHaveLength(n + 2);
+  });
+
   it('次の話者候補: 名指しされた人を先に、続いて席順の次（設計 10.2）', async () => {
     const core = new BrainCore(setup());
     expect(core.nextSpeakers(P.B, 1)).toHaveLength(1); // 名指しがなければ席順の次だけ

@@ -138,3 +138,72 @@
   margin: 0;
   color: var(--color-text-strong);
 }
+.pendingList {
+  display: grid;
+  gap: var(--space-2);
+}
+.notices {
+  display: grid;
+  gap: var(--space-2);
+  min-height: 1px;
+}
+.notices p {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-small);
+  background: var(--color-surface);
+}
+.noticeContradiction {
+  border-left: 4px solid var(--color-contradiction);
+}
+.noticeAdvice {
+  border-left: 4px solid var(--color-advice);
+}
+.mishear {
+  border-left: 4px solid var(--color-danger);
+}
+.realLog {
+  max-height: 30vh;
+  overflow-y: auto;
+  margin-top: var(--space-10, 56px);
+}
+.controls {
+  display: grid;
+  gap: var(--space-3);
+}
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-min);
+}
+.toggle input {
+  width: 24px;
+  height: 24px;
+}
+.field {
+  display: grid;
+  gap: var(--space-1);
+  margin-bottom: var(--space-3);
+}
+.field select {
+  min-height: var(--touch-min);
+  background: var(--color-surface-2);
+  color: var(--color-text-strong);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+  font: inherit;
+}
+.fieldset {
+  border: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  gap: var(--space-4);
+}
+.fieldset label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--touch-min);
+}

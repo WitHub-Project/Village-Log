@@ -1,0 +1,278 @@
+import { useEffect, useState } from 'preact/hooks';
+import { Link, useParams } from 'wouter-preact';
+import {
+  openRealPlay,
+  type ManualInput,
+  type RealOpen,
+  type RealPlay as Play,
+  type RealScreen,
+} from '@app/real/play';
+import { REAL_ROLES, roleLabel } from '@app/real/setup';
+import { Button, ChatLog, Sheet, Tag } from '../components';
+import { SeatMap } from '../components/SeatMap';
+import { Page } from './Page';
+import s from './play.module.css';
+
+type Manual = ManualInput['kind'];
+const MANUAL_LABEL: Record<Manual, string> = {
+  co: 'CO',
+  divine: '占い結果',
+  medium: '霊能結果',
+  vote: '投票',
+  execute: '処刑',
+  attack: '襲撃',
+};
+
+/** リアルのプレイ画面（REAL-06。仕様 2.1・2.3・8・8.1）。 */
+export function RealPlay() {
+  const { id } = useParams<{ id: string }>();
+  const [open, setOpen] = useState<RealOpen | 'failed' | undefined>();
+  useEffect(() => {
+    void openRealPlay(id).then(setOpen, () => setOpen('failed'));
+  }, [id]);
+  if (open === undefined) return <Page title="リアルの村">{<p role="status">準備しています…</p>}</Page>;
+  if (open === 'failed')
+    return (
+      <Page title="リアルの村">
+        <p role="alert">村を開けませんでした。もう一度開いてください。</p>
+      </Page>
+    );
+  if (open.kind === 'missing')
+    return (
+      <Page title="リアルの村">
+        <p role="alert">この村は見つかりません。</p>
+        <Link href="/real/new">新しく始める</Link>
+      </Page>
+    );
+  return <Table play={open.play} id={id} />;
+}
+
+function Table({ play, id }: { readonly play: Play; readonly id: string }) {
+  const [screen, setScreen] = useState<RealScreen>(play.screen.value);
+  const [manual, setManual] = useState<Manual | undefined>();
+  useEffect(() => play.screen.subscribe(setScreen), [play]);
+  const v = screen.view;
+  const voiceOff = !screen.voice || screen.speech.kind === 'failed';
+  const run = (f: () => Promise<void>) => void f().catch(() => undefined);
+  const gid = encodeURIComponent(id);
+
+  return (
+    <Page title="リアルの村">
+      <nav aria-label="画面の切り替え" class={s['switch']}>
+        <Link href={`/game/${gid}/board`}>盤面</Link>
+        <Link href={`/game/${gid}/log`}>ログ</Link>
+      </nav>
+      <section class={s['status']} aria-label="いまの状況">
+        <span>{screen.title}</span>
+        {screen.mode === 'recorder' ? <Tag>記録係</Tag> : <Tag>支援</Tag>}
+        {v.recording && (
+          <span role="status" class={s['muted']}>
+            端末内で処理中・保存しません
+          </span>
+        )}
+      </section>
+
+      {(v.pending.length > 0 || v.undoable.length > 0) && (
+        <section aria-label="確認待ち" class={s['pendingList']}>
+          {v.pending.map((p) => (
+            <div key={p.factId} class={s['confirm']} role="group" aria-label={`確認: ${p.label}`}>
+              <span>{p.label}</span>
+              <Button onClick={() => run(() => play.confirm(p.factId, true))}>確定</Button>
+              <Button variant="ghost" onClick={() => run(() => play.confirm(p.factId, false))}>
+                違う
+              </Button>
+            </div>
+          ))}
+          {v.undoable.map((u) => (
+            <div key={u.factId} class={s['confirm']} role="group" aria-label={`自動で確定: ${u.label}`}>
+              <span>{u.label}（自動で確定）</span>
+              <Button variant="ghost" onClick={() => run(() => play.undo(u.factId))}>
+                取り消す
+              </Button>
+            </div>
+          ))}
+        </section>
+      )}
+
+      <section aria-label="通知" aria-live="polite" class={s['notices']}>
+        {screen.noticeText && (
+          <p role="alert" class={s['mishear']}>
+            {screen.noticeText}
+          </p>
+        )}
+        {screen.notifications.map((n) => (
+          <p key={n.id} class={n.kind === 'contradiction' ? s['noticeContradiction'] : s['noticeAdvice']}>
+            <Tag tone={n.kind === 'contradiction' ? 'contradiction' : 'advice'}>
+              {n.kind === 'contradiction' ? '矛盾' : (n.tag ?? 'アドバイス')}
+            </Tag>{' '}
+            {n.text}
+          </p>
+        ))}
+      </section>
+
+      <SeatMap
+        seats={screen.seats}
+        players={screen.players}
+        next={v.next}
+        recording={v.recording}
+        speaker={v.speaker}
+        awaitingSpeaker={v.awaitingSpeaker}
+        voiceOff={voiceOff}
+        onStart={(sp) => play.press(sp)}
+        onSpeaker={(sp) => play.setSpeaker(sp)}
+        onEnd={() => play.release()}
+        onAssign={(seat) => play.assign(seat)}
+        onReassign={() => undefined}
+      />
+      {v.awaitingSpeaker && <p class={s['muted']}>話した人の席をタップしてください。</p>}
+
+      <section aria-label="記録" class={s['realLog']} tabIndex={0}>
+        {v.lines.length === 0 ? <p class={s['muted']}>まだ記録はありません。</p> : null}
+        <ChatLog
+          label="発言のログ"
+          items={v.lines.slice(-6).map((l) => ({
+            id: l.id,
+            speaker: l.name,
+            text: l.tags.length ? `${l.text}［${l.tags.join('・')}］` : l.text,
+          }))}
+        />
+      </section>
+
+      <section aria-label="操作" class={s['controls']}>
+        <label class={s['toggle']}>
+          <input
+            type="checkbox"
+            checked={screen.voice}
+            onChange={(e) => run(() => play.setVoice(e.currentTarget.checked))}
+          />
+          音声入力
+        </label>
+        <div class={s['buttons']} role="group" aria-label="手入力">
+          {(Object.keys(MANUAL_LABEL) as Manual[]).map((k) => (
+            <Button key={k} variant="ghost" onClick={() => setManual(k)}>
+              {MANUAL_LABEL[k]}
+            </Button>
+          ))}
+        </div>
+        <Button variant="primary" onClick={() => run(() => play.advance())}>
+          {screen.advanceLabel}
+        </Button>
+      </section>
+
+      <ManualSheet
+        key={manual ?? 'none'}
+        kind={manual}
+        screen={screen}
+        onClose={() => setManual(undefined)}
+        onSubmit={(m) => {
+          setManual(undefined);
+          run(() => play.manual(m));
+        }}
+      />
+    </Page>
+  );
+}
+
+function ManualSheet({
+  kind,
+  screen,
+  onClose,
+  onSubmit,
+}: {
+  readonly kind: Manual | undefined;
+  readonly screen: RealScreen;
+  readonly onClose: () => void;
+  readonly onSubmit: (m: ManualInput) => void;
+}) {
+  const alive = screen.players.filter((p) => p.alive);
+  const [by, setBy] = useState('');
+  const [target, setTarget] = useState('');
+  const [role, setRole] = useState<string>('seer');
+  const [result, setResult] = useState<'white' | 'black'>('white');
+  if (!kind) return null;
+  const needsBy = kind !== 'execute' && kind !== 'attack';
+  const needsTarget = kind !== 'co';
+  const ready = (!needsBy || by) && (!needsTarget || target) && (!needsBy || !needsTarget || by !== target);
+  const submit = () => {
+    if (!ready) return;
+    if (kind === 'co') onSubmit({ kind, by, role: role as (typeof REAL_ROLES)[number] });
+    else if (kind === 'divine' || kind === 'medium') onSubmit({ kind, by, target, result });
+    else if (kind === 'vote') onSubmit({ kind, by, target });
+    else onSubmit({ kind, target });
+  };
+  const who = (label: string, value: string, set: (v: string) => void, list = alive) => (
+    <label class={s['field']}>
+      {label}
+      <select value={value} onChange={(e) => set(e.currentTarget.value)}>
+        <option value="">選んでください</option>
+        {list.map((p) => (
+          <option key={p.id} value={p.id}>
+            {p.name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+  return (
+    <Sheet
+      open
+      title={`${MANUAL_LABEL[kind]}を記録する`}
+      onClose={onClose}
+      actions={
+        <Button variant="primary" disabled={!ready} onClick={submit}>
+          記録する
+        </Button>
+      }
+    >
+      {needsBy &&
+        who(kind === 'vote' ? '投票した人' : kind === 'co' ? 'CO した人' : '結果を出した人', by, setBy)}
+      {kind === 'co' && (
+        <label class={s['field']}>
+          役職
+          <select value={role} onChange={(e) => setRole(e.currentTarget.value)}>
+            {REAL_ROLES.filter((r) => r !== 'villager').map((r) => (
+              <option key={r} value={r}>
+                {roleLabel(r)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {needsTarget &&
+        who(
+          kind === 'execute'
+            ? '処刑された人'
+            : kind === 'attack'
+              ? '襲撃された人'
+              : kind === 'vote'
+                ? '投票先'
+                : '対象',
+          target,
+          setTarget,
+        )}
+      {(kind === 'divine' || kind === 'medium') && (
+        <fieldset class={s['fieldset']}>
+          <legend>結果</legend>
+          <label>
+            <input
+              type="radio"
+              name="result"
+              checked={result === 'white'}
+              onChange={() => setResult('white')}
+            />
+            白
+          </label>
+          <label>
+            <input
+              type="radio"
+              name="result"
+              checked={result === 'black'}
+              onChange={() => setResult('black')}
+            />
+            黒
+          </label>
+        </fieldset>
+      )}
+    </Sheet>
+  );
+}
