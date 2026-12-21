@@ -19,7 +19,7 @@ import { createSecretVault } from '@storage/secret-vault';
 import { getSetting, type VillageLogDb } from '@storage/schema';
 import { adviseNow, type ShownAdvice } from '../advice/advise';
 import { appContent, contentOf } from '../content/store';
-import { APP_VERSION, LEVEL_KEY, LIGHT_KEY, VOICE_KEY, type UserLevel } from '../settings';
+import { APP_VERSION, LEVEL_KEY, LIGHT_KEY, VOICE_KEY, WITCORE_VERSION, type UserLevel } from '../settings';
 import { seatModels, type SeatModel } from '../real/seatmap';
 import { MISHEAR_BELOW } from '../real/session';
 import { createSpeaker, loadTts, type Speaker } from '../shared/tts';
@@ -261,7 +261,7 @@ async function openNow(id: string): Promise<OpenResult> {
       app: APP_VERSION,
       engine: String(ENGINE_VERSION),
       content: JSON.stringify(boot.versions),
-      aiCore: 'fake',
+      aiCore: WITCORE_VERSION,
     },
     now: () => Date.now(),
     lineIntervalMs: setup.lineIntervalMs ?? 1500,

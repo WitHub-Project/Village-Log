@@ -6,6 +6,7 @@ import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { contentPlugin } from './scripts/vite/content-plugin.ts';
 import { pagesHeadersPlugin, previewHeadersPlugin, securityHeaders } from './scripts/vite/headers.ts';
+import { witcoreVersion } from './scripts/vite/witcore-version.ts';
 
 const src = (dir: string): string => fileURLToPath(new URL(`./src/${dir}`, import.meta.url));
 const root = (file: string): string => fileURLToPath(new URL(`./${file}`, import.meta.url));
@@ -38,6 +39,9 @@ const modelOrigin = process.env['VITE_MODEL_ORIGIN'];
 process.env['VITE_APP_VERSION'] ??= (
   JSON.parse(readFileSync(root('package.json'), 'utf8')) as { version: string }
 ).version;
+
+/** 共通ライブラリ witcore の版（ゲームの記録と設定の画面に残す） */
+process.env['VITE_WITCORE_VERSION'] ??= witcoreVersion();
 
 export default defineConfig(({ mode }) => ({
   // `pnpm dev:https`（--mode https）のときだけ自己署名の証明書で HTTPS にする（BASE-09）。

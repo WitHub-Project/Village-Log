@@ -5,11 +5,13 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { rank } from '@withub-project/witcore/scoring';
+import { witcoreVersion } from '../../scripts/vite/witcore-version';
 import { apply, awaiting, boardOf, ENGINE_VERSION, type SoloCommand } from '../../src/domain/gm/engine';
 import { buildAdviceInput, selectAdvices } from '../../src/domain/advice';
 import type { AdvicesContent } from '../../src/domain/content';
 import { weighInference } from '../../src/domain/inference/weights';
-import { referenceRank } from '../../src/domain/ports/fakes';
+
 import { regulationOf } from '../../src/domain/test-support/builders';
 import {
   SPEC_CONTRADICTIONS,
@@ -69,8 +71,8 @@ export function currentVersions(): ReplayVersions {
     engine: ENGINE_VERSION,
     cpuLines: hash('content/cpu-lines.v2.json'),
     advices: hash('content/advices.v1.json'),
-    // 推理とセリフは埋め込みを使わない（ADR 0006）。witcore の本物をつないだら、その版を入れる
-    aiCore: 'fake-ngram-1',
+    // アドバイスの順位づけが witcore の版で変わりうる。推理とセリフは埋め込みを使わない（ADR 0006）
+    aiCore: witcoreVersion(),
   };
 }
 
@@ -108,7 +110,7 @@ function outcome(
       nameOf: (p) => String(p),
       level,
       now: 0,
-      rank: referenceRank,
+      rank,
       seed: setup.seed,
     }).map((a) => `${level} ${a.advice.id} ${a.type} ${a.text} [${a.reasons.join('/')}]`),
   );

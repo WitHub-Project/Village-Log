@@ -46,6 +46,7 @@
   },
   "dependencies": {
     "@preact/signals": "2.12.0",
+    "@withub-project/witcore": "file:vendor/withub-project-witcore-0.2.0.tgz",
     "comlink": "4.4.2",
     "dexie": "4.4.7",
     "preact": "11.3.0",

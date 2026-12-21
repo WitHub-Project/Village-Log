@@ -25,5 +25,6 @@
 
 ## 影響
 
+- 順位づけは、2026-12-21 から witcore の `rank`（ADR 0016）
 - 強さと対応表は EVAL（練習会のデータ）で見直す。値を変えたら `pnpm replay:update` で再現テストのアドバイスを作り直す
 - 意味の近さは witcore の埋め込み（EXT-03）がつながったら app/solo・app/real から渡す

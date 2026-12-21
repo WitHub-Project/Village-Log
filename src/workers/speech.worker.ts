@@ -5,7 +5,7 @@ import { exposeWorkerApi } from './client';
 
 /**
  * speech Worker（REAL-02。設計 2.2・8・11.4）。音声認識のポート（TV-01）を Worker の中で使う。
- * witcore が公開されるまでは台本のエンジン（ScriptedSpeechEngine）で動かす。本物への差し替えは REAL-11。
+ * いまは台本のエンジン（ScriptedSpeechEngine）で動かす。本物（witcore/speech）への差し替えは、モデルの配信元（DEC-03）が決まってから REAL-11 で行う。
  * 音声入力の画面を開いたときだけ起動し、閉じたら終了する（app/real/speech.ts）。
  */
 /** 音声認識のエンジンがまだない（REAL-11 まで）。 */
@@ -41,7 +41,7 @@ export const speechApi = {
   async init(opts: SpeechWorkerInit): Promise<SpeechInitResult & { readonly hints: number }> {
     engine?.dispose();
     engine = undefined;
-    // 本物のエンジン（REAL-11。witcore の初版 TV-05 を待つ）が入るまでは、台本がなければ使えないと答える。
+    // 本物のエンジン（REAL-11）が入るまでは、台本がなければ使えないと答える。
     // 何も聞き取れない仮のエンジンを「使える」と見せない。
     if (!opts.script) throw new Error(SPEECH_UNAVAILABLE);
     engine = new ScriptedSpeechEngine(opts.script);

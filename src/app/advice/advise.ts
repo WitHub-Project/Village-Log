@@ -2,12 +2,12 @@ import { buildAdviceInput, selectAdvices, type UserLevel } from '@domain/advice'
 import { buildBoard } from '@domain/board/board';
 import type { FactLog } from '@domain/board/log';
 import type { AdvicesContent, RulesContent } from '@domain/content';
-import { referenceRank } from '@domain/ports/fakes';
+import { rank } from '@withub-project/witcore/scoring';
 import type { Knowledge, Phase, PlayerId, Regulation } from '@domain/types';
 
 /**
  * 発言アドバイスを出す（ADV-08。設計 7.2）。あなたの知識と公開の事実だけから、定型文を3件まで選ぶ。
- * 順位づけは witcore がつながるまで domain の参照実装（referenceRank。ADR 0010）。
+ * 順位づけは共通ライブラリ witcore の rank（ADR 0010・0016）。
  */
 export interface AdviceSource {
   readonly players: readonly PlayerId[];
@@ -55,7 +55,7 @@ export function adviseNow(src: AdviceSource): ShownAdvice[] {
     level: src.level,
     now: src.now,
     ...(src.shown ? { shown: src.shown } : {}),
-    rank: referenceRank,
+    rank,
     seed: src.seed,
     weights: src.rules.adviceWeights,
     recentMs: src.rules.recentWindowMs,

@@ -133,7 +133,9 @@ describe('分類器の選択', () => {
     expect(chooseClassifier({ embedder, embedderInfo: { ...info, modelVersion: 'other' }, model }).mode).toBe(
       'rules',
     );
-    expect(chooseClassifier({ embedder, embedderInfo: { ...info, dim: 256 }, model }).mode).toBe('rules');
+    expect(
+      chooseClassifier({ embedder, embedderInfo: { ...info, dim: FAKE_EMBEDDING_DIM * 2 }, model }).mode,
+    ).toBe('rules');
     expect(chooseClassifier({ embedder, embedderInfo: info, model: { ...model, bias: [] } }).mode).toBe(
       'rules',
     );

@@ -3,7 +3,7 @@ import type { GameId, Knowledge } from '@domain/types';
 import { startGame } from '@storage/games';
 import { getSetting, putSetting, type VillageLogDb } from '@storage/schema';
 import { appContent, contentOf } from '../content/store';
-import { APP_VERSION } from '../settings';
+import { APP_VERSION, WITCORE_VERSION } from '../settings';
 import { appDb } from '../shell';
 import {
   prepareRealGame,
@@ -64,7 +64,7 @@ export async function startRealSetup(
       app: APP_VERSION,
       engine: String(ENGINE_VERSION),
       content: JSON.stringify(boot.versions),
-      aiCore: 'fake',
+      aiCore: WITCORE_VERSION,
     },
   );
   if (r.game.you) await db.knowledge.put({ gameId: id, holder: r.game.you, knowledge: r.game.knowledge });

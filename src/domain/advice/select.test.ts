@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { rank } from '@withub-project/witcore/scoring';
 import advicesJson from '../../../content/advices.v1.json';
 import type { AdvicesContent } from '../content';
-import { referenceRank } from '../ports/fakes';
 import { adviceInput, type AdviceCase } from '../test-support/advice';
 import { P } from '../test-support/builders';
 import type { Fact, PlayerId } from '../types';
@@ -22,7 +22,7 @@ const req = (
   nameOf: (p) => String(p),
   level,
   now: 1_000_000,
-  rank: referenceRank,
+  rank,
   seed: 1,
   ...extra,
 });

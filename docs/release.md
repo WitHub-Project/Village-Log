@@ -7,7 +7,7 @@
 | アプリ | semver（`MAJOR.MINOR.PATCH`） | `package.json` の `version` | リリースのたび。保存の形（IndexedDB のスキーマ）を変えたら MINOR 以上 |
 | 推理・GM のエンジン | 整数 | `src/domain/gm/engine.ts` の `ENGINE_VERSION` | 同じ入力とシードで結果が変わるとき。`pnpm replay:update` で再現テストを作り直す |
 | 配信データ | ファイルごとの `contentVersion`（semver） | `content-src/*.xlsx` → `content/*.json`・`content/manifest.json` | 文・数値を変えたら PATCH、列を足したら MINOR。アプリとは別に上げる |
-| 共通ライブラリ witcore | npm の版（固定） | `package.json`（`@withub-project/witcore`） | Dependabot の PR（OPS-01）で上げる |
+| 共通ライブラリ witcore | npm の版（固定） | `package.json`（`@withub-project/witcore`）と `vendor/` の tgz | tgz を差し替える（ADR 0016）。公開後は Dependabot の PR（OPS-01）で上げる |
 | データベースのスキーマ | 整数 | `src/storage/schema.ts` の `SCHEMA_VERSION` | ストアや索引を変えたら。移行を `MIGRATIONS` に足し、STO-05 の古い形の見本で確かめる |
 
 ゲームは始めたときの版（アプリ・エンジン・配信データ・witcore）を `games.versions` に残す（STO-03）。進行中のゲームは始めたときの配信データで続け、新しい配信データは次のゲームから使う。

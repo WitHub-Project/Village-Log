@@ -2,6 +2,8 @@
 
 人狼（Village Log）が共通ライブラリ `@withub-project/witcore` 1.0.0 に求めることをまとめる。型は設計 8 の写しを `src/domain/ports/witcore.ts` に置き、同じテストを本物にもかける契約テストを `tests/contract/witcore.contract.ts` に置いた。witcore のリポジトリの CI でも、この契約テストを本物にかけてほしい（EXT-02・EXT-04）。
 
+> 2026-12-21: 0.2.0 の型と採点を取り込んだ（ADR 0016）。3 は README の「乱数の方式」、4 は `embed/node`、6 は単体テストで応えられている。2・5・7 はまだ。
+
 ## 1. 契約テスト
 
 | 関数 | 対象 | 主な内容 |

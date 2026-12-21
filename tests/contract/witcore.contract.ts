@@ -135,7 +135,7 @@ export function describeSpeechContract(
     it('init が方式とモデルの版を返す', async () => {
       const e = create(script);
       const r = await e.init({ lang: 'ja-JP', hints: ['アリス', '占い師'] });
-      expect(['native-local', 'whisper']).toContain(r.mode);
+      expect(['native-local', 'whisper', 'reazonspeech']).toContain(r.mode);
       expect(r.modelVersion).not.toBe('');
       e.dispose();
     });

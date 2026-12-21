@@ -1,10 +1,7 @@
 import { invariant } from '../shared/assert';
 import type {
-  Candidate,
   Embedder,
   EmbedderInitResult,
-  Ranked,
-  ScoringConfig,
   SpeechEngine,
   SpeechInitOptions,
   SpeechInitResult,
@@ -21,10 +18,10 @@ export function fnv1a(text: string, seed = 0x811c9dc5): number {
   return h >>> 0;
 }
 
-export const FAKE_EMBEDDING_DIM = 384;
+export const FAKE_EMBEDDING_DIM = 256;
 
 /**
- * フェイクの埋め込み（TV-01）。文字の1〜3グラムをハッシュで384次元に散らし、長さ1にそろえる。
+ * フェイクの埋め込み（TV-01）。文字の1〜3グラムをハッシュで256次元（witcore のモデルと同じ）に散らし、長さ1にそろえる。
  * 同じ文は同じベクトル、共通の文字が多いほど近い。決定的で、モデルを読み込まない。
  */
 export class FakeEmbedder implements Embedder {
@@ -72,44 +69,6 @@ export function cosine(a: Float32Array, b: Float32Array): number {
   return Math.max(-1, Math.min(1, dot / Math.sqrt(na * nb)));
 }
 
-/**
- * 採点の参照実装（TV-01）。点数は重み付きの和。点数の高い順に、型ごとに perGroup 件まで、合計 total 件まで選ぶ。
- * 同点は seed があれば seed と id から決めた順、なければ id の順。topFactors は寄与が正の要素を大きい順に3つまで。
- */
-export function referenceRank<F extends string>(
-  cands: readonly Candidate<F>[],
-  cfg: ScoringConfig<F>,
-  seed?: number,
-): Ranked[] {
-  const scored = cands.map((c) => {
-    const contributions = (Object.keys(cfg.weights) as F[]).map((f) => ({
-      f,
-      v: (cfg.weights[f] ?? 0) * (c.features[f] ?? 0),
-    }));
-    const score = contributions.reduce((s, x) => s + x.v, 0);
-    const topFactors = contributions
-      .filter((x) => x.v > 0)
-      .sort((x, y) => y.v - x.v || (x.f < y.f ? -1 : 1))
-      .slice(0, 3)
-      .map((x) => x.f);
-    const tie = seed === undefined ? 0 : fnv1a(c.id, fnv1a(String(seed)));
-    return { c, score, topFactors, tie };
-  });
-  scored.sort(
-    (x, y) => y.score - x.score || x.tie - y.tie || (x.c.id < y.c.id ? -1 : x.c.id > y.c.id ? 1 : 0),
-  );
-  const perGroup = new Map<string, number>();
-  const out: Ranked[] = [];
-  for (const s of scored) {
-    if (out.length >= cfg.total) break;
-    const used = perGroup.get(s.c.group) ?? 0;
-    if (used >= cfg.perGroup) continue;
-    perGroup.set(s.c.group, used + 1);
-    out.push({ id: s.c.id, score: s.score, topFactors: s.topFactors });
-  }
-  return out;
-}
-
 /** 台本の1回分の発話（押してから離すまで）。 */
 export interface ScriptedUtterance {
   /** 押している間に届く切れ目。 */
@@ -119,7 +78,7 @@ export interface ScriptedUtterance {
 }
 
 /**
- * 台本どおりに onSegment を呼ぶ音声認識（TV-01）。本物の witcore/speech が公開されるまで、
+ * 台本どおりに onSegment を呼ぶ音声認識（TV-01）。本物の witcore/speech をつなぐ（REAL-11）まで、
  * speech Worker と画面テストで使う（REAL-02）。
  */
 export class ScriptedSpeechEngine implements SpeechEngine {

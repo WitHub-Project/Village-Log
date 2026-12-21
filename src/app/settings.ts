@@ -1,3 +1,4 @@
+import type { SpeechInitResult } from '@domain/ports/witcore';
 import { getSetting, putSetting, type VillageLogDb } from '@storage/schema';
 import { purgeExpired, RETENTION_DAYS_DEFAULT, SETTING_RETENTION_DAYS } from '@storage/retention';
 import { appDb } from './shell';
@@ -5,6 +6,7 @@ import { clearAnalyticsIds } from './shared/analytics';
 import { CONTENT_VERSIONS_KEY, type ContentVersions } from './content/boot';
 
 /** 設定（UI-10。仕様 8）。画面は storage を直接読まず、ここを通す。 */
+export type SpeechMode = SpeechInitResult['mode'];
 export type UserLevel = 'beginner' | 'intermediate';
 export const LEVEL_KEY = 'userLevel';
 /** 保存期間の選択肢（日）。 */
@@ -18,7 +20,7 @@ export interface AppSettings {
   /** 電池の軽量モード（UX-06）。 */
   readonly light: boolean;
   /** 自動で決めた音声認識の方式（まだ調べていなければ undefined）。 */
-  readonly speechMode?: 'native-local' | 'whisper';
+  readonly speechMode?: SpeechMode;
 }
 
 /** 音声入力のオン・オフと、自動で決めた音声認識の方式（app/real/play が書く）。 */
@@ -33,7 +35,8 @@ export const LOW_BATTERY = 0.2;
 export const SPEECH_MODE_LABELS = {
   'native-local': '端末内の音声認識',
   whisper: '小型 Whisper（端末内）',
-} as const;
+  reazonspeech: 'ReazonSpeech（端末内）',
+} as const satisfies Record<SpeechMode, string>;
 
 export interface VersionsInfo {
   readonly app: string;
@@ -44,6 +47,9 @@ export interface VersionsInfo {
 
 /** アプリの版（ビルドのときに package.json から入れる）。 */
 export const APP_VERSION: string = (import.meta.env['VITE_APP_VERSION'] as string | undefined) ?? '0.0.0';
+/** 共通ライブラリ witcore の版（ビルドのときに入っているパッケージから入れる）。 */
+export const WITCORE_VERSION: string =
+  (import.meta.env['VITE_WITCORE_VERSION'] as string | undefined) ?? '0.0.0';
 
 export async function loadSettings(db?: VillageLogDb): Promise<AppSettings> {
   const d = db ?? (await appDb());
@@ -56,8 +62,8 @@ export async function loadSettings(db?: VillageLogDb): Promise<AppSettings> {
   };
 }
 
-async function speechModeOf(d: VillageLogDb): Promise<{ speechMode?: 'native-local' | 'whisper' }> {
-  const m = await getSetting<'native-local' | 'whisper' | undefined>(d, SPEECH_MODE_KEY, undefined);
+async function speechModeOf(d: VillageLogDb): Promise<{ speechMode?: SpeechMode }> {
+  const m = await getSetting<SpeechMode | undefined>(d, SPEECH_MODE_KEY, undefined);
   return m ? { speechMode: m } : {};
 }
 
@@ -103,8 +109,8 @@ export async function versionsInfo(db?: VillageLogDb): Promise<VersionsInfo> {
   return {
     app: APP_VERSION,
     content: await getSetting<ContentVersions>(d, CONTENT_VERSIONS_KEY, {}),
-    // witcore はまだつないでいない（EXT-01）。つないだら本物の版とモデルの版を入れる
-    aiCore: 'フェイク（未接続）',
+    aiCore: WITCORE_VERSION,
+    // 埋め込みと音声認識のモデルはまだつないでいない（NLU-06・REAL-11）。つないだらモデルの版を入れる
     model: '未読み込み',
   };
 }

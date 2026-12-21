@@ -22,6 +22,8 @@ const json = execSync('pnpm licenses list --prod --json', { cwd: root, encoding:
 const byLicense = JSON.parse(json) as Record<string, Entry[]>;
 const entries = Object.values(byLicense)
   .flat()
+  // 自分たちの共通ライブラリは第三者ではない（その依存は載せる）
+  .filter((e) => !e.name.startsWith('@withub-project/'))
   .sort((a, b) => a.name.localeCompare(b.name));
 
 function licenseText(dir: string): string | undefined {

@@ -9,3 +9,4 @@
 *.ico binary
 *.woff2 binary
 *.onnx binary
+*.tgz binary

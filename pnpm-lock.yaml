@@ -188,6 +188,9 @@ importers:
       '@preact/signals':
         specifier: 2.12.0
         version: 2.12.0(preact@11.3.0)
+      '@withub-project/witcore':
+        specifier: file:vendor/withub-project-witcore-0.2.0.tgz
+        version: file:vendor/withub-project-witcore-0.2.0.tgz
       comlink:
         specifier: 4.4.2
         version: 4.4.2
@@ -1069,6 +1072,9 @@ packages:
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
 
+  '@huggingface/tokenizers@0.2.0':
+    resolution: {integrity: sha512-LidMHe1FpcSYH4vcSjXooda34pC0M8m1gmDOv7SQi6Iv+ib1zX7J3sHBCC9/3FPCkn2k1b55FneVqMRxrr99pg==}
+
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
     engines: {node: '>=18.18.0'}
@@ -1900,6 +1906,16 @@ packages:
 
   '@vitest/utils@5.1.2':
     resolution: {integrity: sha512-SledZ6XVTrtJlEs3ecDbuFWddjmc4QFCs1biOOaLjZGn6EHRwZuTJxgRN8KjHEb6a79XRIEdH9BtbFFXVelQKQ==}
+
+  '@withub-project/witcore@file:vendor/withub-project-witcore-0.2.0.tgz':
+    resolution: {integrity: sha512-bTcFXtD0OnWuF5rdvTsZpbbj+Lq5azB1ZPc6gmLpI95GW+ODpr/XtV98hYpipwUJO1aS3787QOS/3y0bHS8e0w==, tarball: file:vendor/withub-project-witcore-0.2.0.tgz}
+    version: 0.2.0
+    engines: {node: '>=24'}
+    peerDependencies:
+      onnxruntime-web: ^1.31.1
+    peerDependenciesMeta:
+      onnxruntime-web:
+        optional: true
 
   abort-controller@3.0.0:
     resolution: {integrity: sha512-h8lQ8tacZYnR3vNQTgibj+tODHI5/+l06Au2Pcriv/Gmet0eaj4TwWH41sO9wnHDiQsEj19q0drzdWdeAHtweg==}
@@ -4550,6 +4566,8 @@ snapshots:
       '@eslint/core': 1.2.1
       levn: 0.4.1
 
+  '@huggingface/tokenizers@0.2.0': {}
+
   '@humanfs/core@0.19.2':
     dependencies:
       '@humanfs/types': 0.15.0
@@ -5219,6 +5237,10 @@ snapshots:
       '@vitest/pretty-format': 5.1.2
       convert-source-map: 2.0.0
       tinyrainbow: 3.2.1
+
+  '@withub-project/witcore@file:vendor/withub-project-witcore-0.2.0.tgz':
+    dependencies:
+      '@huggingface/tokenizers': 0.2.0
 
   abort-controller@3.0.0:
     dependencies:
