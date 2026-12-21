@@ -34,3 +34,7 @@
 - Windows のファイアウォールが 5173 番の受信を止めていることがある。「Node.js」の受信を「プライベート ネットワーク」で許可する
 - 開発機の IP は PowerShell の `Get-NetIPAddress -AddressFamily IPv4` か `ipconfig` で調べる
 - 自己署名の証明書なので、`crypto.subtle` などは使えるが、ホーム画面への追加（PWA のインストール）は本番の証明書でしか試せない
+
+## 実機の計測ページ（TV-02）
+
+`pnpm dev:https` を起動し、実機のブラウザで `https://<PC の IP>:5173/bench.html` を開く。Worker 上の推理の列挙（9・12・15人村）、埋め込みの速さ（いまはフェイク。TV-05 の後は ai-core の本物）、端末の情報（deviceMemory・hardwareConcurrency・crossOriginIsolated）が出る。「JSON を書き出す」で結果を保存し、`docs/perf/` に機種名を付けて置く。本番のビルドには含めない（`--mode e2e` と開発サーバーだけ）。

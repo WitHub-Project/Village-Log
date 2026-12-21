@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>実機の計測 | Village Log</title>
+  </head>
+  <body>
+    <main>
+      <h1>実機の計測</h1>
+      <p>推理の列挙（Worker）・埋め込みの速さ・端末の情報を測ります。本番には含めません。</p>
+      <table id="table"></table>
+      <p><button id="export" type="button" disabled>JSON を書き出す</button></p>
+      <pre id="results" aria-live="polite">計測中…</pre>
+    </main>
+    <script type="module" src="/src/diagnostics/bench.ts"></script>
+  </body>
+</html>

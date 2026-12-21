@@ -452,7 +452,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm e2e tests/e2e/worker-ping.spec.ts` が3エンジンで成功する
   - 参照: 設計 2.2
 
-- [ ] **TV-02** 実機の計測ページ `M`
+- [x] **TV-02** 実機の計測ページ `M`（完了 2026-12-21）
   - 依存: TV-01, INF-04, WRK-01
   - 内容: 本番に含めない別の入口 `bench.html`。Worker 上の列挙時間（9・12・15人村）、埋め込みの速さ（フェイク。TV-05 の後は本物）、端末の情報（deviceMemory・hardwareConcurrency・crossOriginIsolated）を表示し、JSON を書き出す
   - 完了条件: `pnpm e2e tests/e2e/bench-page.spec.ts` が成功し、`pnpm dev:https` で実機から開ける
