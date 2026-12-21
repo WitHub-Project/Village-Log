@@ -31,6 +31,8 @@
 
 ## 本番の配信先（REL-01。DEC-04: Cloudflare Pages）
 
+> 2026-12-21 追記: 配信は Cloudflare Workers の Static Assets（`wrangler.jsonc`。village-log.withub.jp、main への push で Workers Builds がデプロイ）。Static Assets も `dist/_headers` を同じ書式で読むので、下の内容はそのまま使える。ハッシュルーターなので、見つからない道の振り分け（not_found_handling）は要らない。
+
 ビルドで `dist/_headers` を書く（`scripts/vite/headers.ts` の `pagesHeadersFile`。preview と同じヘッダー）。Cloudflare Pages はこのファイルを読んで、すべての道に上のヘッダーを付ける。あわせて:
 
 - `/sw.js` と `/content/manifest.json` は `Cache-Control: no-cache`（更新を確かめられるように）
