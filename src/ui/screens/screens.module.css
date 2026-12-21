@@ -204,3 +204,26 @@
   border-radius: 2px;
   margin-right: var(--space-1);
 }
+.log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+.logHead {
+  color: var(--color-muted);
+}
+.tags {
+  list-style: none;
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.tags li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}

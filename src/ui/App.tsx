@@ -2,6 +2,7 @@ import { Link, Route, Router, Switch, useParams } from 'wouter-preact';
 import { useHashLocation } from 'wouter-preact/use-hash-location';
 import { Button } from './components';
 import { Home } from './screens/Home';
+import { Log } from './screens/Log';
 import { Page } from './screens/Page';
 import { Review } from './screens/Review';
 import { Settings } from './screens/Settings';
@@ -48,9 +49,7 @@ export function App() {
         <Route path="/game/:id/board">
           <GamePage title="盤面" />
         </Route>
-        <Route path="/game/:id/log">
-          <GamePage title="ログ" />
-        </Route>
+        <Route path="/game/:id/log" component={Log} />
         <Route path="/game/:id/review" component={Review} />
         <Route path="/settings" component={Settings} />
         <Route component={NotFound} />
