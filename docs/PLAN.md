@@ -1077,7 +1077,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm e2e tests/e2e/real-log.spec.ts` が成功する
   - 参照: 仕様 4.1・4.2
 
-- [ ] **REAL-09** 書き出しと読み込み `M`
+- [x] **REAL-09** 書き出しと読み込み `M`（完了 2026-12-21）
   - 依存: STO-03, APP-03
   - 内容: JSON（スキーマ版つき）とテキスト。読み込みは Valibot で検証する。ソロは終了後だけ書き出せる（ネタバレ防止）。利用者が操作したときだけ行う
   - 完了条件: `pnpm test:browser src/app/review/export` が成功する
