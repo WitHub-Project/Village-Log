@@ -1069,7 +1069,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm e2e tests/e2e/real-play.spec.ts` が成功する
   - 参照: 仕様 2.1・2.3・8・8.1、F-06・F-07・F-09・F-11
 
-- [ ] **REAL-07** 記録係モード `S`
+- [x] **REAL-07** 記録係モード `S`（完了 2026-12-21）
   - 依存: REAL-06
   - 内容: 自分の役職を入れず、役職による偏りなしで推理し、アドバイスは出さない
   - 完了条件: `pnpm e2e tests/e2e/recorder.spec.ts` が成功する
