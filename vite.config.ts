@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url';
 import preact from '@preact/preset-vite';
 import basicSsl from '@vitejs/plugin-basic-ssl';
 import { defineConfig } from 'vite';
+import { VitePWA } from 'vite-plugin-pwa';
 import { contentPlugin } from './scripts/vite/content-plugin.ts';
 import { securityHeaders } from './scripts/vite/headers.ts';
 
@@ -36,6 +37,36 @@ export default defineConfig(({ mode }) => ({
     preact(),
     contentPlugin(root('content')),
     ...(mode === 'https' ? [basicSsl({ name: 'village-log-dev' })] : []),
+    // PWA（REL-02。設計 11.3）。Service Worker は src/sw.ts（injectManifest）。登録は main.tsx が本番だけで行う
+    VitePWA({
+      strategies: 'injectManifest',
+      srcDir: 'src',
+      filename: 'sw.ts',
+      injectRegister: false,
+      registerType: 'prompt',
+      manifest: {
+        name: 'Village Log',
+        short_name: 'Village Log',
+        description: '人狼ゲームのソロプレイと、リアルの人狼の支援・攻略',
+        lang: 'ja',
+        start_url: '/',
+        scope: '/',
+        display: 'standalone',
+        orientation: 'portrait',
+        background_color: '#0b0b0d',
+        theme_color: '#0b0b0d',
+        icons: [
+          { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: '/icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      },
+      injectManifest: {
+        globPatterns: ['**/*.{js,css,html,webp,png,svg,json,woff2}'],
+        maximumFileSizeToCacheInBytes: 2 * 1024 * 1024,
+      },
+      devOptions: { enabled: false },
+    }),
   ],
   resolve: { alias: aliases },
   // 本番と同じ配信ヘッダー（TV-03）。開発サーバーは Vite の差し込むスクリプトがあるので CSP を付けない

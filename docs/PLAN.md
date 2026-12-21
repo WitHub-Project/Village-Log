@@ -942,7 +942,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: 本番と同じヘッダーを付けた `vite preview` で `pnpm e2e tests/e2e/headers.spec.ts` が成功する
   - 参照: 設計 11.4、仕様 10
 
-- [ ] **REL-02** PWA の最小構成 `M`
+- [x] **REL-02** PWA の最小構成 `M`（完了 2026-12-21）
   - 依存: BASE-01, BASE-03, CNT-02
   - 内容: vite-plugin-pwa（injectManifest、`src/sw.ts`）、ロゴからアイコン（maskable を含む）、アプリ本体と配信データの事前保存（版ごとのキャッシュ）、更新は「次の起動で更新」（対局中は切り替えない）。モデルのキャッシュは UX-05 で行う
   - 完了条件: `pnpm e2e tests/e2e/pwa.spec.ts` が成功する（2回目の起動はオフラインでも表示される）
