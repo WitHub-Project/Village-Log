@@ -7,9 +7,9 @@
   "name": "village-log",
   "compatibility_date": "2026-12-01",
   "assets": {
-    "directory": "./dist"
+    "directory": "./dist",
   },
   "routes": [{ "pattern": "village-log.withub.jp", "custom_domain": true }],
   "workers_dev": false,
-  "preview_urls": false
+  "preview_urls": false,
 }
