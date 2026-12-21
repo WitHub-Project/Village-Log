@@ -21,6 +21,9 @@ describe('配信ヘッダー（TV-03・REL-01）', () => {
     const parsed = parseHeadersFile(file);
     expect(parsed['/*']).toEqual(securityHeaders({ modelOrigin: 'https://models.example.com' }));
     expect(parsed['/sw.js']).toEqual({ 'Cache-Control': 'no-cache' });
+    // ページは Cloudflare に書き換えさせない（解析のスクリプトを差し込ませない）
+    expect(parsed['/']?.['Cache-Control']).toContain('no-transform');
+    expect(parsed['/index.html']?.['Cache-Control']).toContain('no-transform');
     expect(parsed['/assets/*']?.['Cache-Control']).toContain('immutable');
   });
 });

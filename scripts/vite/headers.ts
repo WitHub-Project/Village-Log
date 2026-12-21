@@ -45,13 +45,19 @@ export function securityHeaders(opts: HeaderOptions = {}): Record<string, string
 /**
  * Cloudflare Pages の `_headers`（REL-01。DEC-04）。すべての道にアプリと同じヘッダーを付ける。
  * Service Worker と配信データは更新を確かめられるよう、キャッシュの指定も付ける。
+ * ページ（HTML）は `no-transform` で、Cloudflare に書き換えさせない（ゾーンの Web Analytics の自動設定が
+ * 解析のスクリプトを差し込むのを止める。外部の解析ツールは入れない約束。GAP-31）。
  */
+/** ページの キャッシュの指定（毎回確かめる。書き換えさせない）。 */
+export const HTML_CACHE = 'public, max-age=0, must-revalidate, no-transform';
+
 export function pagesHeadersFile(opts: HeaderOptions = {}): string {
   const block = (path: string, headers: Record<string, string>) =>
     [path, ...Object.entries(headers).map(([k, v]) => `  ${k}: ${v}`)].join('\n');
   return (
     [
       block('/*', securityHeaders(opts)),
+      ...['/', '/index.html'].map((p) => block(p, { 'Cache-Control': HTML_CACHE })),
       block('/sw.js', { 'Cache-Control': 'no-cache' }),
       block('/content/manifest.json', { 'Cache-Control': 'no-cache' }),
       block('/assets/*', { 'Cache-Control': 'public, max-age=31536000, immutable' }),
