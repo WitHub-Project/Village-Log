@@ -11,6 +11,7 @@ import { openReal, type OpenedReal } from './open';
 import { seatModels, type SeatModel } from './seatmap';
 import { REAL_PHASE_LABELS, type RealView } from './session';
 import type { SpeechState } from './speech';
+import { keepAwake } from './wakelock';
 
 /**
  * リアルのプレイ画面のモデル（REAL-06。仕様 2.1・2.3・8・8.1、F-06・F-07・F-09・F-11）。
@@ -73,6 +74,8 @@ export interface RealPlay {
   manual(input: ManualInput): Promise<void>;
   advance(): Promise<void>;
   setVoice(on: boolean): Promise<void>;
+  /** プレイ画面を出している間だけ true（画面の点灯を保つ）。 */
+  setOnScreen(on: boolean): void;
   close(): void;
 }
 
@@ -142,6 +145,13 @@ function createPlay(
     const s = opened.speech.state.value;
     if (s.kind === 'ready') void appDb().then((d) => putSetting(d, SPEECH_MODE_KEY, s.info.mode));
   });
+
+  // 聞き取り中（音声入力がオンで、使える間）は画面を点けたまま保つ（REAL-10）
+  const onScreen = signal(false);
+  const listening = computed(
+    () => onScreen.value && opts.voice.value && opened.speech.state.value.kind !== 'failed',
+  );
+  const stopAwake = keepAwake(listening);
 
   // 矛盾は前回から増えたものだけを通知にする
   const contradictions = signal<RealNotification[]>([]);
@@ -269,6 +279,9 @@ function createPlay(
     undo: (f) => session.undo(f),
     manual: (m) => session.manual([toFact(m)]),
     advance: () => session.advance(),
+    setOnScreen(on) {
+      onScreen.value = on;
+    },
     async setVoice(on) {
       opts.voice.value = on;
       await putSetting(await appDb(), VOICE_KEY, on);
@@ -278,6 +291,7 @@ function createPlay(
       stopFindings();
       removeGone();
       stopAdvice();
+      stopAwake();
       opened.close();
     },
   };

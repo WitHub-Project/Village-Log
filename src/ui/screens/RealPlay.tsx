@@ -51,6 +51,10 @@ function Table({ play, id }: { readonly play: Play; readonly id: string }) {
   const [screen, setScreen] = useState<RealScreen>(play.screen.value);
   const [manual, setManual] = useState<Manual | undefined>();
   useEffect(() => play.screen.subscribe(setScreen), [play]);
+  useEffect(() => {
+    play.setOnScreen(true);
+    return () => play.setOnScreen(false);
+  }, [play]);
   const v = screen.view;
   const voiceOff = !screen.voice || screen.speech.kind === 'failed';
   const run = (f: () => Promise<void>) => void f().catch(() => undefined);

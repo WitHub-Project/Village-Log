@@ -1087,7 +1087,7 @@ BASE-02 → BASE-03 → BASE-04・BASE-06 → DOM-01 → DOM-02 → DOM-03 → I
   - 完了条件: `pnpm test:browser src/app/review/export` が成功する
   - 参照: 仕様 10、F-14
 
-- [ ] **REAL-10** 聞き取り中の画面の点灯維持 `S`
+- [x] **REAL-10** 聞き取り中の画面の点灯維持 `S`（完了 2026-12-21）
   - 依存: REAL-06
   - 内容: Screen Wake Lock を使う。画面が隠れたら外し、戻ったら取り直す
   - 完了条件: `pnpm e2e tests/e2e/wakelock.spec.ts` が成功する
