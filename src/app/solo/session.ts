@@ -68,6 +68,8 @@ export interface NewSoloGame {
   readonly seed: number;
   readonly rounds?: number;
   readonly yourRole?: Role;
+  /** 対戦か練習（練習は推理を見ながら。既定は対戦）。 */
+  readonly mode?: 'battle' | 'practice';
   readonly cpu: Omit<CpuWorkerSetup, 'names' | 'difficulty'>;
 }
 
@@ -142,7 +144,7 @@ export class SoloSession {
       {
         id: game.id,
         pillar: 'solo',
-        mode: 'battle',
+        mode: game.mode ?? 'battle',
         regulation: game.regulation,
         you: state.you,
         difficulty: game.difficulty,
@@ -155,6 +157,32 @@ export class SoloSession {
     await session.#saveSecrets();
     await deps.cpu.init({ ...game.cpu, difficulty: game.difficulty, names: session.#names });
     await session.#persist();
+    session.#publish();
+    return session;
+  }
+
+  /**
+   * 保存したゲームを再開する（再読み込みのあと）。進行の状態まるごとを SecretVault から読む。
+   * 状態が保存されていなければ undefined（再開できない）。
+   */
+  static async resume(deps: SoloDeps, game: NewSoloGame): Promise<SoloSession | undefined> {
+    const data = await deps.vault.open<SoloStateData>(game.id, 'soloState');
+    if (!data) return undefined;
+    const session = new SoloSession(deps, game, withRng(data));
+    session.#saved = data.log.length;
+    const said = await deps.db.utterances.where('gameId').equals(game.id).toArray();
+    session.#utterances = said
+      .filter((u) => u.lineId !== undefined && u.speaker !== undefined)
+      .sort((a, b) => a.at - b.at)
+      .map((u) => ({
+        speaker: u.speaker!,
+        setId: '',
+        lineId: u.lineId!,
+        text: u.text ?? '',
+        day: u.day,
+        round: 0,
+      }));
+    await deps.cpu.init({ ...game.cpu, difficulty: game.difficulty, names: session.#names });
     session.#publish();
     return session;
   }
@@ -251,6 +279,8 @@ export class SoloSession {
     const fresh = this.#state.log.slice(this.#saved);
     if (fresh.length) await recordFacts(this.deps.db, this.game.id, fresh);
     this.#saved = this.#state.log.length;
+    // 再開のために進行の状態まるごとを暗号化して置く（終わったら公開される）
+    await this.deps.vault.seal(this.game.id, 'soloState', strip(this.#state));
   }
 
   async #saveSecrets() {

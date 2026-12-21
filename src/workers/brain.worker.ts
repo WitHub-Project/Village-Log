@@ -1,6 +1,6 @@
 /// <reference lib="webworker" />
 import type { FactLog } from '@domain/board/log';
-import type { FactEntry, FactId } from '@domain/types';
+import type { FactEntry, FactId, Knowledge } from '@domain/types';
 import type { Understanding } from '@domain/utterance/understand';
 import {
   BrainCore,
@@ -52,6 +52,9 @@ export const brainApi = {
       return { understanding: u.value, entries: [], ms: { understand: u.ms, record: 0 } };
     const r = c.record(u.value, at, sourceUtteranceId);
     return { understanding: u.value, entries: r.value, ms: { understand: u.ms, record: r.ms } };
+  },
+  setKnowledge(k: Knowledge): void {
+    need().setKnowledge(k);
   },
   appendEntries(entries: readonly FactEntry[]): void {
     need().appendEntries(entries);

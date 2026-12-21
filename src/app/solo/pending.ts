@@ -14,7 +14,8 @@ import {
  * ソロの設定の読み書き（UI-04）。前回の選択を覚え、始めるゲームの設定を対戦の画面（UI-05）に渡す。
  */
 const LAST_CHOICE_KEY = 'soloLastChoice';
-const pendingKey = (id: string) => `soloPending:${id}`;
+/** ゲームごとの設定（始める前に置き、再開のときも読む）。 */
+export const soloSetupKey = (id: string) => `soloSetup:${id}`;
 
 export interface SoloSetupData {
   readonly options: SoloOptions;
@@ -38,11 +39,11 @@ export async function startSoloSetup(choice: SoloChoice, options: SoloOptions): 
   if (!r.ok) return r;
   const db = await appDb();
   await putSetting(db, LAST_CHOICE_KEY, choice);
-  await putSetting(db, pendingKey(r.game.id), r.game);
+  await putSetting(db, soloSetupKey(r.game.id), r.game);
   return r;
 }
 
 /** 対戦の画面が、始めるゲームの設定を読む（UI-05）。 */
 export async function pendingSoloGame(id: string): Promise<PendingSoloGame | undefined> {
-  return getSetting<PendingSoloGame | undefined>(await appDb(), pendingKey(id), undefined);
+  return getSetting<PendingSoloGame | undefined>(await appDb(), soloSetupKey(id), undefined);
 }

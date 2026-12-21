@@ -1,0 +1,259 @@
+import { useEffect, useState } from 'preact/hooks';
+import { Link, useParams } from 'wouter-preact';
+import { openSoloPlay, type OpenResult, type SoloPlay as Play, type SoloScreen } from '@app/solo/play';
+import { roleLabel, SOLO_ROLES } from '@app/solo/setup';
+import { Avatar, Button, Card, ChatLog, Sheet, Tag } from '../components';
+import { Page } from './Page';
+import s from './play.module.css';
+
+const PHASE: Record<string, string> = {
+  setup: '準備',
+  night0: '初日の夜',
+  morning: '朝',
+  day: '議論',
+  vote: '投票',
+  runoff: '決選投票',
+  execution: '処刑',
+  night: '夜',
+  ended: '終了',
+};
+const NIGHT_ACTION = { attack: '襲撃する人', divine: '占う人', guard: '守る人' } as const;
+const COLOR = { white: '白', black: '黒' } as const;
+
+/** ソロの対戦（UI-05。仕様 6.3・8）。 */
+export function SoloPlay() {
+  const { id } = useParams<{ id: string }>();
+  const [open, setOpen] = useState<OpenResult | 'failed' | undefined>();
+  useEffect(() => {
+    void openSoloPlay(id).then(setOpen, () => setOpen('failed'));
+  }, [id]);
+  if (open === undefined) return <Page title="ソロの対戦">{<p role="status">準備しています…</p>}</Page>;
+  if (open === 'failed')
+    return (
+      <Page title="ソロの対戦">
+        <p role="alert">対局を開けませんでした。もう一度開いてください。</p>
+      </Page>
+    );
+  if (open.kind === 'missing')
+    return (
+      <Page title="ソロの対戦">
+        <p role="alert">この対局は見つかりません。</p>
+        <Link href="/solo/new">新しく始める</Link>
+      </Page>
+    );
+  if (open.kind === 'ended')
+    return (
+      <Page title="ソロの対戦">
+        <p>この対局は終わりました。</p>
+        <Link href={`/game/${encodeURIComponent(id)}/review`}>振り返りを見る</Link>
+      </Page>
+    );
+  if (open.kind === 'cannotResume')
+    return (
+      <Page title="ソロの対戦">
+        <p role="alert">この対局は続きから再開できません（保存した進行がありません）。</p>
+      </Page>
+    );
+  return <Board play={open.play} id={id} />;
+}
+
+type Picker = 'suspect' | 'question' | 'declareVote' | 'co' | undefined;
+const PICKER_TITLE = {
+  suspect: '誰を疑う？',
+  question: '誰に質問する？',
+  declareVote: '誰に投票する？',
+  co: '何の役職で CO する？',
+};
+
+function Board({ play, id }: { readonly play: Play; readonly id: string }) {
+  const [screen, setScreen] = useState<SoloScreen>(play.screen.value);
+  const [picker, setPicker] = useState<Picker>();
+  const [text, setText] = useState('');
+  useEffect(() => play.screen.subscribe(setScreen), [play]);
+  const w = screen.awaiting;
+  const talk = w.kind === 'talk' && screen.youAlive;
+  const busy = screen.busy;
+  const others = screen.players.filter((p) => !p.you && p.alive);
+  const run = (f: () => Promise<void>) => void f().catch(() => undefined);
+
+  return (
+    <Page title="ソロの対戦">
+      <section class={s['status']} aria-label="いまの状況">
+        <span>
+          {screen.day}日目・{PHASE[screen.phase] ?? screen.phase}
+          {w.kind === 'talk' && `（${screen.round + 1}/${screen.rounds}ラウンド）`}
+        </span>
+        <Tag tone="advice">あなたは{screen.yourRoleLabel}</Tag>
+        {screen.mode === 'practice' && <Tag>練習</Tag>}
+        {screen.mates.length > 0 && <span class={s['muted']}>仲間: {screen.mates.join('・')}</span>}
+        {busy && <span class={s['muted']}>進行中…</span>}
+      </section>
+
+      <ul class={s['seats']} aria-label="プレイヤー">
+        {screen.players.map((p) => (
+          <li key={p.id} class={p.alive ? '' : s['dead']}>
+            {p.portrait ? (
+              <Avatar src={p.portrait} name="" personality={p.personality} size={44} />
+            ) : (
+              <span class={s['you']} aria-hidden="true">
+                私
+              </span>
+            )}
+            <span>
+              {p.name}
+              {!p.alive && <span class={s['muted']}>（死亡）</span>}
+              {screen.revealedRoles?.[p.id] && (
+                <span class={s['muted']}>・{roleLabel(screen.revealedRoles[p.id]!)}</span>
+              )}
+            </span>
+            {screen.wolf && !p.you && (
+              <meter
+                min={0}
+                max={1}
+                value={screen.wolf[p.id] ?? 0}
+                aria-label={`${p.name}の人狼度 ${Math.round((screen.wolf[p.id] ?? 0) * 100)}%`}
+              />
+            )}
+          </li>
+        ))}
+      </ul>
+
+      <section aria-label="議論" class={s['chat']} tabIndex={0}>
+        {screen.chat.length === 0 ? <p class={s['muted']}>まだ発言はありません。</p> : null}
+        <ChatLog label="議論のログ" items={screen.chat.map((c) => ({ ...c, speaker: c.name }))} />
+      </section>
+
+      {screen.pending.map((p) => (
+        <div key={p.id} class={s['confirm']} role="group" aria-label="確認">
+          <span>これは{p.label}ですか？</span>
+          <Button onClick={() => run(() => play.confirm(p.id, true))}>はい</Button>
+          <Button variant="ghost" onClick={() => run(() => play.confirm(p.id, false))}>
+            いいえ
+          </Button>
+        </div>
+      ))}
+
+      {talk && (
+        <Card title="発言する">
+          <div class={s['buttons']}>
+            <Button disabled={busy} onClick={() => setPicker('co')}>
+              CO
+            </Button>
+            <Button
+              disabled={busy || screen.unreported.length === 0}
+              onClick={() => run(() => play.report())}
+            >
+              結果報告
+              {screen.unreported.length > 0 &&
+                `（${screen.unreported.map((r) => `${r.target}${COLOR[r.result]}`).join('・')}）`}
+            </Button>
+            <Button disabled={busy} onClick={() => setPicker('suspect')}>
+              〇〇を疑う
+            </Button>
+            <Button disabled={busy} onClick={() => setPicker('question')}>
+              〇〇に質問
+            </Button>
+            <Button disabled={busy} onClick={() => setPicker('declareVote')}>
+              投票先を言う
+            </Button>
+          </div>
+          <form
+            class={s['input']}
+            onSubmit={(e) => {
+              e.preventDefault();
+              const t = text;
+              setText('');
+              run(() => play.sayText(t));
+            }}
+          >
+            <label class={s['grow']}>
+              <span class={s['visuallyHidden']}>自由に発言する</span>
+              <input
+                type="text"
+                value={text}
+                placeholder="自由に発言する"
+                onInput={(e) => setText(e.currentTarget.value)}
+                disabled={busy}
+              />
+            </label>
+            <Button type="submit" disabled={busy || text.trim() === ''}>
+              送る
+            </Button>
+          </form>
+        </Card>
+      )}
+
+      {w.kind === 'talk' && (
+        <div class={s['buttons']}>
+          <Button variant="primary" disabled={busy} onClick={() => run(() => play.next())}>
+            次へ
+          </Button>
+          <Button disabled={busy} onClick={() => run(() => play.toVote())}>
+            投票へ
+          </Button>
+        </div>
+      )}
+
+      {(w.kind === 'vote' || w.kind === 'night') && (
+        <Card title={w.kind === 'vote' ? '投票する人を選ぶ' : `${NIGHT_ACTION[w.action]}を選ぶ`}>
+          <div class={s['buttons']}>
+            {w.candidates.map((c) => {
+              const p = screen.players.find((x) => x.id === c);
+              return (
+                <Button
+                  key={c}
+                  disabled={busy}
+                  onClick={() => run(() => (w.kind === 'vote' ? play.vote(c) : play.night(c)))}
+                >
+                  {p?.name ?? c}
+                </Button>
+              );
+            })}
+          </div>
+        </Card>
+      )}
+
+      {w.kind === 'ended' && (
+        <Card title="ゲーム終了">
+          <p>{w.winner === 'village' ? '村人陣営' : '人狼陣営'}の勝ちです。</p>
+          <Link href={`/game/${encodeURIComponent(id)}/review`}>振り返りを見る</Link>
+        </Card>
+      )}
+
+      <Sheet
+        open={picker !== undefined}
+        title={picker ? PICKER_TITLE[picker] : ''}
+        onClose={() => setPicker(undefined)}
+      >
+        <div class={s['buttons']}>
+          {picker === 'co'
+            ? SOLO_ROLES.filter((r) => r !== 'villager' && r !== 'werewolf' && r !== 'madman').map((r) => (
+                <Button
+                  key={r}
+                  onClick={() => {
+                    setPicker(undefined);
+                    run(() => play.co(r));
+                  }}
+                >
+                  {roleLabel(r)}
+                </Button>
+              ))
+            : others.map((p) => (
+                <Button
+                  key={p.id}
+                  onClick={() => {
+                    const kind = picker;
+                    setPicker(undefined);
+                    if (kind === 'suspect') run(() => play.suspect(p.id));
+                    else if (kind === 'question') run(() => play.question(p.id));
+                    else if (kind === 'declareVote') run(() => play.declareVote(p.id));
+                  }}
+                >
+                  {p.name}
+                </Button>
+              ))}
+        </div>
+      </Sheet>
+    </Page>
+  );
+}

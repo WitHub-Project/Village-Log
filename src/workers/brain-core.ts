@@ -109,8 +109,10 @@ export class BrainCore {
   private readonly dict: Dictionary;
   private readonly classifier;
   private last: InferenceSummary | undefined;
+  private knowledge: Knowledge;
 
   constructor(private readonly setup: BrainSetup) {
+    this.knowledge = setup.knowledge;
     this.log = setup.log ?? [];
     this.board = buildBoard(setup.players, this.log);
     this.dict = compileDictionary(setup.dictionary ?? []);
@@ -119,6 +121,11 @@ export class BrainCore {
 
   get factLog(): FactLog {
     return this.log;
+  }
+
+  /** あなたの知識を入れ替える（ソロで朝に占い・霊能の結果が増えたとき）。 */
+  setKnowledge(k: Knowledge): void {
+    this.knowledge = k;
   }
 
   /** 4: 表記をそろえて抽出し、分類する。話者が未定なら事実は作らない。 */
@@ -187,7 +194,7 @@ export class BrainCore {
   /** 6: 盤面から推理し、前回から変わったところだけを返す。 */
   infer(): Timed<InferenceDelta> {
     const t0 = performance.now();
-    const w = weighInference(this.board, this.setup.knowledge, this.setup.regulation, {
+    const w = weighInference(this.board, this.knowledge, this.setup.regulation, {
       features: this.setup.weights.features,
       ...(this.setup.weights.hiddenRoleWeights
         ? { hiddenRoleWeights: this.setup.weights.hiddenRoleWeights }
@@ -201,7 +208,7 @@ export class BrainCore {
       board: this.board,
       regulation: this.setup.regulation,
       config: this.setup.contradictions,
-      knowledge: this.setup.knowledge,
+      knowledge: this.knowledge,
       inference: w.base,
     });
     const claimTruth = Object.fromEntries(

@@ -110,6 +110,20 @@ describe('brain Worker の中身（WRK-02）', () => {
     expect(await run()).toBe(2);
   });
 
+  it('あなたの知識を入れ替えると推理に効く（ソロで結果が増えたとき）', () => {
+    // あなたが占い師（B）として、E を黒と知る前と後
+    const seer = { ...initialKnowledge(players, roles)[P.B]! };
+    const core = new BrainCore({ ...setup(), knowledge: seer });
+    const before = core.infer().value.wolf[P.E]?.display ?? 0;
+    core.setKnowledge({
+      ...seer,
+      privateResults: [{ kind: 'divine', day: 1, by: P.B, target: P.E, result: 'black' }],
+    });
+    const after = core.summary === undefined ? 0 : core.infer().value.wolf[P.E]?.display;
+    expect(after).toBe(1);
+    expect(before).toBeLessThan(1);
+  });
+
   it('変化の比べ方: 前回がなければ全部、同じなら空', () => {
     const s = {
       wolf: { A: 0.3 },

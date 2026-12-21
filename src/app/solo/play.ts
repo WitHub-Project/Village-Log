@@ -1,0 +1,514 @@
+import { computed, effect, signal, type ReadonlySignal } from '@preact/signals';
+import type { CpuProfile } from '@domain/cpu';
+import { ENGINE_VERSION, type Awaiting, type SaidFact } from '@domain/gm/engine';
+import {
+  ROLE_LABELS,
+  type Fact,
+  type GameId,
+  type PlayerId,
+  type PrivateResult,
+  type Role,
+} from '@domain/types';
+import { createWorkerClient, type WorkerClient } from '@workers/client';
+import type { BrainApi } from '@workers/brain.worker';
+import type { CpuApi } from '@workers/cpu.worker';
+import { createSecretVault } from '@storage/secret-vault';
+import { getSetting, type VillageLogDb } from '@storage/schema';
+import { appContent, contentOf } from '../content/store';
+import { APP_VERSION } from '../settings';
+import { appDb } from '../shell';
+import { soloSetupKey } from './pending';
+import { SoloSession, type CpuPort, type NewSoloGame, type SoloView } from './session';
+import type { PendingSoloGame } from './setup';
+
+/**
+ * ソロの対戦の画面が使うもの（UI-05。仕様 6.3）。SoloSession に Worker・保存・配信データをつなぎ、
+ * 画面には「何をするか」の関数（CO・結果報告・疑う・質問・投票先の宣言・自由入力）と、表示用の状態だけを渡す。
+ * - 練習モードの推理は、あなたの知識と公開の事実だけから brain Worker で出す（秘匿状態は使わない）
+ * - あなたの発言の文は定型（ボタンの文言）か、入力した文そのまま
+ */
+export interface SoloPlayer {
+  readonly id: string;
+  readonly name: string;
+  readonly alive: boolean;
+  readonly you: boolean;
+  readonly personality?: 'calm' | 'bold' | 'careful' | 'chatty';
+  readonly portrait?: string;
+}
+
+export interface ChatLine {
+  readonly id: string;
+  readonly speaker: string;
+  readonly name: string;
+  readonly text: string;
+  readonly you: boolean;
+  readonly day: number;
+  readonly personality?: SoloPlayer['personality'];
+}
+
+export interface PendingConfirm {
+  readonly id: string;
+  /** 「これは〇〇ですか？」の〇〇。 */
+  readonly label: string;
+}
+
+export interface SoloScreen {
+  readonly gameId: string;
+  readonly day: number;
+  readonly phase: string;
+  readonly round: number;
+  readonly rounds: number;
+  readonly mode: 'battle' | 'practice';
+  readonly yourRole: Role;
+  readonly yourRoleLabel: string;
+  readonly youAlive: boolean;
+  readonly players: readonly SoloPlayer[];
+  readonly awaiting: Awaiting;
+  readonly busy: boolean;
+  readonly chat: readonly ChatLine[];
+  /** まだ言っていないあなたの占い・霊能の結果。 */
+  readonly unreported: readonly { readonly target: string; readonly result: 'white' | 'black' }[];
+  /** 人狼のときの仲間。 */
+  readonly mates: readonly string[];
+  /** 練習モードの推理（表示用の人狼度）。 */
+  readonly wolf?: Readonly<Record<string, number>>;
+  readonly pending: readonly PendingConfirm[];
+  readonly winner?: 'village' | 'wolf';
+  readonly revealedRoles?: Readonly<Record<string, Role>>;
+}
+
+export interface SoloPlay {
+  readonly screen: ReadonlySignal<SoloScreen>;
+  co(role: Role): Promise<void>;
+  report(): Promise<void>;
+  suspect(target: string): Promise<void>;
+  question(target: string): Promise<void>;
+  declareVote(target: string): Promise<void>;
+  sayText(text: string): Promise<void>;
+  confirm(id: string, yes: boolean): Promise<void>;
+  next(): Promise<void>;
+  toVote(): Promise<void>;
+  vote(target: string): Promise<void>;
+  night(target: string): Promise<void>;
+  close(): void;
+}
+
+export type OpenResult =
+  | { readonly kind: 'ready'; readonly play: SoloPlay }
+  | { readonly kind: 'missing' }
+  | { readonly kind: 'ended' }
+  | { readonly kind: 'cannotResume' };
+
+const COLOR = { white: '白', black: '黒' } as const;
+const RELATION_LABEL = {
+  suspect: '疑い',
+  question: '質問',
+  defend: '庇い',
+  agree: '同意',
+  object: '反論',
+  answer: '回答',
+} as const;
+
+const opening = new Map<string, Promise<OpenResult>>();
+
+/** 対戦の画面を開く（始める前なら作り、進行中なら再開する）。同じゲームは1つだけ。 */
+export function openSoloPlay(id: string): Promise<OpenResult> {
+  let p = opening.get(id);
+  if (!p) {
+    p = openNow(id);
+    opening.set(id, p);
+    p.then(
+      (r) => r.kind !== 'ready' && opening.delete(id),
+      () => opening.delete(id),
+    );
+  }
+  return p;
+}
+
+/** 閉じる（テストと、ゲームが終わったあと）。 */
+export async function closeSoloPlay(id: string): Promise<void> {
+  const p = opening.get(id);
+  opening.delete(id);
+  const r = await p?.catch(() => undefined);
+  if (r?.kind === 'ready') r.play.close();
+}
+
+async function openNow(id: string): Promise<OpenResult> {
+  const db = await appDb();
+  const gid = id as GameId;
+  const [setup, record] = await Promise.all([
+    getSetting<PendingSoloGame | undefined>(db, soloSetupKey(id), undefined),
+    db.games.get(gid),
+  ]);
+  if (record?.status === 'ended') return { kind: 'ended' };
+  if (!setup) return { kind: 'missing' };
+
+  const boot = await appContent();
+  const characters = contentOf(boot, 'characters').characters;
+  const personalities = contentOf(boot, 'personalities').personalities;
+  const rules = contentOf(boot, 'rules');
+  const chars = setup.characters.map((c) => characters.find((x) => x.id === c));
+  if (chars.some((c) => !c)) return { kind: 'missing' };
+  const names = ['あなた', ...chars.map((c) => c!.name)];
+  const players = names.map((_, i) => `p${i + 1}` as PlayerId);
+  const profiles: Record<PlayerId, CpuProfile> = {};
+  chars.forEach((c, i) => {
+    const params = personalities.find((p) => p.id === c!.personality) ?? personalities[0]!;
+    profiles[players[i + 1]!] = { personality: c!.personality, params, gender: c!.gender };
+  });
+  const game: NewSoloGame = {
+    id: gid,
+    regulation: setup.regulation,
+    difficulty: setup.difficulty,
+    names,
+    seed: setup.seed,
+    rounds: setup.rounds,
+    mode: setup.mode,
+    ...(setup.yourRole ? { yourRole: setup.yourRole } : {}),
+    cpu: {
+      profiles,
+      sets: contentOf(boot, 'cpuLines').sets,
+      view: { features: rules.features, hiddenRoleWeights: rules.hiddenRoleWeights },
+    },
+  };
+
+  const cpuClient = createWorkerClient<CpuApi>(
+    () => new Worker(new URL('../../workers/cpu.worker.ts', import.meta.url), { type: 'module' }),
+  );
+  const brainClient = createWorkerClient<BrainApi>(
+    () => new Worker(new URL('../../workers/brain.worker.ts', import.meta.url), { type: 'module' }),
+  );
+  const cpu: CpuPort = {
+    init: (s) => cpuClient.api.init(s),
+    step: (d, c) => cpuClient.api.step(d, c),
+    prefetch: (d) => cpuClient.api.prefetch(d),
+    discard: () => cpuClient.api.discard(),
+  };
+  const deps = {
+    db,
+    vault: createSecretVault(db),
+    cpu,
+    versions: {
+      app: APP_VERSION,
+      engine: String(ENGINE_VERSION),
+      content: JSON.stringify(boot.versions),
+      aiCore: 'fake',
+    },
+    now: () => Date.now(),
+    lineIntervalMs: setup.lineIntervalMs ?? 1500,
+    understand: async (req: Parameters<BrainApi['understand']>[0]) =>
+      (await brainClient.api.understand(req)).value,
+  };
+  const close = () => {
+    cpuClient.terminate();
+    brainClient.terminate();
+  };
+  try {
+    const session = record ? await SoloSession.resume(deps, game) : await SoloSession.create(deps, game);
+    if (!session) {
+      close();
+      return { kind: 'cannotResume' };
+    }
+    if (!record) await session.advance();
+    const v = session.view.value;
+    await brainClient.api.init({
+      players,
+      regulation: setup.regulation,
+      knowledge: v.yourKnowledge,
+      names: players.map((p, i) => ({ id: p, name: names[i]! })),
+      dictionary: contentOf(boot, 'dictionaries').entries,
+      weights: {
+        features: rules.features,
+        hiddenRoleWeights: rules.hiddenRoleWeights,
+        lineWeights: rules.lineWeights,
+        displayStep: rules.displayStep,
+      },
+      contradictions: rules.contradictions,
+      log: v.log,
+    });
+    const history = await loadChat(db, gid, v);
+    return {
+      kind: 'ready',
+      play: createPlay({
+        db,
+        session,
+        setup,
+        brain: brainClient,
+        close,
+        history,
+        chars: chars.map((c) => c!),
+      }),
+    };
+  } catch (e) {
+    close();
+    throw e;
+  }
+}
+
+type Char = {
+  readonly name: string;
+  readonly personality: NonNullable<SoloPlayer['personality']>;
+  readonly portrait: { readonly small: string };
+};
+
+async function loadChat(db: VillageLogDb, id: GameId, v: SoloView): Promise<ChatLine[]> {
+  const rows = await db.utterances.where('gameId').equals(id).toArray();
+  return rows
+    .sort((a, b) => a.at - b.at)
+    .map((u) => ({
+      id: u.id,
+      speaker: u.speaker ?? '',
+      name: v.players.find((p) => p.id === u.speaker)?.name ?? '',
+      text: u.text ?? '',
+      you: u.speaker === v.you,
+      day: u.day,
+    }));
+}
+
+function createPlay(opts: {
+  db: VillageLogDb;
+  session: SoloSession;
+  setup: PendingSoloGame;
+  brain: WorkerClient<BrainApi>;
+  close: () => void;
+  history: ChatLine[];
+  chars: readonly Char[];
+}): SoloPlay {
+  const { db, session, setup, brain } = opts;
+  const view = session.view;
+  const personalityOf = (p: string) => {
+    const i = view.value.players.findIndex((x) => x.id === p);
+    return i > 0 ? opts.chars[i - 1]?.personality : undefined;
+  };
+  const chat = signal<ChatLine[]>(
+    opts.history.map((c) => ({ ...c, ...withPersonality(personalityOf(c.speaker)) })),
+  );
+  const wolf = signal<Readonly<Record<string, number>> | undefined>(undefined);
+  const pending = signal<(PendingConfirm & { fact: Fact; confidence: number })[]>([]);
+  let seenCpu = view.value.utterances.length;
+  let seenLog = view.value.log.length;
+  let seenKnowledge = JSON.stringify(view.value.yourKnowledge);
+  let mine = 0;
+  let inferring = Promise.resolve();
+  // 画面の操作は1つずつ（自由入力の分類中に「次へ」を押しても重ならないように）
+  const acting = signal(false);
+  let queue: Promise<unknown> = Promise.resolve();
+  const act =
+    <A extends unknown[]>(fn: (...args: A) => Promise<void>) =>
+    (...args: A): Promise<void> => {
+      const run = queue.then(async () => {
+        acting.value = true;
+        try {
+          await fn(...args);
+        } finally {
+          acting.value = false;
+        }
+      });
+      queue = run.catch(() => undefined);
+      return run;
+    };
+
+  const stopChat = effect(() => {
+    const v = view.value;
+    if (v.utterances.length <= seenCpu) return;
+    const fresh = v.utterances.slice(seenCpu).map((u, i): ChatLine => ({
+      id: `cpu-${seenCpu + i}`,
+      speaker: u.speaker,
+      name: v.players.find((p) => p.id === u.speaker)?.name ?? '',
+      text: u.text,
+      you: false,
+      day: u.day,
+      ...withPersonality(personalityOf(u.speaker)),
+    }));
+    seenCpu = v.utterances.length;
+    chat.value = [...chat.value, ...fresh];
+  });
+
+  // 練習モード: 公開の事実とあなたの知識が変わったら推理し直す
+  const refresh = () => {
+    const v = view.value;
+    const entries = v.log.slice(seenLog);
+    const k = JSON.stringify(v.yourKnowledge);
+    if (entries.length === 0 && k === seenKnowledge && wolf.value) return;
+    seenLog = v.log.length;
+    const knowledgeChanged = k !== seenKnowledge;
+    seenKnowledge = k;
+    inferring = inferring.then(async () => {
+      if (entries.length) await brain.api.appendEntries(entries);
+      if (knowledgeChanged) await brain.api.setKnowledge(v.yourKnowledge);
+      const r = await brain.api.inferNow();
+      wolf.value = {
+        ...(wolf.value ?? {}),
+        ...Object.fromEntries(Object.entries(r.value.wolf).map(([p, x]) => [p, x.display])),
+      };
+    });
+  };
+  const stopInfer = setup.mode === 'practice' ? effect(refresh) : () => undefined;
+
+  const screen = computed((): SoloScreen => {
+    const v = view.value;
+    const nameOf = (p: string) => v.players.find((x) => x.id === p)?.name ?? p;
+    const reported = new Set(
+      v.log
+        .filter((e) => (e.fact.kind === 'divine' || e.fact.kind === 'medium') && e.fact.by === v.you)
+        .map((e) => `${e.fact.kind}:${'target' in e.fact ? e.fact.target : ''}`),
+    );
+    const unreported = v.yourKnowledge.privateResults
+      .filter(isReportable)
+      .filter((r) => !reported.has(`${r.kind}:${r.target}`))
+      .map((r) => ({ target: nameOf(r.target), result: r.result }));
+    return {
+      gameId: v.gameId,
+      day: v.day,
+      phase: v.phase,
+      round: v.round,
+      rounds: v.rounds,
+      mode: setup.mode,
+      yourRole: v.yourRole,
+      yourRoleLabel: ROLE_LABELS[v.yourRole],
+      youAlive: v.players.find((p) => p.you)?.alive ?? false,
+      players: v.players.map((p, i) => ({
+        id: p.id,
+        name: p.name,
+        alive: p.alive,
+        you: p.you,
+        ...(i > 0 && opts.chars[i - 1]
+          ? { personality: opts.chars[i - 1]!.personality, portrait: `/${opts.chars[i - 1]!.portrait.small}` }
+          : {}),
+      })),
+      awaiting: v.awaiting,
+      busy: v.busy || acting.value,
+      chat: chat.value,
+      unreported,
+      mates: (v.yourKnowledge.wolfMates ?? []).map(nameOf),
+      ...(wolf.value ? { wolf: wolf.value } : {}),
+      pending: pending.value.map(({ id, label }) => ({ id, label })),
+      ...(v.winner ? { winner: v.winner } : {}),
+      ...(v.revealedRoles ? { revealedRoles: v.revealedRoles } : {}),
+    };
+  });
+
+  const you = () => view.value.you;
+  const day = () => view.value.day;
+  const nameOf = (p: string) => view.value.players.find((x) => x.id === p)?.name ?? p;
+  const addMine = async (text: string) => {
+    const line: ChatLine = {
+      id: `you-${mine++}-${Date.now()}`,
+      speaker: you(),
+      name: 'あなた',
+      text,
+      you: true,
+      day: day(),
+    };
+    chat.value = [...chat.value, line];
+    await db.utterances.put({
+      id: `${view.value.gameId}:${line.id}`,
+      gameId: view.value.gameId,
+      day: line.day,
+      at: Date.now(),
+      speaker: you(),
+      speakerStatus: 'known',
+      text,
+    });
+  };
+  const say = async (text: string, facts: Fact[]) => {
+    await addMine(text);
+    const mentions = facts.flatMap((f) => ('target' in f ? [f.target] : 'to' in f ? [f.to] : []));
+    const talk: Fact = { kind: 'talk', day: day(), by: you(), mentions };
+    await session.say([...facts, talk].map((fact): SaidFact => ({ fact })));
+  };
+
+  return {
+    screen,
+    co: act((role: Role) =>
+      say(`${ROLE_LABELS[role]}COします`, [{ kind: 'co', day: day(), by: you(), role }]),
+    ),
+    report: act(async () => {
+      const v = view.value;
+      const facts: Fact[] = [];
+      const texts: string[] = [];
+      const reported = new Set(
+        v.log
+          .filter((e) => (e.fact.kind === 'divine' || e.fact.kind === 'medium') && e.fact.by === v.you)
+          .map((e) => `${e.fact.kind}:${'target' in e.fact ? e.fact.target : ''}`),
+      );
+      for (const r of v.yourKnowledge.privateResults.filter(isReportable)) {
+        if (reported.has(`${r.kind}:${r.target}`)) continue;
+        facts.push({ kind: r.kind, day: v.day, by: v.you, target: r.target, result: r.result });
+        texts.push(
+          `${r.kind === 'divine' ? '占い' : '霊能'}の結果、${nameOf(r.target)}さんは${COLOR[r.result]}でした`,
+        );
+      }
+      if (facts.length) await say(texts.join('。'), facts);
+    }),
+    suspect: act((t: string) =>
+      say(`${nameOf(t)}さんが怪しいと思います`, [
+        { kind: 'relation', day: day(), from: you(), to: t as PlayerId, type: 'suspect' },
+      ]),
+    ),
+    question: act((t: string) =>
+      say(`${nameOf(t)}さんに質問です。いまどう考えていますか？`, [
+        { kind: 'relation', day: day(), from: you(), to: t as PlayerId, type: 'question' },
+      ]),
+    ),
+    declareVote: act((t: string) =>
+      say(`${nameOf(t)}さんに投票します`, [
+        { kind: 'voteDeclare', day: day(), by: you(), target: t as PlayerId },
+      ]),
+    ),
+    sayText: act(async (text: string) => {
+      const trimmed = text.trim();
+      if (!trimmed) return;
+      await addMine(trimmed);
+      const r = await session.sayText(trimmed);
+      pending.value = [
+        ...pending.value,
+        ...r.pending.map((p, i) => ({
+          id: `${Date.now()}-${i}`,
+          label: describe(p.fact, nameOf),
+          fact: p.fact,
+          confidence: p.confidence ?? 0,
+        })),
+      ];
+    }),
+    confirm: act(async (id: string, yes: boolean) => {
+      const p = pending.value.find((x) => x.id === id);
+      pending.value = pending.value.filter((x) => x.id !== id);
+      if (p && yes) await session.say([{ fact: p.fact, confidence: p.confidence }]);
+    }),
+    next: act(() => session.nextRound()),
+    toVote: act(async () => {
+      pending.value = [];
+      await session.toVote();
+    }),
+    vote: act((t: string) => session.vote(t as PlayerId)),
+    night: act((t: string) => session.night(t as PlayerId)),
+    close() {
+      stopChat();
+      stopInfer();
+      opts.close();
+    },
+  };
+}
+
+const isReportable = (r: PrivateResult): r is Extract<PrivateResult, { kind: 'divine' | 'medium' }> =>
+  r.kind === 'divine' || r.kind === 'medium';
+
+const withPersonality = (p: SoloPlayer['personality']) => (p ? { personality: p } : {});
+
+/** 確認の問いの「〇〇」（定型）。 */
+function describe(f: Fact, nameOf: (p: string) => string): string {
+  switch (f.kind) {
+    case 'co':
+      return `${ROLE_LABELS[f.role]}CO`;
+    case 'relation':
+      return `${nameOf(f.to)}さんへの${RELATION_LABEL[f.type]}`;
+    case 'voteDeclare':
+      return `${nameOf(f.target)}さんへの投票の宣言`;
+    case 'divine':
+    case 'medium':
+      return `${nameOf(f.target)}さんが${COLOR[f.result]}という結果`;
+    default:
+      return '発言';
+  }
+}

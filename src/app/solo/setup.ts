@@ -86,6 +86,8 @@ export interface PendingSoloGame {
   /** CPU のキャラクターの id（席順。あなたの次から）。 */
   readonly characters: readonly string[];
   readonly seed: number;
+  /** CPU のセリフの間（ミリ秒。既定 1500。画面テストで縮める）。 */
+  readonly lineIntervalMs?: number;
 }
 
 export type PrepareResult =

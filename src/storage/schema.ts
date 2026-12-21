@@ -117,7 +117,8 @@ export interface SettingRecord {
 }
 
 /** 秘匿情報の種類（PLAN §3.3(1)）。 */
-export type SecretKind = 'roles' | 'knowledge' | 'nightActions' | 'cpuViews' | 'seed';
+/** soloState: ソロの進行の状態まるごと（再読み込みから再開するため。UI-05）。 */
+export type SecretKind = 'roles' | 'knowledge' | 'nightActions' | 'cpuViews' | 'seed' | 'soloState';
 
 /** 暗号化した秘匿情報（進行中）か、終了後に開いた平文。 */
 export type GameSecretRecord = SealedSecret | OpenedSecret;

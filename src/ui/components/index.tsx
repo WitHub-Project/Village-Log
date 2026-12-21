@@ -223,7 +223,7 @@ export function Avatar({
 }: {
   readonly src: string;
   readonly name: string;
-  readonly personality?: Personality;
+  readonly personality?: Personality | undefined;
   readonly size?: number;
 }) {
   return (
@@ -242,7 +242,7 @@ export interface ChatItem {
   readonly id: string;
   readonly speaker: string;
   readonly text: string;
-  readonly personality?: Personality;
+  readonly personality?: Personality | undefined;
 }
 
 /** チャット（新しい発言を読み上げる。aria-live）。 */

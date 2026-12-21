@@ -97,7 +97,7 @@ describe('app/solo（APP-02）', () => {
     );
     // 進行中の秘匿状態は暗号化して置く
     const sealed = await db.gameSecrets.where('gameId').equals(gameId('solo-7')).toArray();
-    expect(sealed.length).toBe(4);
+    expect(sealed.length).toBe(5);
     expect(sealed.every((s) => 'iv' in s)).toBe(true);
     const seenViews: string[] = [];
     const unsubscribe = session.view.subscribe((v) => seenViews.push(JSON.stringify(v)));
@@ -138,7 +138,13 @@ describe('app/solo（APP-02）', () => {
     // 保存: 事実はすべて、秘匿状態は暗号化、終了・戦績・役職の公開
     expect(await db.facts.where('gameId').equals(end.gameId).count()).toBe(end.log.length);
     const secrets = await db.gameSecrets.where('gameId').equals(end.gameId).toArray();
-    expect(secrets.map((s) => s.kind).sort()).toEqual(['knowledge', 'nightActions', 'roles', 'seed']);
+    expect(secrets.map((s) => s.kind).sort()).toEqual([
+      'knowledge',
+      'nightActions',
+      'roles',
+      'seed',
+      'soloState',
+    ]);
     // 終わったので開いて置き直してある（STO-02）
     expect(secrets.every((s) => 'plain' in s)).toBe(true);
     const saved = await db.games.get(end.gameId);
@@ -188,6 +194,52 @@ describe('app/solo（APP-02）', () => {
       ).then((x) => x.sayText('こんにちは')),
     ).rejects.toThrow('自由入力');
   }, 60_000);
+
+  it('再読み込みのあと、保存した状態から再開して最後まで進められる（UI-05）', async () => {
+    const db = await openDb(`solo-${crypto.randomUUID()}`);
+    opened.push(db);
+    let t = 0;
+    const deps = () => ({
+      db,
+      vault: createSecretVault(db),
+      cpu: cpuWorker(),
+      versions: { app: 't', engine: '1', content: 't', aiCore: 'fake' },
+      now: () => t++,
+      wait: () => Promise.resolve(),
+    });
+    const g = { ...game(21), mode: 'practice' as const };
+    const first = await SoloSession.create(deps(), g);
+    expect((await db.games.get(g.id))?.mode).toBe('practice');
+    await first.advance();
+    await first.say([{ fact: { kind: 'nonCo', day: first.view.value.day, by: first.view.value.you } }]);
+    await first.nextRound();
+    const before = first.view.value;
+
+    // 別の Worker と保存したものだけから再開する
+    const again = await SoloSession.resume(deps(), g);
+    expect(again).toBeDefined();
+    const v = again!.view.value;
+    expect(v.day).toBe(before.day);
+    expect(v.round).toBe(before.round);
+    expect(v.log.length).toBe(before.log.length);
+    expect(v.yourRole).toBe(before.yourRole);
+    expect(v.utterances.map((u) => u.text)).toEqual(before.utterances.map((u) => u.text));
+    for (let guard = 0; guard < 500; guard++) {
+      const w = again!.view.value.awaiting;
+      if (w.kind === 'ended') break;
+      if (w.kind === 'talk') await again!.nextRound();
+      else if (w.kind === 'vote') await again!.vote(w.candidates[0]!);
+      else if (w.kind === 'night') await again!.night(w.candidates[0]!);
+      else await again!.advance();
+    }
+    expect(again!.view.value.awaiting.kind).toBe('ended');
+    // 発言の ID は重ならない（再開の前の分を上書きしない）
+    expect(await db.utterances.where('gameId').equals(g.id).count()).toBe(
+      again!.view.value.utterances.length,
+    );
+    // 状態が保存されていないゲームは再開できない
+    expect(await SoloSession.resume(deps(), { ...g, id: gameId('never-saved') })).toBeUndefined();
+  }, 120_000);
 
   it('同じシードなら同じ進行になる', async () => {
     const run = async () => {
