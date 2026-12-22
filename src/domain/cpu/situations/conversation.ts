@@ -4,7 +4,6 @@ import type { CpuLineCategory } from '../../content';
 import type { PlayerId } from '../../types';
 import type { QuestionTopic } from '../intent';
 import {
-  blacks,
   changedVoteYesterday,
   claimantsOf,
   claimedRole,
@@ -18,6 +17,7 @@ import {
   seen,
   selfOf,
   suspects,
+  trusted,
   waitingMedium,
   waitingSeers,
   yes,
@@ -78,7 +78,9 @@ export const QUESTION_JUDGES: Readonly<Record<string, Judge>> = {
   'L-125': (s) => (target(s) !== undefined && s.board.day >= 2 ? yes(0.4) : null),
   'L-126': (s) => (target(s) !== undefined ? yes(0.35) : null),
   'L-127': (s) =>
-    target(s) !== undefined && claimantsOf(s, 'seer').filter((p) => p !== target(s)).length >= 2
+    target(s) !== undefined &&
+    !claimantsOf(s, 'seer').includes(target(s)!) &&
+    claimantsOf(s, 'seer').length >= 2
       ? yes(0.6)
       : null,
   'L-128': (s) => {
@@ -114,7 +116,7 @@ export const QUESTION_JUDGES: Readonly<Record<string, Judge>> = {
   'L-133': (s) => {
     const t = target(s);
     return t !== undefined &&
-      s.board.results.some((r) => r.target === t && r.result === 'black') &&
+      trusted(s).some((r) => r.target === t && r.result === 'black') &&
       !relationsToday(s, 'object').some((r) => r.from === t)
       ? yes(0.85)
       : null;
@@ -179,7 +181,7 @@ export const QUESTION_JUDGES: Readonly<Record<string, Judge>> = {
   },
   'L-152': (s) => {
     const t = target(s);
-    return t !== undefined && blacks(s).includes(t) ? yes(0.5) : null;
+    return trusted(s).some((r) => r.target === t && r.result === 'black') ? yes(0.5) : null;
   },
 };
 
@@ -193,7 +195,7 @@ export const ANSWER_JUDGES: Readonly<Record<string, Judge>> = {
     return topicIs(s, 'suspect') && top !== undefined ? yes(0.9, { target2: top }) : null;
   },
   'L-155': (s) => {
-    if (!topicIs(s, 'truth')) return null;
+    if (!topicIs(s, 'truth') || claimedRole(s) === 'seer') return null;
     const truth = seen(s).claimTruth.seer;
     const best = claimantsOf(s, 'seer')
       .filter((p) => p !== me(s))

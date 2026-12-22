@@ -36,7 +36,7 @@ $RUN eval/selfplay/cli.ts --games 20          # 動くことの確かめ
 $RUN eval/selfplay/cli.ts --games 1000 --preset all --difficulty all --seed nightly --assert --out /tmp/before.json | tee /tmp/before.md
 ```
 
-- 8構成（5〜12人村）×3難易度で24,000戦。CPU が4つの環境で5分ほど
+- 8構成（5〜12人村）×3難易度で24,000戦。CPU が4つの環境で10分ほど
 - `--seed nightly` は日本時間の日付から決まる。同じ日なら、直した後も同じ対戦になる
 - 破綻（止まる・例外・必ず話すはずの文がない）が1件でもあれば失敗する。**破綻はほかのどれよりも先に直す**。表の下にシードと内容が出る
 - 9人村・12人村の村の勝率が35〜65%から外れても失敗する
@@ -144,7 +144,7 @@ gh api "repos/WitHub-Project/Village-Log/actions/runs?branch=<ブランチ>&per_
 
 | すること | どこで | 1回 | 1か月 |
 | --- | --- | --- | --- |
-| 24,000戦（直す前と後で2回） | 手元（CPU 4つ） | 5分弱 × 2 | GitHub Actions の時間は0分 |
+| 24,000戦（直す前と後で2回） | 手元（CPU 4つ） | 約9分 × 2（12-23 に測り直し） | GitHub Actions の時間は0分 |
 | CI（候補ができた晩だけ、ブランチで1回） | GitHub Actions | 約13分 | 毎晩なら約390分 |
 | CI（main に入れた日） | GitHub Actions | 1分（ブランチで通ったコミットそのもののとき。違えば約13分） | 入れた回数 × 1分 |
 | 自動対戦の見張り（週1回） | GitHub Actions | 約16分 | 約70分（毎晩回すと約480分） |

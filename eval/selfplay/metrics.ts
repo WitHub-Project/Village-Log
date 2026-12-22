@@ -7,7 +7,7 @@ import { activeCos, alivePlayers, applyFact, type Board } from '../../src/domain
 import type { CpuBrain } from '../../src/domain/cpu/brain';
 import type { SoloState } from '../../src/domain/gm/engine';
 import type { Winner } from '../../src/domain/rules/victory';
-import { factId, type Fact, type PlayerId, type Role } from '../../src/domain/types';
+import { factId, type Color, type Fact, type PlayerId, type Role } from '../../src/domain/types';
 
 /** 数えた数（名前 → 数）。足し合わせられる形だけを使う。 */
 export type Counts = Record<string, number>;
@@ -41,6 +41,7 @@ export const METRICS: readonly MetricDef[] = [
   rate('echo', '同じラウンドで別の人が同じ言い回し', '会話', 'echo', 'lines', 'lower'),
   rate('falseLine', '場面と食い違う発言', '会話', 'falseLine', 'lines', 'lower'),
   rate('offTopic', '質問とかみ合わない答え', '会話', 'offTopic', 'topicAnswers', 'lower'),
+  rate('doubted', '偽物と見た人の結果を白・黒として話す', '会話', 'doubtedResults', 'resultTalks', 'lower'),
   rate('pileOn', '同じ人への質問の重なり', '会話', 'pileOn', 'questions', 'lower'),
   rate('talk', '1人1ラウンドあたりの発言', '会話', 'lines', 'seatRounds', 'info', 'per'),
   rate('variety', '1戦で使う言い回しの種類', '会話', 'sets', 'games', 'higher', 'per'),
@@ -70,7 +71,7 @@ export function addCounts(into: Counts, from: Counts): Counts {
 const FITTING: Readonly<Record<string, readonly string[]>> = {
   vote: ['L-153', 'L-157'],
   suspect: ['L-154', 'L-157'],
-  truth: ['L-155', 'L-157'],
+  truth: ['L-155', 'L-157', 'L-118'],
   role: ['L-158', 'L-159'],
   opinionChange: ['L-162', 'L-112'],
   divineReason: ['L-160'],
@@ -88,6 +89,19 @@ const VILLAGER_CLAIM = /村人(?:です|でした|だよ|だって|なのに|だ
 const QUIET_SETS = new Set(['L-057', 'L-135', 'L-196', 'L-279']);
 const VOTE_CHANGE_SETS = new Set(['L-060', 'L-116', 'L-136', 'L-164']);
 const UNANSWERED_SETS = new Set(['L-082', 'L-280']);
+/** 出ている結果を「黒（白）の〇〇さん」と話すセット → 何番目の名前が何色か。 */
+const RESULT_TALKS: Readonly<Record<string, readonly { at: number; color: Color }[]>> = {
+  'L-049': [{ at: 0, color: 'black' }],
+  'L-133': [{ at: 0, color: 'black' }],
+  'L-152': [{ at: 0, color: 'black' }],
+  'L-186': [
+    { at: 0, color: 'white' },
+    { at: 1, color: 'black' },
+  ],
+};
+/** {対象} を偽物だと言うセットと、{対象} を本物の占い師だと言うセット。 */
+const CALLS_FAKE = new Set(['L-066', 'L-113', 'L-114', 'L-202', 'L-209']);
+const CALLS_REAL = new Set(['L-155', 'L-201', 'L-204', 'L-205', 'L-206', 'L-207']);
 
 type Utterance = CpuBrain['utterances'][number];
 
@@ -109,6 +123,9 @@ export function createCollector(roles: Readonly<Record<PlayerId, Role>>) {
   /** まだ答えていない質問・疑い（その日の、聞かれた回数）。 */
   let askedToday = new Map<PlayerId, number>();
   let pending = new Set<PlayerId>();
+  /** きょう、その人が偽物だと言った人と、本物だと言った占い師（最後に言ったこと）。 */
+  let callsFake = new Map<PlayerId, Set<PlayerId>>();
+  let callsReal = new Map<PlayerId, PlayerId>();
   let nights = 0;
   /** 食い違いの種類ごとの例。 */
   const examples: string[] = [];
@@ -128,6 +145,10 @@ export function createCollector(roles: Readonly<Record<PlayerId, Role>>) {
     if (VILLAGER_CLAIM.test(u.line.text) && u.line.setId !== 'L-262') {
       const co = activeCos(b).find((x) => x.by === u.speaker);
       if (co && co.role !== 'villager') return '名乗った役職と違うことを言う';
+    }
+    if (activeCos(b, 'seer').some((x) => x.by === u.speaker)) {
+      if (id === 'L-203') return '占い師を名乗りながら、どの占い師が本物か決めきれないと言う';
+      if (CALLS_REAL.has(id) && t !== u.speaker) return '占い師を名乗りながら、ほかの占い師を本物だと言う';
     }
     if (id === 'L-141') {
       const waiting = activeCos(b, 'seer').some(
@@ -173,6 +194,40 @@ export function createCollector(roles: Readonly<Record<PlayerId, Role>>) {
     return undefined;
   };
 
+  /**
+   * speaker にとって、giver の結果は信じられないはずか。自分も同じ役職を名乗っている・自分に黒を出された・
+   * きょうその人を偽物だと言った・きょう別の占い師を本物だと言った、のどれか（みんなに見えることだけで決める）。
+   */
+  const rejects = (speaker: PlayerId, giver: PlayerId, kind: 'divine' | 'medium', b: Board): boolean => {
+    if (giver === speaker) return false;
+    const role = kind === 'divine' ? 'seer' : 'medium';
+    if (activeCos(b, role).some((x) => x.by === speaker)) return true;
+    if (b.results.some((r) => r.by === giver && r.target === speaker && r.result === 'black')) return true;
+    if (callsFake.get(speaker)?.has(giver)) return true;
+    const real = callsReal.get(speaker);
+    return kind === 'divine' && real !== undefined && real !== giver;
+  };
+  /** 出ている結果の話が、信じられないはずの人の結果だけに基づいているか（結果の話でなければ undefined）。 */
+  const fromDoubted = (u: Utterance, b: Board): boolean | undefined => {
+    const talks = RESULT_TALKS[u.line.setId];
+    if (!talks) return undefined;
+    return talks.some(({ at, color }) => {
+      const givers = b.results.filter((r) => r.target === u.line.mentions[at] && r.result === color);
+      return givers.length > 0 && givers.every((r) => rejects(u.speaker, r.by, r.kind, b));
+    });
+  };
+  const noteStance = (u: Utterance) => {
+    const [t] = u.line.mentions;
+    if (t === undefined) return;
+    if (CALLS_FAKE.has(u.line.setId)) {
+      callsFake.set(u.speaker, (callsFake.get(u.speaker) ?? new Set<PlayerId>()).add(t));
+      if (callsReal.get(u.speaker) === t) callsReal.delete(u.speaker);
+    } else if (CALLS_REAL.has(u.line.setId)) {
+      callsReal.set(u.speaker, t);
+      callsFake.get(u.speaker)?.delete(t);
+    }
+  };
+
   const observeTalk = (before: Board, utterances: readonly Utterance[], now: number) => {
     let b = before;
     let n = 0;
@@ -198,6 +253,15 @@ export function createCollector(roles: Readonly<Record<PlayerId, Role>>) {
         inc(`false:${why}`);
         if (examples.length < 3) examples.push(`${why}: ${u.line.text}`);
       }
+      const doubted = fromDoubted(u, b);
+      if (doubted !== undefined) {
+        inc('resultTalks');
+        if (doubted) {
+          inc('doubtedResults');
+          inc(`false:信じていない結果の話 ${u.line.setId}`);
+        }
+      }
+      noteStance(u);
       if (u.intent.category === 'answer' || u.intent.topic !== undefined) {
         const topic = u.intent.topic;
         if (topic !== undefined) {
@@ -261,6 +325,8 @@ export function createCollector(roles: Readonly<Record<PlayerId, Role>>) {
         spokeAt = new Map();
         askedToday = new Map();
         pending = new Set();
+        callsFake = new Map();
+        callsReal = new Map();
       }
       if (said.length > 0 || facts.some((f) => f.kind === 'talk'))
         observeTalk(before, said, said[0]?.round ?? after.round);

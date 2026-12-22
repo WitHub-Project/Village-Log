@@ -4,6 +4,7 @@ import { pick, weightedIndex } from '../gm/rng';
 import type { Ballot } from '../rules/progress';
 import type { ClaimableRole, Color, PlayerId } from '../types';
 import { utteranceCategoryOf } from '../utterance/categories';
+import { believedResults } from './belief';
 import { canAsk, EMPTY_CONVERSATION, isQuietNow, type Conversation } from './conversation';
 import { profileOf } from './difficulty';
 import {
@@ -296,6 +297,9 @@ export function replyIntent(ctx: PolicyContext, to: Addressed, you?: PlayerId): 
   // 質問: 話題を決めずに聞かれたら、いま怪しいと思う人を答える
   const topic = to.topic ?? 'suspect';
   if (topic === 'accused') return intent(ctx, 'object', { ...base, topic });
+  // 占い師を名乗る人が「どちらが本物か」を聞かれたら、自分が本物だと答える
+  if (topic === 'truth' && activeCos(board, 'seer').some((c) => c.by === self))
+    return intent(ctx, 'object', { ...base, topic, prefer: ['L-118'], force: 'L-118' });
   if (topic === 'reason') {
     const stance = lastStance(board, self, ['suspect', 'defend']);
     if (stance?.type === 'suspect' && isAlive(board, stance.to))
@@ -357,10 +361,11 @@ export function openIntent(ctx: PolicyContext, input: OpenInput): CpuIntent | un
   if (quiet !== undefined) add(1.5, () => intent(ctx, 'question', { target: quiet }));
   if (input.you !== undefined && input.you !== self && living.includes(input.you) && mayAsk(input.you))
     add(0.5, () => intent(ctx, 'question', { target: input.you! }));
-  // 黒を出された人（きょうもう言い返していれば聞かない）
+  // 黒を出された人（きょうもう言い返していれば聞かない）。偽物と見た人の黒では問い詰めない
+  const believed = believedResults(ctx.view, board);
   const blackedAlive = living.find(
     (p) =>
-      board.results.some((r) => r.target === p && r.result === 'black') &&
+      believed.some((r) => r.target === p && r.result === 'black') &&
       !board.relations.some((r) => r.day === day && r.from === p && r.type === 'object'),
   );
   if (blackedAlive !== undefined && mayAsk(blackedAlive))

@@ -3,7 +3,9 @@ import { topLines } from '../../inference/lines';
 import { remainingExecutions } from '../../rules/victory';
 import type { PlayerId, RelationType } from '../../types';
 import {
+  believes,
   claimantsOf,
+  claimedRole,
   evidenceOf,
   grays,
   relationsToday,
@@ -11,6 +13,7 @@ import {
   selfOf,
   spokeToday,
   suspects,
+  trusted,
   yes,
 } from './helpers';
 import type { Judge, SituationInput } from './types';
@@ -60,10 +63,9 @@ export const SUMMARIZE_JUDGES: Readonly<Record<string, Judge>> = {
     return yes(0.8, { target: seers[0]!, target2: seers[1]!, target3: medium });
   },
   'L-186': (s) => {
-    const white = s.board.results.find((r) => r.result === 'white' && r.target !== me(s))?.target;
-    const black = s.board.results.find(
-      (r) => r.result === 'black' && r.target !== me(s) && r.target !== white,
-    )?.target;
+    const known = trusted(s);
+    const white = known.find((r) => r.result === 'white' && r.target !== me(s))?.target;
+    const black = known.find((r) => r.result === 'black' && r.target !== me(s) && r.target !== white)?.target;
     return white !== undefined && black !== undefined ? yes(0.7, { target: white, target2: black }) : null;
   },
   'L-187': (s) => {
@@ -93,6 +95,7 @@ export const SUMMARIZE_JUDGES: Readonly<Record<string, Judge>> = {
 
 export const TRUTH_JUDGES: Readonly<Record<string, Judge>> = {
   'L-201': (s) => {
+    if (claimedRole(s) === 'seer') return null;
     const [best] = rivalSeers(s);
     return best !== undefined && rivalSeers(s).length >= 2 && seerTruth(s, best) >= 0.6
       ? yes(0.7, { target: best })
@@ -105,14 +108,15 @@ export const TRUTH_JUDGES: Readonly<Record<string, Judge>> = {
       : null;
   },
   'L-203': (s) => {
+    if (claimedRole(s) === 'seer') return null;
     const [a, b] = rivalSeers(s);
     return a !== undefined && b !== undefined && Math.abs(seerTruth(s, a) - seerTruth(s, b)) < 0.2
       ? yes(0.5)
       : null;
   },
   'L-204': (s) => {
-    const attacked = others(claimantsOf(s, 'seer'), s).find((p) =>
-      s.board.deaths.some((d) => d.cause === 'attack' && d.target === p),
+    const attacked = others(claimantsOf(s, 'seer'), s).find(
+      (p) => believes(s, p, 'seer') && s.board.deaths.some((d) => d.cause === 'attack' && d.target === p),
     );
     return attacked !== undefined ? yes(0.85, { target: attacked }) : null;
   },
@@ -121,17 +125,20 @@ export const TRUTH_JUDGES: Readonly<Record<string, Judge>> = {
       for (const d of s.board.results.filter(
         (r) => r.kind === 'divine' && r.target === m.target && r.result === m.result,
       ))
-        if (d.by !== me(s) && seerTruth(s, d.by) >= 0.5) return yes(0.8, { target: d.by });
+        if (d.by !== me(s) && believes(s, d.by, 'seer') && seerTruth(s, d.by) >= 0.5)
+          return yes(0.8, { target: d.by });
     return null;
   },
   'L-206': (s) => {
     const cos = activeCos(s.board, 'seer').filter((c) => c.by !== me(s));
     if (cos.length < 2) return null;
     const first = [...cos].sort((a, b) => a.day - b.day)[0]!;
-    return cos.some((c) => c.day > first.day) ? yes(0.45, { target: first.by }) : null;
+    return believes(s, first.by, 'seer') && cos.some((c) => c.day > first.day)
+      ? yes(0.45, { target: first.by })
+      : null;
   },
   'L-207': (s) => {
-    for (const seer of rivalSeers(s)) {
+    for (const seer of rivalSeers(s).filter((p) => believes(s, p, 'seer'))) {
       const white = s.board.results.find(
         (r) => r.by === seer && r.result === 'white' && alive(s, r.target) && r.target !== me(s),
       );

@@ -41,6 +41,7 @@ describe('自動対戦（CPU-15）', () => {
       expect(value('repeatDay')).toBeLessThan(0.03);
       expect(value('offTopic')).toBeLessThan(0.05);
       expect(value('pileOn')).toBeLessThan(0.15);
+      expect(value('doubted')).toBeLessThan(0.08);
       expect(value('loneExecuted')).toBeLessThan(0.25);
       // 黙らせて数字を良くしていない
       expect(value('talk')).toBeGreaterThan(0.55);

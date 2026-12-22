@@ -2,7 +2,6 @@ import { activeCos } from '../../board';
 import { topLines } from '../../inference/lines';
 import type { wolfOf } from './helpers';
 import {
-  blacks,
   changedVoteYesterday,
   claimantsOf,
   claimedRole,
@@ -312,7 +311,6 @@ export const AGREE_JUDGES: Readonly<Record<string, Judge>> = {
     const t2 = s.intent.target2;
     return t2 !== undefined &&
       claimantsOf(s, 'seer').length > 0 &&
-      !blacks(s).includes(t2) &&
       !s.board.results.some((r) => r.target === t2)
       ? yes(0.45)
       : null;

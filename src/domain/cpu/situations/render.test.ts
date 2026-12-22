@@ -242,7 +242,9 @@ function analysisScenes(): SituationCase[] {
     at('summarize', [], { events: { finalDay: true } }),
     at('summarize', [], { day: 1 }),
     at('summarize', [co(A, 'seer'), divine(A, D, 'black')]),
+    at('summarize', [co(A, 'seer'), divine(A, H, 'white'), divine(A, D, 'black', 2)]),
     at('truthAnalysis', twoSeers),
+    at('truthAnalysis', [co(A, 'seer'), co(E, 'seer', 2)]),
     at('truthAnalysis', [co(A, 'seer'), co(E, 'seer'), co(F, 'seer'), { kind: 'attack', day: 2, target: A }]),
     at('truthAnalysis', [
       co(A, 'seer'),

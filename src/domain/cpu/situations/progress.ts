@@ -9,6 +9,7 @@ import {
   seen,
   selfOf,
   suspects,
+  trusted,
   yes,
 } from './helpers';
 import type { Judge, SituationInput } from './types';
@@ -30,7 +31,7 @@ export const PROGRESS_JUDGES: Readonly<Record<string, Judge>> = {
   'L-049': (s) => {
     const t = s.intent.target;
     return t !== undefined &&
-      s.board.results.some((r) => r.kind === 'divine' && r.target === t && r.result === 'black')
+      trusted(s).some((r) => r.kind === 'divine' && r.target === t && r.result === 'black')
       ? yes(0.9)
       : null;
   },
@@ -74,7 +75,7 @@ export const PROGRESS_JUDGES: Readonly<Record<string, Judge>> = {
   // ---- 進行提案 ----
   'L-173': (s) =>
     grays(s).length >= 3 &&
-    !s.board.results.some((r) => r.result === 'black' && s.board.status[r.target]?.alive !== false)
+    !trusted(s).some((r) => r.result === 'black' && s.board.status[r.target]?.alive !== false)
       ? yes(0.6)
       : null,
   'L-174': (s) => {

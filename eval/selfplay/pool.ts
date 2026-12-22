@@ -65,15 +65,20 @@ export async function runPool(config: {
   const runWorker = () =>
     new Promise<void>((ok, fail) => {
       const child = fork(process.argv[1]!, ['--worker'], { execArgv: process.execArgv });
+      let finished = false;
       child.on('message', (m: { job?: Job; results?: GameResult[] }) => {
         if (m.job && m.results) done[m.job.combo]!.push(...m.results);
         const next = queue.shift();
         if (next) child.send(next);
-        else child.kill();
+        else {
+          finished = true;
+          child.kill();
+        }
       });
       child.on('error', fail);
-      child.on('exit', (code) =>
-        code ? fail(new Error(`自動対戦のプロセスが終了コード ${code} で止まった`)) : ok(),
+      // 途中で止められた（メモリ不足など）ときは、足りない結果を集計せずに失敗にする
+      child.on('exit', (code, signal) =>
+        finished ? ok() : fail(new Error(`自動対戦のプロセスが途中で止まった（${signal ?? code}）`)),
       );
     });
   if (workers <= 1) for (const job of queue) done[job.combo]!.push(...play(job));

@@ -146,6 +146,12 @@ describe('向けられたことへの返事（replyIntent）', () => {
     });
     expect(reply(G, seerCo, { from: H, kind: 'question' })).toMatchObject({ topic: 'suspect' });
   });
+  it('占い師を名乗る人が、どちらが本物かを聞かれたら、自分が本物だと答える', () => {
+    const both: Fact[] = [...seerCo, { kind: 'co', day: 1, by: F, role: 'seer' }];
+    const asked: Addressed = { from: H, kind: 'question', topic: 'truth' };
+    expect(reply(A, both, asked)).toMatchObject({ category: 'object', topic: 'truth', force: 'L-118' });
+    expect(reply(G, both, asked)).toMatchObject({ category: 'answer', topic: 'truth' });
+  });
   it('疑われたら言い返す。理由を言われていれば、その理由に答える', () => {
     expect(reply(G, seerCo, { from: H, kind: 'suspect', setId: 'L-060' })).toMatchObject({
       category: 'object',

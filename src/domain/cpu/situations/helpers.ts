@@ -1,6 +1,7 @@
 import { activeCos, resultsBy } from '../../board';
 import type { LineRoleFilter } from '../../content';
 import type { ClaimableRole, Color, PlayerId, Role } from '../../types';
+import { believedResults, believesClaim } from '../belief';
 import { isQuietNow } from '../conversation';
 import type { SituationInput, SituationMatch } from './types';
 
@@ -94,10 +95,12 @@ export const evidenceOf = (s: SituationInput, p: PlayerId, feature: string) =>
 export const relationsToday = (s: SituationInput, type?: string) =>
   s.board.relations.filter((r) => r.day === s.board.day && (type === undefined || r.type === type));
 
-/** 黒の結果が出ている人（死者を含む）。 */
-export const blacks = (s: SituationInput): PlayerId[] => [
-  ...new Set(s.board.results.filter((r) => r.result === 'black').map((r) => r.target)),
-];
+/** この人の占い（霊能）の結果を、信じて話してよいか。 */
+export const believes = (s: SituationInput, giver: PlayerId, role: ClaimableRole): boolean =>
+  believesClaim(s.view, s.board, giver, role, claimedRole(s));
+
+/** 出ている結果のうち、信じて話してよいもの（偽物と見た人の結果は、事実のように話さない）。 */
+export const trusted = (s: SituationInput) => believedResults(s.view, s.board, claimedRole(s));
 
 /** 役職を名乗っていて、「村人です」と言うと食い違う。 */
 export const claiming = (s: SituationInput): boolean => claimedRole(s) !== undefined;
