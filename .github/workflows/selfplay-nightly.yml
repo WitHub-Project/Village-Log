@@ -1,9 +1,12 @@
-name: 毎夜の自動対戦
+name: 自動対戦の見張り
 
-# OPS-02（設計 12.1）。CPU 同士の自動対戦を、プリセット×難易度の行列で毎夜回し、結果を成果物に残して前回との差を出す。
+# OPS-02（設計 12.1）・CPU-17。CPU 同士の自動対戦を、全部の役職構成（8）×難易度（3）で1,000戦ずつ回し、前回との差を出す。
+# 毎晩の対戦と直しは Claude のセッションが手元で回す（GitHub Actions の時間を使わない）。ここは main を週に1回だけ確かめる。
+# 1回およそ16分。組ごとにジョブを分けると、準備の時間が組の数だけ掛かるので、1つのジョブで回す。
+# 表はログにも出す。読み方と、結果を見て直す手順は docs/dev/nightly-selfplay.md。
 on:
   schedule:
-    - cron: '30 17 * * *' # 日本時間の 2:30
+    - cron: '30 17 * * 6' # 日本時間の日曜 2:30
   workflow_dispatch:
     inputs:
       games:
@@ -18,11 +21,6 @@ jobs:
   selfplay:
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        preset: ['9', '12']
-        difficulty: [easy, normal, hard]
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -31,47 +29,29 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: 自動対戦
-        run: >
-          pnpm selfplay --games ${{ github.event.inputs.games || '1000' }}
-          --preset ${{ matrix.preset }} --difficulty ${{ matrix.difficulty }} --assert
-      - name: 結果の名前をそろえる
-        if: always()
-        run: |
-          mkdir -p out
-          cp eval/reports/selfplay-*.json out/selfplay-${{ matrix.preset }}-${{ matrix.difficulty }}.json
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: selfplay-${{ matrix.preset }}-${{ matrix.difficulty }}
-          path: out/
-          retention-days: 90
-
-  compare:
-    needs: selfplay
-    if: always()
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - name: 今回の結果
-        uses: actions/download-artifact@v8
-        with:
-          pattern: selfplay-*
-          path: current
-          merge-multiple: true
-      - name: 前回（成功した毎夜の実行）の結果
+      - name: 前回の結果
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p previous
-          run_id=$(gh run list --workflow selfplay-nightly.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId' || true)
-          if [ -n "$run_id" ]; then gh run download "$run_id" --pattern 'selfplay-*' --dir previous-raw || true; fi
-          find previous-raw -name '*.json' -exec cp {} previous/ \; 2>/dev/null || true
-      - name: 前回との差
-        run: pnpm exec tsx eval/selfplay/compare.ts previous current >> "$GITHUB_STEP_SUMMARY"
+          run_id=$(gh run list --workflow selfplay-nightly.yml --branch main --status completed --limit 1 --json databaseId --jq '.[0].databaseId')
+          if [ -n "$run_id" ]; then gh run download "$run_id" --name selfplay --dir previous; fi
+      - name: 自動対戦
+        env:
+          GAMES: ${{ github.event.inputs.games || '1000' }}
+        run: |
+          set -o pipefail
+          compare=()
+          if [ -f previous/selfplay.json ]; then compare=(--compare previous/selfplay.json); fi
+          pnpm --silent selfplay --games "$GAMES" --preset all --difficulty all --seed nightly --assert \
+            --out out/selfplay.json "${compare[@]}" | tee out.md
+      - name: まとめ
+        if: always()
+        run: if [ -f out.md ]; then cat out.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: selfplay
+          path: out/
+          retention-days: 90

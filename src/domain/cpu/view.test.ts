@@ -5,7 +5,7 @@ import { boardOf, firstPlayers, regulationOf } from '../test-support/builders';
 import { testRng } from '../test-support/rng';
 import { SPEC_FEATURE_MULTIPLIERS as R } from '../test-support/rules';
 import type { Fact, PlayerId } from '../types';
-import { coverKnowledge, cpuView, cpuViews } from './view';
+import { coverKnowledge, cpuView, cpuViews, settledWeights, UNCONTESTED_FACTOR } from './view';
 
 const nine = regulationOf(
   { werewolf: 2, seer: 1, medium: 1, knight: 1, madman: 1, villager: 3 },
@@ -75,5 +75,17 @@ describe('CPU の見立て', () => {
   });
   it('知識のない CPU は例外', () => {
     expect(() => cpuViews(board, nine, {}, [villager], { features: R })).toThrow();
+  });
+});
+
+describe('対抗が出なかった役職の重み（ADR 0024）', () => {
+  it('決まった役職だけを軽くし、もとの重みは変えない', () => {
+    const base = { seer: 0.05, medium: 0.25 };
+    expect(settledWeights(base)).toBe(base);
+    const out = settledWeights(base, ['medium', 'knight'])!;
+    expect(out.seer).toBe(0.05);
+    expect(out.medium).toBeCloseTo(0.25 * UNCONTESTED_FACTOR.medium);
+    expect(out.knight).toBeCloseTo(UNCONTESTED_FACTOR.knight);
+    expect(base.medium).toBe(0.25);
   });
 });

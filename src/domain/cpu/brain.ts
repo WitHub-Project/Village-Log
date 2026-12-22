@@ -1,9 +1,18 @@
-import { alivePlayers, declarationsOn, type Board } from '../board/board';
+import { effectiveEntries } from '../board/log';
+import { activeCos, alivePlayers, declarationsOn, type Board } from '../board/board';
 import type { CpuLineSet, Difficulty, PersonalityParams } from '../content';
 import type { AskInput, BrainContext, SoloBrain, SoloState } from '../gm/engine';
 import { derive, pick } from '../gm/rng';
 import { isFinalDay } from '../rules/victory';
-import type { ClaimableRole, Fact, Gender, Personality, PlayerId } from '../types';
+import {
+  CLAIMABLE_ROLES,
+  type ClaimableRole,
+  type Fact,
+  type Gender,
+  type Personality,
+  type PlayerId,
+} from '../types';
+import { conversationOf, type Conversation } from './conversation';
 import type { Addressed, CpuIntent } from './intent';
 import {
   attackWishes,
@@ -27,6 +36,8 @@ export interface CpuProfile {
   readonly personality: Personality;
   readonly params: PersonalityParams;
   readonly gender: Gender;
+  /** この CPU だけの難易度（なければゲームの難易度。強さを比べる自動対戦で使う）。 */
+  readonly difficulty?: Difficulty;
 }
 
 export interface CpuBrainOptions {
@@ -77,6 +88,22 @@ export function eventsOf(state: SoloState, board: Board): SituationEvents {
   };
 }
 
+/**
+ * 名乗ったのが1人だけで、そのあとほかの人が（生きている人の半分以上）話しても対抗が出なかった役職。
+ * 本物は対抗が出たらすぐ名乗る（chooseCo）ので、ここまで来れば名乗った人が本物らしい（ADR 0024）。
+ */
+export function settledRoles(state: SoloState, board: Board): ClaimableRole[] {
+  const half = alivePlayers(board).length / 2;
+  return CLAIMABLE_ROLES.filter((role) => {
+    const cos = activeCos(board, role);
+    if (cos.length !== 1) return false;
+    const co = cos[0]!;
+    const at = state.log.findIndex((e) => e.id === co.factId);
+    const heard = state.log.slice(at + 1).filter((e) => e.fact.kind === 'talk' && e.fact.by !== co.by).length;
+    return heard >= half;
+  });
+}
+
 export function createCpuBrain(opts: CpuBrainOptions): CpuBrain {
   const utterances: (CpuUtterance & { day: number; round: number })[] = [];
   const failures: CpuIntent[] = [];
@@ -86,27 +113,34 @@ export function createCpuBrain(opts: CpuBrainOptions): CpuBrain {
   let seenRelations = 0;
   let day = -1;
 
+  const difficultyOf = (p: PlayerId): Difficulty | undefined =>
+    opts.profiles[p]?.difficulty ?? opts.difficulty;
+
   const fakePlan = (state: SoloState) => {
     plan ??= planFakeClaims(
       state.secrets.roles,
       Object.fromEntries(Object.entries(opts.profiles).map(([p, prof]) => [p, prof.params])),
       state.rng(derive(state.seed, 'cpu', 'plan')),
-      opts.difficulty,
+      difficultyOf,
     );
     return plan;
   };
 
-  const policy = (ctx: BrainContext, self: PlayerId): PolicyContext => ({
-    board: ctx.board,
-    regulation: ctx.state.regulation,
-    view: cpuView(ctx.board, ctx.state.regulation, ctx.state.secrets.knowledge[self]!, {
-      ...opts.view,
-      ...(opts.difficulty ? { difficulty: opts.difficulty } : {}),
-    }),
-    personality: opts.profiles[self]!.params,
-    rng: ctx.rng,
-    ...(opts.difficulty ? { difficulty: opts.difficulty } : {}),
-  });
+  const policy = (ctx: BrainContext, self: PlayerId): PolicyContext => {
+    const difficulty = difficultyOf(self);
+    return {
+      board: ctx.board,
+      regulation: ctx.state.regulation,
+      view: cpuView(ctx.board, ctx.state.regulation, ctx.state.secrets.knowledge[self]!, {
+        ...opts.view,
+        settledRoles: settledRoles(ctx.state, ctx.board),
+        ...(difficulty ? { difficulty } : {}),
+      }),
+      personality: opts.profiles[self]!.params,
+      rng: ctx.rng,
+      ...(difficulty ? { difficulty } : {}),
+    };
+  };
 
   const checkpoint = () => {
     const saved = {
@@ -145,6 +179,26 @@ export function createCpuBrain(opts: CpuBrainOptions): CpuBrain {
         addressed.set(r.to, [...(addressed.get(r.to) ?? []), { from: r.from, kind: r.type }]);
   };
 
+  /** 今日のここまでの会話の流れ（公開の事実と、CPU のセリフから）。 */
+  const conversation = (state: SoloState): Conversation => {
+    const facts = effectiveEntries(state.log).map((e) => e.fact);
+    let from = 0;
+    facts.forEach((f, i) => {
+      if (f.kind === 'phase' && f.phase === 'morning') from = i;
+    });
+    return conversationOf(
+      facts.slice(from),
+      utterances
+        .filter((u) => u.day === state.clock.day)
+        .map((u) => ({
+          speaker: u.speaker,
+          setId: u.line.setId,
+          category: u.intent.category,
+          text: u.line.text,
+        })),
+    );
+  };
+
   /** 生きている CPU の席（プロフィールのある人だけ。自動対戦では、あなたの席も CPU が受け持つ）。 */
   const seatsOf = (state: SoloState, board: Board): CpuSeat[] => {
     const plan = fakePlan(state);
@@ -157,6 +211,7 @@ export function createCpuBrain(opts: CpuBrainOptions): CpuBrain {
         gender: opts.profiles[id]!.gender,
         knowledge: state.secrets.knowledge[id]!,
         fakeAs: plan[id] ?? null,
+        ...(opts.profiles[id]!.difficulty ? { difficulty: opts.profiles[id]!.difficulty } : {}),
       }));
   };
 
@@ -180,10 +235,11 @@ export function createCpuBrain(opts: CpuBrainOptions): CpuBrain {
         addressed,
         recentSets,
         events: eventsOf(state, board),
+        conversation: conversation(state),
         ballots: declarationsOn(board, state.clock.day).map((d) => ({ by: d.by, target: d.target })),
         you: state.you,
         sets: opts.sets,
-        view: opts.view,
+        view: { ...opts.view, settledRoles: settledRoles(state, board) },
         ...(opts.difficulty ? { difficulty: opts.difficulty } : {}),
         rngOf: (p) => state.rng(derive(state.seed, 'cpu', state.clock.day, round, state.players.indexOf(p))),
         nameOf: opts.nameOf,
@@ -215,8 +271,9 @@ export function createCpuBrain(opts: CpuBrainOptions): CpuBrain {
         ...(ask.topic ? { topic: ask.topic } : {}),
         recentSets,
         events: eventsOf(state, board),
+        conversation: conversation(state),
         sets: opts.sets,
-        view: opts.view,
+        view: { ...opts.view, settledRoles: settledRoles(state, board) },
         ...(opts.difficulty ? { difficulty: opts.difficulty } : {}),
         rngOf: (p) => state.rng(derive(state.seed, 'cpu', ...key, state.players.indexOf(p))),
         rng: state.rng(derive(state.seed, 'cpu', ...key)),

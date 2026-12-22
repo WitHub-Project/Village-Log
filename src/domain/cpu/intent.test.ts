@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PersonalityParams } from '../content';
+import { CPU_LINE_CATEGORIES, type CpuLineCategory, type PersonalityParams } from '../content';
 import { initialKnowledge } from '../gm/deal';
 import { weighInference } from '../inference';
 import { boardOf, firstPlayers, P, regulationOf } from '../test-support/builders';
@@ -10,6 +10,7 @@ import {
   specPersonality,
 } from '../test-support/rules';
 import type { Fact, Knowledge, PlayerId, Role } from '../types';
+import { conversationOf } from './conversation';
 import {
   addressedSince,
   decideIntent,
@@ -17,6 +18,7 @@ import {
   suspicionTarget,
   unansweredBias,
   type CpuIntent,
+  type IntentInput,
 } from './intent';
 import type { PolicyContext } from './policy';
 import { cpuView } from './view';
@@ -189,6 +191,88 @@ describe('話すかどうかと内容', () => {
       lastRound: true,
     });
     expect(i).toMatchObject({ category: 'voteDeclare', voteFor: D, target: D });
+  });
+});
+
+describe('会話の流れを踏まえた意図（ADR 0024）', () => {
+  const talk = (by: PlayerId): Fact => ({ kind: 'talk', day: 2, by, mentions: [] });
+  const rel = (from: PlayerId, to: PlayerId, type: 'suspect' | 'question' | 'object'): Fact => ({
+    kind: 'relation',
+    day: 2,
+    from,
+    to,
+    type,
+  });
+  const many = (self: PlayerId, facts: Fact[], input: Partial<IntentInput> = {}, n = 60) =>
+    Array.from({ length: n }, (_, s) =>
+      decideIntent(ctx(self, facts, { personality: { speakProbability: 1 }, seed: s }), {
+        round: 3,
+        conversation: conversationOf(facts),
+        ...input,
+      }),
+    );
+  it('返事を待っている人には、重ねて質問しない', () => {
+    const facts = [...seerCo, talk(H), rel(H, D, 'question'), talk(I), rel(I, F, 'question')];
+    const asked = many(G, facts).filter((i) => i.category === 'question');
+    expect(asked.length).toBeGreaterThan(0);
+    for (const i of asked) expect([D, F]).not.toContain(i.target);
+  });
+  it('黒を出されたことを聞かれたら反論し、疑いの理由を聞かれたら疑っている人の根拠を言う', () => {
+    const ask = (topic: 'accused' | 'reason') =>
+      decideIntent(ctx(G, [...seerCo, talk(G), rel(G, D, 'suspect')]), {
+        round: 2,
+        addressed: [{ from: H, kind: 'question', topic }],
+      });
+    expect(ask('accused')).toMatchObject({ category: 'object', target: H, mustSpeak: true });
+    expect(ask('reason')).toMatchObject({ category: 'suspect', target: D, mustSpeak: true, priority: 3 });
+  });
+  it('CPU からの疑いに言い返すのは1日に2回まで。あなたの名指しには必ず答える', () => {
+    const facts = [...seerCo, talk(G), rel(G, H, 'object'), talk(G), rel(G, H, 'object')];
+    const addressed = [{ from: H, kind: 'suspect' as const }];
+    expect(many(G, facts, { addressed }).every((i) => i.category !== 'object')).toBe(true);
+    expect(many(G, facts, { addressed, you: H }).every((i) => i.category === 'object')).toBe(true);
+  });
+  it('朝の反応は1日に2人まで、進め方の提案は1人まで', () => {
+    const line = (speaker: PlayerId, category: 'morningReaction' | 'proposeProgress') => ({
+      speaker,
+      setId: `${category}`,
+      category,
+      text: String(speaker),
+    });
+    const fresh = many(G, seerCo, { round: 1 }).map((i) => i.category);
+    expect(fresh).toContain('morningReaction');
+    const later = conversationOf([], [line(A, 'morningReaction'), line(B, 'morningReaction')]);
+    expect(many(G, seerCo, { round: 1, conversation: later }).map((i) => i.category)).not.toContain(
+      'morningReaction',
+    );
+    expect(many(G, seerCo).map((i) => i.category)).toContain('proposeProgress');
+    const proposed = conversationOf([], [line(A, 'proposeProgress')]);
+    expect(many(G, seerCo, { conversation: proposed }).map((i) => i.category)).not.toContain(
+      'proposeProgress',
+    );
+  });
+  it('騎士は、たくさんの人に疑われたら名乗る', () => {
+    const facts = [G, H, I].flatMap((p) => [talk(p), rel(p, C, 'suspect')]);
+    const i = decideIntent(ctx(C, facts), { round: 3, conversation: conversationOf(facts) });
+    expect(i).toMatchObject({ category: 'roleCo', claimRole: 'knight' });
+  });
+  it('自分で白を出した人は疑わない', () => {
+    const facts: Fact[] = [
+      { kind: 'co', day: 1, by: F, role: 'seer' },
+      { kind: 'divine', day: 1, by: F, target: D, result: 'white' },
+    ];
+    const c = ctx(F, facts, { personality: { suspicionThreshold: 0 } });
+    for (let s = 0; s < 20; s++) expect(suspicionTarget({ ...c, rng: testRng(s) })).not.toBe(D);
+  });
+  it('人狼は、仲間でない人への疑いを、知っているはずのない理由で取り下げない', () => {
+    const facts = [...seerCo.slice(0, 1), talk(E), rel(E, H, 'suspect')];
+    expect(many(E, facts).every((i) => i.category !== 'changeOpinion')).toBe(true);
+  });
+  it('選び直すときは、外したカテゴリを選ばない。すべて外れたら話さない', () => {
+    const avoid = new Set<CpuLineCategory>(['suspect', 'chat', 'hold']);
+    expect(many(G, seerCo, { avoid }).every((i) => !avoid.has(i.category))).toBe(true);
+    const all = new Set<CpuLineCategory>(CPU_LINE_CATEGORIES);
+    expect(many(G, seerCo, { avoid: all }, 5).every((i) => !i.speak)).toBe(true);
   });
 });
 

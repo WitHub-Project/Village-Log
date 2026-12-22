@@ -4,6 +4,7 @@ import { P } from '../test-support/builders';
 import { factId, type Fact, type PlayerId } from '../types';
 import { roundInput, roundSets } from '../test-support/round';
 import { testRng } from '../test-support/rng';
+import { conversationOf } from './conversation';
 import type { CpuIntent, QuestionTopic } from './intent';
 import { factsOfLine, runReply, runRound, type ReplyInput, type RoundResult } from './round';
 
@@ -106,6 +107,86 @@ describe('1ラウンドの組み立て', () => {
       for (const f of u.facts) board = applyFact(board, factId(`f${n++}`), f);
     expect(board.cos.some((c) => c.by === P.B && c.role === 'seer')).toBe(true);
     expect(emptyBoard(input.players).cos).toEqual([]);
+  });
+});
+
+describe('同じラウンドで先に出た発言を踏まえる（ADR 0024）', () => {
+  const rounds = (facts: Fact[], opts: Parameters<typeof roundInput>[1] = {}) =>
+    Array.from({ length: 40 }, (_, i) => runRound(roundInput(facts, { ...opts, seed: i + 1 })));
+  it('同じ人に、2人が続けて質問しない', () => {
+    for (const r of rounds([...day1, { kind: 'phase', day: 2, phase: 'day' }], { round: 3 })) {
+      const pending = new Set<PlayerId>();
+      for (const u of r.utterances) {
+        pending.delete(u.speaker);
+        for (const f of u.facts)
+          if (f.kind === 'relation' && f.type === 'question') {
+            expect(pending.has(f.to)).toBe(false);
+            pending.add(f.to);
+          }
+      }
+    }
+  });
+  it('今日もう言った文は、必ず話すこと以外ではくり返さない', () => {
+    const input = roundInput(day1, { seed: 5, round: 2 });
+    const first = runRound(input);
+    const heard = conversationOf(
+      [],
+      first.utterances.map((u) => ({
+        speaker: u.speaker,
+        setId: u.line.setId,
+        category: u.intent.category,
+        text: u.line.text,
+      })),
+    );
+    const again = runRound({ ...input, conversation: heard });
+    const said = new Set(first.utterances.map((u) => `${u.speaker}:${u.line.text}`));
+    for (const u of again.utterances)
+      if (!u.intent.mustSpeak) expect(said.has(`${u.speaker}:${u.line.text}`)).toBe(false);
+  });
+  it('1回答えれば、同じ話題を聞いたほかの CPU への答えにもなる。あなたの別の話題は残る', () => {
+    const input = roundInput([...day1, { kind: 'co', day: 1, by: P.B, role: 'seer' }], { round: 2 });
+    const r = runRound({
+      ...input,
+      addressed: new Map([
+        [
+          P.H,
+          [
+            { from: P.A, kind: 'question', topic: 'truth' },
+            { from: P.C, kind: 'question', topic: 'suspect' },
+            { from: P.D, kind: 'question', topic: 'suspect' },
+          ],
+        ],
+        [
+          P.I,
+          [
+            { from: P.C, kind: 'question', topic: 'suspect' },
+            { from: P.D, kind: 'question', topic: 'suspect' },
+          ],
+        ],
+      ]),
+    });
+    expect((r.addressed.get(P.H) ?? []).filter((a) => a.topic === 'truth')).toEqual([]);
+    expect((r.addressed.get(P.H) ?? []).filter((a) => a.topic === 'suspect')).toHaveLength(2);
+    expect((r.addressed.get(P.I) ?? []).filter((a) => a.topic === 'suspect')).toEqual([]);
+  });
+  it('役職を名乗った人は「村人です」と言わない', () => {
+    const facts: Fact[] = [
+      ...day1,
+      { kind: 'co', day: 1, by: P.B, role: 'seer' },
+      { kind: 'divine', day: 1, by: P.B, target: P.H, result: 'white' },
+      { kind: 'co', day: 1, by: P.G, role: 'seer' },
+      { kind: 'divine', day: 1, by: P.G, target: P.B, result: 'black' },
+    ];
+    for (let seed = 1; seed <= 20; seed++) {
+      const input = roundInput(facts, { seed, round: 2, knowledge: seerK(P.B, P.H) });
+      const r = runRound({
+        ...input,
+        addressed: new Map([[P.B, [{ from: P.H, kind: 'question', topic: 'accused' }]]]),
+      });
+      const b = r.utterances.find((u) => u.speaker === P.B)!;
+      expect(b.intent.category).toBe('object');
+      expect(b.line.text).not.toMatch(/村人|村だ|村よ/);
+    }
   });
 });
 

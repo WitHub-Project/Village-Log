@@ -1,4 +1,4 @@
-import type { CpuLine, CpuSlot, LineGender } from '../content';
+import type { CpuLine, CpuLineCategory, CpuSlot, LineGender } from '../content';
 import { pick, type Rng } from '../gm/rng';
 import { ROLE_LABELS, type Gender, type Personality, type PlayerId } from '../types';
 import { utteranceCategoryOf } from '../utterance/categories';
@@ -16,6 +16,8 @@ export interface LineChoiceInput {
   readonly gender: Gender;
   /** 最近使ったセット（セット ID → 使ってからのラウンド数。0 が直前）。 */
   readonly recentSets?: ReadonlyMap<string, number>;
+  /** 今日ほかの CPU も含めて使われたセット（セット ID → 回数）。同じ言い回しが続かないように避ける。 */
+  readonly heardSets?: ReadonlyMap<string, number>;
   readonly rng: Rng;
   /** 表示名（敬称は本文に含むので名前だけ）。 */
   readonly nameOf: (p: PlayerId) => string;
@@ -31,10 +33,16 @@ export interface ChosenLine {
   readonly mentions: readonly PlayerId[];
 }
 
-/** 最近使ったセットの減点（直前 0.5、そこから1ラウンドごとに半分）。 */
+/** 自分が最近使ったセットの減点（直前 0.9、そこから1ラウンドごとに 0.85 倍。5ラウンドの1日のあいだは避ける。ADR 0024）。 */
 export function recencyPenalty(roundsAgo: number | undefined): number {
   if (roundsAgo === undefined) return 0;
-  return 0.5 * 0.5 ** Math.max(0, roundsAgo);
+  return 0.9 * 0.85 ** Math.max(0, roundsAgo);
+}
+
+/** 今日もう誰かが使った言い回しの減点（1回ごとに 0.2。2回分まで）。CO・結果・投票宣言は同じ形でよいので引かない。 */
+export function heardPenalty(times: number | undefined, category: CpuLineCategory): number {
+  if (!times || category === 'roleCo' || category === 'resultReport' || category === 'voteDeclare') return 0;
+  return 0.2 * Math.min(2, times);
 }
 
 const SLOT_NAMES: Readonly<Record<CpuSlot, string>> = {
@@ -102,7 +110,14 @@ export function chooseLine(input: LineChoiceInput): ChosenLine | undefined {
     if (!line) return [];
     const filled = fill(line.slots, input.intent, c, input.nameOf);
     if (!filled) return [];
-    return [{ c, line, filled, score: c.match.strength - recencyPenalty(input.recentSets?.get(c.set.id)) }];
+    // 話題の決まった質問への答えは、言い回しの重なりより、かみ合うことを優先する
+    const weight = input.intent.topic !== undefined ? 0.3 : 1;
+    const score =
+      c.match.strength -
+      weight *
+        (recencyPenalty(input.recentSets?.get(c.set.id)) +
+          heardPenalty(input.heardSets?.get(c.set.id), c.set.category));
+    return [{ c, line, filled, score }];
   });
   if (usable.length === 0) return undefined;
   const best = Math.max(...usable.map((u) => u.score));

@@ -2,14 +2,21 @@
 
 CPU 同士の自動対戦（`selfplay/`）と、発言の分類・抽出の評価セット（`datasets/`）を置く。練習会の音声はリポジトリに入れない（DEC-12）。
 
-## 自動対戦（CPU-15）
+## 自動対戦（CPU-15・CPU-17）
 
 ```
-pnpm selfplay --games 100                                   # 9人村・中級
-pnpm selfplay --games 1000 --preset 9,12 --difficulty all --assert
+pnpm selfplay --games 100                                            # 9人村・中級
+pnpm selfplay --games 1000 --preset all --difficulty all --assert    # 全部の組（8構成×3難易度）
+pnpm selfplay --games 1000 --preset all --difficulty all --compare <前の結果.json>
+pnpm selfplay --games 300 --preset 9 --versus                        # 村と人狼の難易度を変えて強さを比べる
+pnpm selfplay:read --preset 9 --difficulty hard --seed 1             # 1ゲームの会話を読む
 ```
 
-全員を CPU にして対戦し、村人陣営の勝率・破綻（進行が止まる・例外・必ず話すはずの文がない）・各日の人狼度の上位に人狼が入る割合・平均日数を出す。破綻が1件でもあれば失敗し、`--assert` は勝率35〜65%も確かめる。結果は `eval/reports/selfplay-<日時>.json`（コミットしない）。
+全員を CPU にして対戦し、村人陣営の勝率・破綻（進行が止まる・例外・必ず話すはずの文がない）・平均日数と、会話の自然さ・戦い方の指標（`selfplay/metrics.ts`。選んだ理由は ADR 0024）を出す。破綻が1件でもあれば失敗し、`--assert` は9人村と12人村の勝率35〜65%も確かめる。結果は `eval/reports/selfplay-<日時>.json`（コミットしない）。
+
+`--seed` は最初のシード（`nightly` なら日本時間の日付から決まる）。結果にはシードが残るので、同じ対戦を何度でも再現できる。前の結果との差に付く ＊ は、偶然とは言いにくい差（95%）。
+
+毎晩の回し方・直し方・npm が使えない場所での動かし方は `docs/dev/nightly-selfplay.md`。
 
 ## 発言分類の初期データ（CNT-10）
 

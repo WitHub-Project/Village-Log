@@ -5,7 +5,7 @@ import { P } from '../test-support/builders';
 import { testRng } from '../test-support/rng';
 import type { PlayerId } from '../types';
 import type { CpuIntent } from './intent';
-import { chooseLine, lineFor, recencyPenalty } from './lines';
+import { chooseLine, lineFor, recencyPenalty, heardPenalty } from './lines';
 import type { SituationCandidate } from './situations';
 
 const sets = (cpuLines as CpuLinesContent).sets;
@@ -139,8 +139,16 @@ describe('セリフの選択', () => {
       })!.setId,
     ).toBe('L-031');
     expect(recencyPenalty(undefined)).toBe(0);
-    expect(recencyPenalty(0)).toBe(0.5);
-    expect(recencyPenalty(2)).toBe(0.125);
+    expect(recencyPenalty(0)).toBe(0.9);
+    // 5ラウンドの1日のあいだは、弱い判定のセットより下がる
+    expect(recencyPenalty(4)).toBeGreaterThan(0.4);
+    expect(recencyPenalty(12)).toBeLessThan(0.2);
+  });
+  it('今日もう出た言い回しは避ける。CO・結果・投票宣言は引かない', () => {
+    expect(heardPenalty(undefined, 'chat')).toBe(0);
+    expect(heardPenalty(1, 'chat')).toBeCloseTo(0.2);
+    expect(heardPenalty(5, 'chat')).toBeCloseTo(0.4);
+    for (const c of ['roleCo', 'resultReport', 'voteDeclare'] as const) expect(heardPenalty(3, c)).toBe(0);
   });
   it('同点は乱数で決まり、同じ乱数なら同じ文', () => {
     const c = [cand('L-031', 0.5), cand('L-036', 0.5)];

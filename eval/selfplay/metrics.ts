@@ -1,0 +1,328 @@
+/**
+ * 自動対戦の指標（CPU-17。理由は ADR 0024）。会話の自然さと、ゲーム理論に沿った動きを数える。
+ * CPU の判断（src/domain/cpu）の部品は使わず、事実ログと発言から独立に数える（判定を直したら指標も一緒に良くなる、を避ける）。
+ * 発言は、同じラウンドで先に出た発言も踏まえた盤面で確かめる（聞いている人にはそう見えるため）。
+ */
+import { activeCos, alivePlayers, applyFact, type Board } from '../../src/domain/board/board';
+import type { CpuBrain } from '../../src/domain/cpu/brain';
+import type { SoloState } from '../../src/domain/gm/engine';
+import type { Winner } from '../../src/domain/rules/victory';
+import { factId, type Fact, type PlayerId, type Role } from '../../src/domain/types';
+
+/** 数えた数（名前 → 数）。足し合わせられる形だけを使う。 */
+export type Counts = Record<string, number>;
+
+export interface MetricDef {
+  readonly id: string;
+  readonly label: string;
+  readonly group: '会話' | '戦い方';
+  /** 分子と分母の数の名前。 */
+  readonly num: string;
+  readonly den: string;
+  /** 良い向き（見るだけの値は info）。 */
+  readonly better: 'lower' | 'higher' | 'info';
+  /** 割合（％）か、分母1つあたりの数か。 */
+  readonly unit: 'rate' | 'per';
+}
+
+const rate = (
+  id: string,
+  label: string,
+  group: MetricDef['group'],
+  num: string,
+  den: string,
+  better: MetricDef['better'],
+  unit: MetricDef['unit'] = 'rate',
+): MetricDef => ({ id, label, group, num, den, better, unit });
+
+export const METRICS: readonly MetricDef[] = [
+  rate('repeatDay', '同じ人が同じ日に同じ文', '会話', 'repeatDay', 'lines', 'lower'),
+  rate('repeatGame', '同じ人が前と同じ文', '会話', 'repeatGame', 'lines', 'lower'),
+  rate('echo', '同じラウンドで別の人が同じ言い回し', '会話', 'echo', 'lines', 'lower'),
+  rate('falseLine', '場面と食い違う発言', '会話', 'falseLine', 'lines', 'lower'),
+  rate('offTopic', '質問とかみ合わない答え', '会話', 'offTopic', 'topicAnswers', 'lower'),
+  rate('pileOn', '同じ人への質問の重なり', '会話', 'pileOn', 'questions', 'lower'),
+  rate('talk', '1人1ラウンドあたりの発言', '会話', 'lines', 'seatRounds', 'info', 'per'),
+  rate('variety', '1戦で使う言い回しの種類', '会話', 'sets', 'games', 'higher', 'per'),
+  rate('voteHit', '村の票が人狼に入った割合', '戦い方', 'villageVotesOnWolf', 'villageVotes', 'higher'),
+  rate('voteWhite', '村の票が公開情報で白の人に', '戦い方', 'villageVotesOnWhite', 'villageVotes', 'lower'),
+  rate('loneExecuted', '対抗のいない本物の役職者の処刑', '戦い方', 'loneExecuted', 'games', 'lower', 'per'),
+  rate('brokenVotes', '宣言と違う人に投票', '戦い方', 'brokenVotes', 'declaredVotes', 'lower'),
+  rate('blackIgnored', '占い師が自分の黒先に投票しない', '戦い方', 'blackIgnored', 'blackHolders', 'lower'),
+  rate('knightSilent', '騎士が名乗らずに処刑', '戦い方', 'knightSilent', 'knightExecuted', 'lower'),
+  rate('guardHit', '護衛成功', '戦い方', 'guardHit', 'guards', 'higher'),
+  rate('attackRole', '襲撃が本物の占い師か霊能者に', '戦い方', 'attackRole', 'attacks', 'higher'),
+  rate('attackMad', '襲撃が狂人に', '戦い方', 'attackMad', 'attacks', 'lower'),
+  rate('divineHit', '占いで人狼を当てた割合', '戦い方', 'divineBlack', 'divines', 'higher'),
+];
+
+export function valueOf(def: MetricDef, c: Counts): number | undefined {
+  const den = c[def.den] ?? 0;
+  return den > 0 ? (c[def.num] ?? 0) / den : undefined;
+}
+
+export function addCounts(into: Counts, from: Counts): Counts {
+  for (const [k, v] of Object.entries(from)) into[k] = (into[k] ?? 0) + v;
+  return into;
+}
+
+/** 質問の話題ごとの、かみ合う答えのセット（L-157「わからない」は、意見を聞く質問への答えとして認める）。 */
+const FITTING: Readonly<Record<string, readonly string[]>> = {
+  vote: ['L-153', 'L-157'],
+  suspect: ['L-154', 'L-157'],
+  truth: ['L-155', 'L-157'],
+  role: ['L-158', 'L-159'],
+  opinionChange: ['L-162', 'L-112'],
+  divineReason: ['L-160'],
+  lateCo: ['L-161'],
+  defendReason: ['L-163'],
+  voteChange: ['L-164', 'L-116'],
+  line: ['L-165', 'L-115', 'L-157'],
+  result: ['L-171', 'L-172'],
+  accused: ['L-113', 'L-114', 'L-110', 'L-118', 'L-119', 'L-120', 'L-122'],
+};
+/** 疑いの理由を答えているセット（根拠を言う疑い）。 */
+const isReason = (setId: string, category: string) => category === 'suspect' || setId === 'L-049';
+
+const VILLAGER_CLAIM = /村人(?:です|でした|だよ|だって|なのに|だ|よ)|村だ|村よ|役職(?:なし|ない|は持って)/;
+const QUIET_SETS = new Set(['L-057', 'L-135', 'L-196', 'L-279']);
+const VOTE_CHANGE_SETS = new Set(['L-060', 'L-116', 'L-136', 'L-164']);
+const UNANSWERED_SETS = new Set(['L-082', 'L-280']);
+
+type Utterance = CpuBrain['utterances'][number];
+
+/** 1戦の指標を集める。状態が進むたびに observe を呼ぶ。 */
+export function createCollector(roles: Readonly<Record<PlayerId, Role>>) {
+  const c: Counts = { games: 1 };
+  const inc = (k: string, n = 1) => {
+    c[k] = (c[k] ?? 0) + n;
+  };
+  const usedSets = new Set<string>();
+  const saidInGame = new Set<string>();
+  const saidToday = new Set<string>();
+  let day = -1;
+  /** その日に最後に話したラウンド。 */
+  let spokeAt = new Map<PlayerId, number>();
+  /** まだ答えていない質問・疑い（その日の、聞かれた回数）。 */
+  let askedToday = new Map<PlayerId, number>();
+  let pending = new Set<PlayerId>();
+  let nights = 0;
+  /** 食い違いの種類ごとの例。 */
+  const examples: string[] = [];
+
+  const falseReason = (u: Utterance, b: Board): string | undefined => {
+    const id = u.line.setId;
+    const [t] = u.line.mentions;
+    const alive = (p: PlayerId) => b.status[p]?.alive !== false;
+    if (QUIET_SETS.has(id) && t !== undefined) {
+      if (u.round <= 1) return '始まったばかりで黙っていると言う';
+      if ((spokeAt.get(t) ?? -9) >= u.round - 1) return '話したばかりの人に黙っていると言う';
+    }
+    if (id === 'L-111' && (spokeAt.get(u.speaker) ?? -9) >= u.round - 1)
+      return '話していたのに黙っていたと言う';
+    if (id === 'L-151' && t !== undefined && !b.results.some((r) => r.target === t && r.result === 'white'))
+      return '白が出ていない人を白確定と言う';
+    if (VILLAGER_CLAIM.test(u.line.text) && u.line.setId !== 'L-262') {
+      const co = activeCos(b).find((x) => x.by === u.speaker);
+      if (co && co.role !== 'villager') return '名乗った役職と違うことを言う';
+    }
+    if (id === 'L-141') {
+      const waiting = activeCos(b, 'seer').some(
+        (x) => x.by !== u.speaker && alive(x.by) && !b.results.some((r) => r.by === x.by && r.day === b.day),
+      );
+      if (!waiting) return '待つ結果がないのに占い結果を求める';
+    }
+    if (id === 'L-140' || id === 'L-009') {
+      const executed = b.deaths.find((d) => d.cause === 'execute' && d.day === b.day - 1)?.target;
+      const waiting =
+        executed !== undefined &&
+        !b.results.some((r) => r.kind === 'medium' && r.target === executed) &&
+        activeCos(b, 'medium').every((x) => x.by !== u.speaker) &&
+        (activeCos(b, 'medium').length === 0 || activeCos(b, 'medium').some((x) => alive(x.by)));
+      if (!waiting) return '待つ結果がないのに霊能結果を求める';
+    }
+    if (UNANSWERED_SETS.has(id) && t !== undefined && !pending.has(t)) return '答えた人に答えていないと言う';
+    if (VOTE_CHANGE_SETS.has(id)) {
+      const who = id === 'L-116' || id === 'L-164' ? u.speaker : t;
+      const said = b.declarations.filter((d) => d.by === who && d.day === b.day - 1).at(-1)?.target;
+      const did = b.votes.find((v) => v.by === who && v.day === b.day - 1 && !v.runoff)?.target;
+      if (said === undefined || did === undefined || said === did)
+        return '昨日変えていないのに投票先の変更を話す';
+    }
+    if ((id === 'L-278' || id === 'L-284') && t !== undefined && !spokeAt.has(t))
+      return '今日まだ話していない人の意見をほめる';
+    if ((id === 'L-232' || id === 'L-229') && t !== undefined && !spokeAt.has(t))
+      return '今日まだ話していない人の話を聞いたと言う';
+    for (const f of u.facts) {
+      if (f.kind === 'relation' && (f.type === 'suspect' || f.type === 'defend')) {
+        const said = b.results.filter((r) => r.by === u.speaker && r.target === f.to).at(-1)?.result;
+        if ((f.type === 'suspect' && said === 'white') || (f.type === 'defend' && said === 'black'))
+          return '自分の出した結果と逆のことを言う';
+      }
+      const target =
+        f.kind === 'voteDeclare'
+          ? f.target
+          : f.kind === 'relation' && ['suspect', 'question', 'defend'].includes(f.type)
+            ? f.to
+            : undefined;
+      if (target !== undefined && !alive(target)) return '亡くなった人に話しかける・疑う';
+    }
+    return undefined;
+  };
+
+  const observeTalk = (before: Board, utterances: readonly Utterance[], round: number) => {
+    let b = before;
+    let n = 0;
+    inc('seatRounds', alivePlayers(before).length);
+    const setsThisRound = new Map<string, number>();
+    for (const u of utterances) {
+      inc('lines');
+      usedSets.add(u.line.setId);
+      const key = `${u.speaker}\u0000${u.line.text}`;
+      if (saidToday.has(key)) inc('repeatDay');
+      if (saidInGame.has(key)) inc('repeatGame');
+      saidToday.add(key);
+      saidInGame.add(key);
+      const others = setsThisRound.get(u.line.setId) ?? 0;
+      if (others > 0 && !['roleCo', 'resultReport', 'voteDeclare'].includes(u.intent.category)) inc('echo');
+      setsThisRound.set(u.line.setId, others + 1);
+      const why = falseReason(u, b);
+      if (why) {
+        inc('falseLine');
+        inc(`false:${why}`);
+        if (examples.length < 3) examples.push(`${why}: ${u.line.text}`);
+      }
+      if (u.intent.category === 'answer' || u.intent.topic !== undefined) {
+        const topic = u.intent.topic;
+        if (topic !== undefined) {
+          inc('topicAnswers');
+          const ok =
+            topic === 'reason'
+              ? isReason(u.line.setId, u.intent.category) ||
+                (u.line.setId === 'L-156' &&
+                  b.relations
+                    .filter((r) => r.from === u.speaker && r.day === b.day && r.type !== 'question')
+                    .at(-1)?.type !== 'suspect')
+              : (FITTING[topic] ?? [u.line.setId]).includes(u.line.setId);
+          if (!ok) {
+            inc('offTopic');
+            inc(`off:${topic}→${u.line.setId}`);
+          }
+        }
+      }
+      for (const f of u.facts) {
+        if (f.kind === 'relation' && f.type === 'question') {
+          inc('questions');
+          const already = askedToday.get(f.to) ?? 0;
+          if (already >= 2 || pending.has(f.to)) inc('pileOn');
+          askedToday.set(f.to, already + 1);
+          pending.add(f.to);
+        }
+        b = applyFact(b, factId(`m${n++}`), f);
+      }
+      spokeAt.set(u.speaker, round);
+      pending.delete(u.speaker);
+    }
+  };
+
+  /** 公開情報だけで、人狼でないと分かる人（対抗のいない占い師・霊能者の白と、その占い師・霊能者自身）。 */
+  const publicWhites = (b: Board): Set<PlayerId> => {
+    const out = new Set<PlayerId>();
+    for (const role of ['seer', 'medium'] as const) {
+      const cos = activeCos(b, role);
+      if (cos.length !== 1) continue;
+      const by = cos[0]!.by;
+      const contradicted = b.results.some((r) => r.by !== by && r.target === by && r.result === 'black');
+      if (contradicted) continue;
+      out.add(by);
+      for (const r of b.results) if (r.by === by && r.result === 'white') out.add(r.target);
+    }
+    for (const r of b.results) if (r.result === 'black') out.delete(r.target);
+    return out;
+  };
+
+  return {
+    counts: c,
+    examples,
+    /** 状態が1つ進んだ。before は進む前の盤面、said は今回の発言。 */
+    observe(before: Board, after: SoloState, facts: readonly Fact[], said: readonly Utterance[]) {
+      if (before.day !== day) {
+        day = before.day;
+        saidToday.clear();
+        spokeAt = new Map();
+        askedToday = new Map();
+        pending = new Set();
+      }
+      if (said.length > 0 || facts.some((f) => f.kind === 'talk'))
+        observeTalk(before, said, said[0]?.round ?? after.round);
+      const whites = facts.some((f) => f.kind === 'vote') ? publicWhites(before) : new Set<PlayerId>();
+      for (const f of facts) {
+        if (
+          f.kind === 'vote' &&
+          !f.runoff &&
+          ['villager', 'seer', 'medium', 'knight'].includes(roles[f.by]!)
+        ) {
+          inc('villageVotes');
+          if (roles[f.target] === 'werewolf') inc('villageVotesOnWolf');
+          if (whites.has(f.target)) inc('villageVotesOnWhite');
+        }
+        if (f.kind === 'vote' && !f.runoff) {
+          const said = before.declarations.filter((d) => d.by === f.by && d.day === f.day).at(-1)?.target;
+          if (said !== undefined) {
+            inc('declaredVotes');
+            if (said !== f.target) inc('brokenVotes');
+          }
+          const mine = before.results.filter((r) => r.by === f.by && r.kind === 'divine');
+          const living = mine.filter((r) => r.result === 'black' && before.status[r.target]?.alive !== false);
+          if (living.length > 0) {
+            inc('blackHolders');
+            if (!living.some((r) => r.target === f.target)) inc('blackIgnored');
+          }
+        }
+        if (f.kind === 'execute') {
+          const role = roles[f.target]!;
+          inc('executions');
+          if (role === 'werewolf') inc('executedWolf');
+          if ((role === 'seer' || role === 'medium') && activeCos(before, role).length === 1)
+            if (activeCos(before, role)[0]!.by === f.target) inc('loneExecuted');
+          if (role === 'seer') inc('seerExecuted');
+          if (role === 'medium') inc('mediumExecuted');
+          if (role === 'knight') {
+            inc('knightExecuted');
+            if (!activeCos(before, 'knight').some((x) => x.by === f.target)) inc('knightSilent');
+          }
+        }
+      }
+      const actions = after.secrets.nightActions;
+      if (actions.length > nights) {
+        const fresh = actions.slice(nights);
+        nights = actions.length;
+        const attack = fresh.find((a) => a.kind === 'attack');
+        const guard = fresh.find((a) => a.kind === 'guard');
+        if (attack) {
+          inc('attacks');
+          const role = roles[attack.target];
+          if (role === 'seer' || role === 'medium') inc('attackRole');
+          if (role === 'madman') inc('attackMad');
+          if (guard) {
+            inc('guards');
+            if (guard.target === attack.target) inc('guardHit');
+          }
+        }
+        for (const a of fresh)
+          if (a.kind === 'divine') {
+            inc('divines');
+            if (roles[a.target] === 'werewolf') inc('divineBlack');
+          }
+      }
+    },
+    /** 終わったとき。last は最後の盤面。占い師 CO の数ごとの勝敗も残す（騙りの効き目を見る）。 */
+    finish(last: Board, winner: Winner): Counts {
+      c.sets = usedSets.size;
+      const seers = new Set(last.cos.filter((x) => x.role === 'seer').map((x) => x.by)).size;
+      inc(`seerCo${seers}`);
+      if (winner === 'village') inc(`seerCo${seers}Won`);
+      return c;
+    },
+  };
+}

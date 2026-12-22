@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { alivePlayers } from '../board/board';
+import { append } from '../board/log';
 import { apply, awaiting, boardOf, runToInput } from '../gm/engine';
 import { regulationOf } from '../test-support/builders';
 import { playSolo, scriptedCommand, soloGame } from '../test-support/solo';
+import type { Fact, PlayerId } from '../types';
+import { settledRoles } from './brain';
 
 const nine = regulationOf(
   { werewolf: 2, seer: 1, medium: 1, knight: 1, madman: 1, villager: 3 },
@@ -142,5 +145,24 @@ describe('あなたの質問への受け答え（UX-08）', () => {
       brain,
     );
     expect(brain.utterances.slice(before).map((u) => u.speaker)).toEqual(cpus);
+  });
+});
+
+describe('対抗が出なかった役職（ADR 0024）', () => {
+  it('名乗ったのが1人だけで、ほかの人が半分以上話してから', () => {
+    const { state } = soloGame({ regulation: nine, seed: 1 });
+    const [a, b, ...rest] = state.players as [PlayerId, PlayerId, ...PlayerId[]];
+    const withFacts = (facts: Fact[]) => {
+      const log = facts.reduce((l, f) => append(l, f, { at: 0 }).log, state.log);
+      const s = { ...state, log };
+      return settledRoles(s, boardOf(s));
+    };
+    const co = (by: PlayerId): Fact => ({ kind: 'co', day: 1, by, role: 'medium' });
+    const talk = (by: PlayerId): Fact => ({ kind: 'talk', day: 1, by, mentions: [] });
+    expect(withFacts([])).toEqual([]);
+    expect(withFacts([co(a), ...rest.slice(0, 4).map(talk)])).toEqual([]);
+    expect(withFacts([co(a), ...rest.slice(0, 5).map(talk)])).toEqual(['medium']);
+    expect(withFacts([co(a), ...Array.from({ length: 9 }, () => talk(a))])).toEqual([]);
+    expect(withFacts([co(a), co(b), ...rest.map(talk)])).toEqual([]);
   });
 });

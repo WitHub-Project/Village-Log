@@ -703,6 +703,30 @@ const SCENES: SituationCase[] = [
   { self: G, intent: { category: 'agree', target: H }, you: H },
   { self: G, facts: [co(A, 'seer')], knowledge: {}, intent: { category: 'agree', target: H, target2: I } },
 
+  // 公開の結果があるときだけの文（ADR 0024）
+  {
+    self: A,
+    facts: [co(A, 'seer'), divine(A, H, 'white')],
+    knowledge: { privateResults: [{ kind: 'divine', day: 1, by: A, target: H, result: 'white' }] },
+    intent: { category: 'proposeProgress' },
+  },
+  {
+    self: A,
+    facts: [co(A, 'seer'), divine(A, H, 'white')],
+    knowledge: { privateResults: [{ kind: 'divine', day: 1, by: A, target: H, result: 'white' }] },
+    intent: { category: 'question', target: H },
+  },
+  {
+    self: G,
+    facts: [
+      { kind: 'execute', day: 1, target: E },
+      co(B, 'medium', 2),
+      { kind: 'medium', day: 2, by: B, target: E, result: 'black' },
+    ],
+    intent: { category: 'morningReaction' },
+    events: { executed: E, wolves: 2 },
+  },
+
   // 質問・回答・反論（CPU-09）
   ...conversationScenes(),
 

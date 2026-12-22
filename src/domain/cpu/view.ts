@@ -8,7 +8,7 @@ import {
   type WeighedInference,
   type WeightOptions,
 } from '../inference';
-import type { Knowledge, PlayerId, Regulation } from '../types';
+import type { ClaimableRole, Knowledge, PlayerId, Regulation } from '../types';
 import { lineExtras, profileOf } from './difficulty';
 
 /**
@@ -28,6 +28,45 @@ export interface CpuView {
 export interface ViewOptions extends Omit<WeightOptions, 'table' | 'useFeatures'> {
   /** 初級は特徴を使わず確定情報だけで推理する（仕様 6.6）。 */
   readonly difficulty?: Difficulty;
+  /**
+   * 名乗ったのが1人だけで、ほかの人が話しても対抗が出なかった役職（ADR 0024）。
+   * 本物が別にいれば対抗しているはずなので、「本物は潜伏している」内訳をさらに軽くする。
+   */
+  readonly settledRoles?: readonly ClaimableRole[];
+}
+
+/**
+ * CPU の見立てだけで使う、特徴の倍率（ADR 0024）。CPU 同士の自動対戦で、特徴が人狼とそれ以外に付いた割合の比を測り、
+ * 控えめに寄せた。意見の変更と同調だけの人は、実際には人狼に多くなかったので数えない。
+ * 画面に出す推理とリアル支援は、これまでどおり配信データ（rules.v1.json）の倍率を使う。
+ */
+export const CPU_FEATURES: WeightOptions['features'] = {
+  defendedBlack: { multiplier: 3 },
+  lateVoteChange: { multiplier: 1.6 },
+  quiet: { multiplier: 1.05 },
+  unexplainedFlip: { multiplier: 1 },
+  followerOnly: { multiplier: 1 },
+  votedWithBlack: { multiplier: 1.8 },
+  earlySuspectedBlack: { multiplier: 0.5 },
+  lineWithBlack: { multiplier: 1.4 },
+};
+
+/** 対抗が出なかった役職の、潜伏の重みに掛ける数（ADR 0024）。騎士は対抗せずに隠れ続けることがあるので弱める。 */
+export const UNCONTESTED_FACTOR: Readonly<Record<ClaimableRole, number>> = {
+  seer: 0.05,
+  medium: 0.02,
+  knight: 0.3,
+};
+
+/** 対抗が出なかった役職を軽くした、潜伏の重み。 */
+export function settledWeights(
+  weights: WeightOptions['hiddenRoleWeights'],
+  settled: readonly ClaimableRole[] = [],
+): WeightOptions['hiddenRoleWeights'] {
+  if (settled.length === 0) return weights;
+  const out: Partial<Record<ClaimableRole, number>> = { ...weights };
+  for (const r of settled) out[r] = (out[r] ?? 1) * UNCONTESTED_FACTOR[r];
+  return out;
 }
 
 /** 人狼が村人として振る舞うときの知識（仲間を知らない）。 */
@@ -45,7 +84,14 @@ export function cpuView(
   table: EnumerationTable = buildTable(premisesOf(board), regulation),
 ): CpuView {
   const profile = profileOf(opts.difficulty);
-  const weight: WeightOptions = { ...opts, table, useFeatures: profile.useFeatures };
+  const hiddenRoleWeights = settledWeights(opts.hiddenRoleWeights, opts.settledRoles);
+  const weight: WeightOptions = {
+    ...opts,
+    table,
+    features: CPU_FEATURES,
+    useFeatures: profile.useFeatures,
+    ...(hiddenRoleWeights ? { hiddenRoleWeights } : {}),
+  };
   // 上級はライン分析で補う（怪しい人とラインがある人を怪しむ）
   const weigh = (k: Knowledge) => {
     const base = weighInference(board, k, regulation, weight);

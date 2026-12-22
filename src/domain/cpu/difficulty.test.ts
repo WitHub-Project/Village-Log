@@ -120,6 +120,12 @@ describe('初級の人狼のわざとの矛盾', () => {
   it('確率0・人狼でない・必ず話す意図はそのまま', () => {
     const board = day2([{ kind: 'relation', day: 2, from: G, to: E, type: 'suspect' }]);
     expect(blunder(base, board, known[D]!, testRng(1), 0)).toBe(base);
+    // 同じ人への同じわざとは1日に1回だけ（ADR 0024）
+    const done = day2([
+      { kind: 'relation', day: 2, from: G, to: E, type: 'suspect' },
+      { kind: 'relation', day: 2, from: D, to: E, type: 'defend' },
+    ]);
+    expect(blunder(base, done, known[D]!, testRng(1), 1)).toBe(base);
     expect(blunder({ ...base, self: G }, board, known[G]!, testRng(1), 1)).toEqual({ ...base, self: G });
     expect(blunder({ ...base, mustSpeak: true }, board, known[D]!, testRng(1), 1).category).toBe('suspect');
   });

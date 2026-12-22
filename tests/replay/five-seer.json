@@ -66,13 +66,13 @@
       "confirmed:{\"kind\":\"relation\",\"day\":1,\"from\":\"D\",\"to\":\"C\",\"type\":\"suspect\"}",
       "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"B\",\"mentions\":[]}",
       "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"C\",\"mentions\":[]}",
-      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"D\",\"mentions\":[\"B\"]}",
-      "confirmed:{\"kind\":\"voteDeclare\",\"day\":1,\"by\":\"D\",\"target\":\"B\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"D\",\"mentions\":[\"A\"]}",
+      "confirmed:{\"kind\":\"voteDeclare\",\"day\":1,\"by\":\"D\",\"target\":\"A\"}",
       "confirmed:{\"kind\":\"phase\",\"day\":1,\"phase\":\"vote\"}",
       "confirmed:{\"kind\":\"vote\",\"day\":1,\"by\":\"A\",\"target\":\"B\",\"runoff\":false}",
       "confirmed:{\"kind\":\"vote\",\"day\":1,\"by\":\"B\",\"target\":\"A\",\"runoff\":false}",
       "confirmed:{\"kind\":\"vote\",\"day\":1,\"by\":\"C\",\"target\":\"A\",\"runoff\":false}",
-      "confirmed:{\"kind\":\"vote\",\"day\":1,\"by\":\"D\",\"target\":\"C\",\"runoff\":false}",
+      "confirmed:{\"kind\":\"vote\",\"day\":1,\"by\":\"D\",\"target\":\"A\",\"runoff\":false}",
       "confirmed:{\"kind\":\"execute\",\"day\":1,\"target\":\"A\"}",
       "confirmed:{\"kind\":\"phase\",\"day\":1,\"phase\":\"execution\"}",
       "confirmed:{\"kind\":\"phase\",\"day\":1,\"phase\":\"night\"}",
@@ -82,12 +82,12 @@
     ],
     "lines": [
       "d1r1 D L-016 占い師よ。Aは黒。今日はこの人を吊りなさい",
-      "d1r1 B L-300 まだ負けてないよ！みんな票まとめよ！",
+      "d1r1 B L-001 よろしくー！ドキドキするね、誰が人狼なんだろう！",
       "d1r2 C L-075 最後に残った中では、Aさんが人狼だと思います",
       "d1r2 D L-075 最後の人狼はCよ",
       "d1r2 B L-300 まだ負けてないよ！みんな票まとめよ！",
       "d1r3 C L-124 印象だけで決めるのは、少し危ないと思います",
-      "d1r3 D L-053 最後はBよ。これで終わらせるわ"
+      "d1r3 D L-049 黒のAに入れるに決まってるでしょ"
     ],
     "inference": {
       "A": 0,

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SELFPLAY_PRESETS } from './presets';
-import { playGame, runSelfplay, summarize, totalBreakdowns } from './selfplay';
+import { METRICS, valueOf } from './metrics';
+import { nightlySeed, playGame, runSelfplay, summarize, totalBreakdowns } from './selfplay';
 
 describe('自動対戦（CPU-15）', () => {
   it('プリセット×難易度で、破綻なく終わる', () => {
@@ -22,6 +23,41 @@ describe('自動対戦（CPU-15）', () => {
     const a = playGame(SELFPLAY_PRESETS[9]!, 'normal', 5);
     const b = playGame(SELFPLAY_PRESETS[9]!, 'normal', 5);
     expect({ ...a, ms: 0 }).toEqual({ ...b, ms: 0 });
+  });
+  it('会話の不自然さと、対抗のいない役職者の処刑が、直した後の水準に収まる（CPU-17）', () => {
+    const s = runSelfplay({
+      games: 30,
+      presets: [9],
+      difficulties: ['easy', 'normal', 'hard'],
+      seed: 300,
+      presetTable: SELFPLAY_PRESETS,
+    });
+    for (const c of s) {
+      const value = (id: string) => {
+        const metric = METRICS.find((m) => m.id === id);
+        return metric ? (valueOf(metric, c.counts) ?? 0) : NaN;
+      };
+      expect(value('falseLine'), JSON.stringify(c.falseLines)).toBeLessThan(0.01);
+      expect(value('repeatDay')).toBeLessThan(0.03);
+      expect(value('offTopic')).toBeLessThan(0.05);
+      expect(value('pileOn')).toBeLessThan(0.15);
+      expect(value('loneExecuted')).toBeLessThan(0.25);
+      // 黙らせて数字を良くしていない
+      expect(value('talk')).toBeGreaterThan(0.55);
+    }
+  }, 60_000);
+  it('人狼陣営だけ別の難易度にできる（強さの比べ）', () => {
+    const a = playGame(SELFPLAY_PRESETS[9]!, 'easy', 5, 5);
+    const b = playGame(SELFPLAY_PRESETS[9]!, 'easy', 5, 5, 'hard');
+    expect(a.breakdown).toBeUndefined();
+    expect(b.breakdown).toBeUndefined();
+    expect(b.counts).not.toEqual(a.counts);
+  });
+  it('毎晩のシードは日本時間の日付ごとに変わり、同じ晩なら同じ', () => {
+    const night = nightlySeed(new Date('2026-12-22T17:30:00Z'));
+    expect(nightlySeed(new Date('2026-12-23T03:00:00Z'))).toBe(night);
+    expect(nightlySeed(new Date('2026-12-23T17:30:00Z'))).toBe(night + 10_000);
+    expect(night).toBeLessThan(2 ** 32);
   });
   it('集計（破綻は勝率から外し、例を残す）', () => {
     const s = summarize('テスト', 'normal', [

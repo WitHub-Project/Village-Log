@@ -159,6 +159,87 @@ describe('CO（役職×場面）', () => {
   });
 });
 
+describe('ゲーム理論に沿った動き（ADR 0024）', () => {
+  const hard = (self: PlayerId, facts: Fact[], extra: Partial<Knowledge> = {}, seed = 1) => ({
+    ...ctx(self, facts, extra, seed),
+    difficulty: 'hard' as const,
+  });
+  it('騙りの占い師は、自分が黒と言った人に入れる（初級は気にしない）', () => {
+    const facts: Fact[] = [
+      ...seerCo,
+      { kind: 'co', day: 1, by: F, role: 'seer' },
+      { kind: 'divine', day: 1, by: F, target: H, result: 'black' },
+    ];
+    expect(chooseVote(hard(F, facts))).toBe(H);
+    // 仲間に出した黒（わざとの切り捨て）には、自分からは入れない
+    const onMate: Fact[] = [
+      ...seerCo,
+      { kind: 'co', day: 1, by: E, role: 'seer' },
+      { kind: 'divine', day: 1, by: E, target: D, result: 'black' },
+    ];
+    expect(chooseVote(hard(E, onMate))).not.toBe(D);
+  });
+  it('宣言した人との差がわずかなら、宣言どおりに入れる', () => {
+    const c = ctx(G, []);
+    const wolf = c.view.truth.result.wolf;
+    expect(Math.abs(wolf[H]! - wolf[I]!)).toBeLessThan(0.1);
+    expect(chooseVote(c, [{ by: G, target: H }])).toBe(H);
+    expect(chooseVote(c, [{ by: G, target: I }])).toBe(I);
+    // 黒が出た人との差が大きければ、宣言より黒を選ぶ
+    expect(chooseVote(ctx(G, seerCo), [{ by: G, target: H }])).toBe(D);
+  });
+  it('人狼は、仲間に白を出した占い師を本物と思わない', () => {
+    const facts: Fact[] = [
+      { kind: 'co', day: 1, by: A, role: 'seer' },
+      { kind: 'divine', day: 1, by: A, target: G, result: 'white' },
+      { kind: 'co', day: 1, by: F, role: 'seer' },
+      { kind: 'divine', day: 1, by: F, target: E, result: 'white' },
+    ];
+    const smart = attackWishes(hard(D, facts));
+    expect(smart[A]! - smart[F]!).toBeGreaterThan(1);
+    const naive = attackWishes({ ...ctx(D, facts), difficulty: 'easy' });
+    expect(Math.abs(naive[A]! - naive[F]!)).toBeLessThan(1);
+  });
+  it('上級の人狼の騙りは1ラウンド待ち、対抗が出ていれば名乗らない', () => {
+    const day1 = (facts: Fact[]) => {
+      const c = hard(D, facts);
+      return { ...c, board: boardOf(players, [{ kind: 'phase', day: 1, phase: 'day' }, ...facts]) };
+    };
+    const one: Fact[] = [{ kind: 'co', day: 1, by: A, role: 'seer' }];
+    const two: Fact[] = [...one, { kind: 'co', day: 1, by: F, role: 'seer' }];
+    expect(chooseCo(day1([]), { fakeAs: 'seer', round: 1 })).toBeNull();
+    expect(chooseCo(day1(one), { fakeAs: 'seer', round: 2 })).toBe('seer');
+    expect(chooseCo(day1(two), { fakeAs: 'seer', round: 2 })).toBeNull();
+    expect(chooseCo(hard(D, one), { fakeAs: 'seer', round: 2 })).toBeNull();
+    expect(chooseCo(hard(F, []), { fakeAs: 'seer', round: 1 })).toBe('seer');
+  });
+  it('霊能者は、結果を持って吊られそうなら白でも名乗る', () => {
+    const white: PrivateResult = { kind: 'medium', day: 2, by: B, target: H, result: 'white' };
+    expect(chooseCo(ctx(B, [], { privateResults: [white] }))).toBeNull();
+    expect(chooseCo(ctx(B, [], { privateResults: [white] }), { threatened: true })).toBe('medium');
+    expect(chooseCo(ctx(B, []), { threatened: true })).toBeNull();
+  });
+  it('騎士は、本物らしい占い師がいなければ、本物らしい霊能者を守る', () => {
+    const facts: Fact[] = [
+      { kind: 'execute', day: 1, target: D },
+      { kind: 'co', day: 2, by: B, role: 'medium' },
+      { kind: 'medium', day: 2, by: B, target: D, result: 'black' },
+    ];
+    const c = ctx(C, facts);
+    const settled = {
+      ...c,
+      view: cpuView(c.board, nine, known[C]!, {
+        features: R,
+        hiddenRoleWeights: HIDDEN,
+        settledRoles: ['medium'],
+      }),
+    };
+    expect(settled.view.truth.claimTruth.medium[B]!).toBeGreaterThan(0.9);
+    expect(settled.view.truth.claimTruth.medium[B]!).toBeGreaterThan(c.view.truth.claimTruth.medium[B]!);
+    expect(chooseGuard(settled)).toBe(B);
+  });
+});
+
 describe('騙りの方針', () => {
   const pers = (rate: number) =>
     Object.fromEntries(

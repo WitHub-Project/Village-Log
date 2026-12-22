@@ -1,6 +1,7 @@
 import { activeCos, resultsBy } from '../../board';
 import type { LineRoleFilter } from '../../content';
-import type { ClaimableRole, PlayerId, Role } from '../../types';
+import type { ClaimableRole, Color, PlayerId, Role } from '../../types';
+import { isQuietNow } from '../conversation';
 import type { SituationInput, SituationMatch } from './types';
 
 export const yes = (strength: number, extra: Omit<SituationMatch, 'strength'> = {}): SituationMatch => ({
@@ -97,3 +98,63 @@ export const relationsToday = (s: SituationInput, type?: string) =>
 export const blacks = (s: SituationInput): PlayerId[] => [
   ...new Set(s.board.results.filter((r) => r.result === 'black').map((r) => r.target)),
 ];
+
+/** 役職を名乗っていて、「村人です」と言うと食い違う。 */
+export const claiming = (s: SituationInput): boolean => claimedRole(s) !== undefined;
+
+/** さっきから黙っている人（会話の流れがなければ、発言の少なさの特徴で見る）。 */
+export function isQuiet(s: SituationInput, p: PlayerId): boolean {
+  const c = s.events.conversation;
+  if (!c) return evidenceOf(s, p, 'quiet') !== undefined;
+  return isQuietNow(c, p, aliveOthers(s).length + 1);
+}
+
+/** 今日もう話したか（会話の流れがなければ、話したとみなす）。 */
+export const spokeToday = (s: SituationInput, p: PlayerId): boolean =>
+  s.events.conversation?.lastTalk.has(p) ?? true;
+
+/** 質問されて、まだ答えていないか。 */
+export function isPending(s: SituationInput, p: PlayerId): boolean {
+  const c = s.events.conversation;
+  if (c) return c.pending.has(p);
+  return (
+    relationsToday(s, 'question').some((r) => r.to === p) &&
+    !relationsToday(s, 'answer').some((r) => r.from === p)
+  );
+}
+
+/** 前の日に、宣言と違う人に投票したか（何日も前の話を蒸し返さない）。 */
+export function changedVoteYesterday(s: SituationInput, p: PlayerId): boolean {
+  const day = s.board.day - 1;
+  const said = s.board.declarations.filter((d) => d.by === p && d.day === day).at(-1)?.target;
+  const did = s.board.votes.find((v) => v.by === p && v.day === day && !v.runoff)?.target;
+  return said !== undefined && did !== undefined && said !== did;
+}
+
+/** みんなの前で白が出ている（黒は出ていない）人。人狼は仲間でない人をみな白と知っているので、公開の結果で見る。 */
+export const publiclyWhite = (s: SituationInput, p: PlayerId): boolean =>
+  s.board.results.some((r) => r.target === p && r.result === 'white') &&
+  !s.board.results.some((r) => r.target === p && r.result === 'black');
+
+/** 霊能者の結果で分かった、処刑された人の色（名乗っている霊能者の結果だけ）。 */
+export const publicMediumColor = (s: SituationInput, p: PlayerId): Color | undefined =>
+  s.board.results.find((r) => r.kind === 'medium' && r.target === p)?.result;
+
+/** 生きていて、今日の結果をまだ言っていない（自分以外の）占い師 CO。 */
+export const waitingSeers = (s: SituationInput): PlayerId[] =>
+  claimantsOf(s, 'seer').filter(
+    (p) =>
+      p !== s.view.self &&
+      s.board.status[p]?.alive !== false &&
+      !s.board.results.some((r) => r.by === p && r.day === s.board.day),
+  );
+
+/** 昨日処刑された人の霊能結果を、まだ待てるか（生きている霊能者 CO が自分のほかにいて、結果が出ていない）。 */
+export const waitingMedium = (s: SituationInput): boolean => {
+  const e = s.events.executed;
+  return (
+    e !== undefined &&
+    publicMediumColor(s, e) === undefined &&
+    claimantsOf(s, 'medium').some((p) => p !== s.view.self && s.board.status[p]?.alive !== false)
+  );
+};

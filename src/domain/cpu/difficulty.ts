@@ -1,9 +1,9 @@
 import type { Board } from '../board';
-import type { Difficulty } from '../content';
+import type { CpuLineCategory, Difficulty } from '../content';
 import { chance, type Rng } from '../gm/rng';
 import { topLines } from '../inference/lines';
 import type { WeighedInference } from '../inference/weights';
-import type { Knowledge, PlayerId } from '../types';
+import type { Knowledge, PlayerId, RelationType } from '../types';
 import type { CpuIntent } from './intent';
 
 /**
@@ -25,6 +25,12 @@ export interface DifficultyProfile {
   readonly wolfVoteCap: number;
   /** 人狼が投票で仲間を守る（仲間を避け、吊られそうな仲間には合わせる）。 */
   readonly wolvesProtectMates: boolean;
+  /** 人狼が襲撃で、仲間を知っている見立てから本物の占い師・霊能者を見分ける（しなければ村人と同じ見立て）。 */
+  readonly wolvesReadClaims: boolean;
+  /** 騙る人狼が、1ラウンド待って、本物の占い師に対抗が出ていないときだけ名乗る割合。 */
+  readonly wolfWaitsToFake: number;
+  /** 騙りの占い師が、自分の言った結果に合わせて投票する。 */
+  readonly fakersStayTrue: boolean;
   /** 狂人が投票で白い人（村人らしい人）を狙う。 */
   readonly madmanTargetsWhites: boolean;
   /** 村人陣営の投票で、その日の投票宣言の多い人に寄せる重み（宣言の割合にかける）。 */
@@ -43,6 +49,9 @@ export const DIFFICULTY_PROFILES: Readonly<Record<Difficulty, DifficultyProfile>
     fakeRateScale: 0.1,
     wolfVoteCap: 0,
     wolvesProtectMates: false,
+    wolvesReadClaims: false,
+    wolfWaitsToFake: 0,
+    fakersStayTrue: false,
     madmanTargetsWhites: false,
     followCrowd: 1,
     powerPlay: false,
@@ -55,6 +64,9 @@ export const DIFFICULTY_PROFILES: Readonly<Record<Difficulty, DifficultyProfile>
     fakeRateScale: 1,
     wolfVoteCap: 0,
     wolvesProtectMates: true,
+    wolvesReadClaims: true,
+    wolfWaitsToFake: 0.5,
+    fakersStayTrue: true,
     madmanTargetsWhites: true,
     followCrowd: 0,
     powerPlay: false,
@@ -67,6 +79,9 @@ export const DIFFICULTY_PROFILES: Readonly<Record<Difficulty, DifficultyProfile>
     fakeRateScale: 1,
     wolfVoteCap: 1,
     wolvesProtectMates: true,
+    wolvesReadClaims: true,
+    wolfWaitsToFake: 1,
+    fakersStayTrue: true,
     madmanTargetsWhites: true,
     followCrowd: 0,
     powerPlay: true,
@@ -102,20 +117,29 @@ export function blunder(
   knowledge: Knowledge,
   rng: Rng,
   rate: number,
+  avoid?: ReadonlySet<CpuLineCategory>,
 ): CpuIntent {
   if (knowledge.role !== 'werewolf' || intent.mustSpeak || rate <= 0 || !chance(rng, rate)) return intent;
   const self = intent.self;
   const mates = knowledge.wolfMates ?? [];
   const alive = (p: PlayerId) => board.status[p]?.alive !== false;
+  // 同じ人への同じわざとは、1日に1回だけ（毎ラウンド同じ文をくり返さない。ADR 0024）
+  const today = (type: RelationType, to: PlayerId) =>
+    board.relations.some((r) => r.from === self && r.to === to && r.type === type && r.day === board.day);
   const suspectedMate = mates.find(
-    (m) => alive(m) && board.relations.some((r) => r.to === m && r.type === 'suspect'),
+    (m) =>
+      alive(m) &&
+      board.relations.some((r) => r.to === m && r.type === 'suspect') &&
+      !today('defend', m) &&
+      !today('suspect', m),
   );
-  if (suspectedMate !== undefined)
+  if (suspectedMate !== undefined && !avoid?.has('defend'))
     return { ...intent, category: 'defend', utterance: 'defend', target: suspectedMate, speak: true };
   const defended = board.relations
-    .filter((r) => r.from === self && r.type === 'defend' && alive(r.to))
+    .filter((r) => r.from === self && r.type === 'defend' && alive(r.to) && r.day < board.day)
+    .filter((r) => !today('suspect', r.to) && !today('defend', r.to))
     .at(-1);
-  if (defended)
+  if (defended && !avoid?.has('suspect'))
     return { ...intent, category: 'suspect', utterance: 'suspect', target: defended.to, speak: true };
   return intent;
 }
