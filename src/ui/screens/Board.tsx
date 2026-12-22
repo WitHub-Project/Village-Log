@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Link, useLocation, useParams } from 'wouter-preact';
+import { useLocation, useParams } from 'wouter-preact';
 import { loadBoard, saveBoardMemo, type LoadedBoard } from '@app/board/board';
-import { Card, Tag } from '../components';
+import { Card, ScreenSwitch, Tag } from '../components';
 import { useSwipe } from '../components/swipe';
 import { Page } from './Page';
 import s from './screens.module.css';
@@ -34,11 +34,12 @@ export function Board() {
   return (
     <Page title="盤面">
       {play && (
-        <nav aria-label="画面の切り替え">
-          <Link href={play} class={s['link']}>
-            ← プレイ画面へ（右へスワイプ）
-          </Link>
-        </nav>
+        <ScreenSwitch
+          links={[
+            { href: play, label: '← プレイ画面へ（右へスワイプ）' },
+            { href: `/game/${encodeURIComponent(id)}/log`, label: 'ログ' },
+          ]}
+        />
       )}
       <Card title="CO 表">
         {v.co.length === 0 ? (

@@ -10,7 +10,7 @@ import {
 } from '@app/solo/play';
 import { ADVICE_TYPE_LABELS } from '@app/advice/advise';
 import { roleLabel, SOLO_ROLES } from '@app/solo/setup';
-import { Avatar, Button, Card, ChatLog, Sheet, Tag } from '../components';
+import { Avatar, Button, Card, ChatLog, ScreenSwitch, Sheet, Tag } from '../components';
 import { SeatMap } from '../components/SeatMap';
 import { SpeechSetup } from '../components/SpeechSetup';
 import { useSwipe } from '../components/swipe';
@@ -77,6 +77,22 @@ export function SoloPlay() {
   return <Board play={open.play} id={id} />;
 }
 
+type ChatPlace = 'board' | 'text' | 'voice';
+
+/**
+ * iPhone の Safari は、ページの下端で跳ね返る（ゴムのように伸びる）と下のアドレスバーを広げ直す。
+ * ソロの対戦の間だけ、ページ全体の跳ね返りを止める（UX-10。バーそのものはブラウザが決めるので、止められるのは跳ね返りだけ）。
+ */
+function useNoBottomBounce() {
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset['noBounce'] = 'true';
+    return () => {
+      delete root.dataset['noBounce'];
+    };
+  }, []);
+}
+
 type Picker = 'suspect' | 'question' | 'declareVote' | 'co' | undefined;
 const PICKER_TITLE = {
   suspect: '誰を疑う？',
@@ -92,21 +108,33 @@ const FOLLOW_PX = 64;
  * 議論の枠を、新しい発言が出るたびに下へ送る（UX-09）。発言は枠の下に順に足されるので、
  * 読み返しているとき（下端から離れているとき）は動かさない。あなたの発言のときは必ず送る。
  */
-function useFollowChat(chat: SoloScreen['chat']) {
+function useFollowChat(chat: SoloScreen['chat'], place: string) {
   const box = useRef<HTMLElement>(null);
   const follow = useRef(true);
   const count = chat.length;
   const lastIsYou = chat[count - 1]?.you ?? false;
+  const shownAt = useRef(place);
+  /** 最後にこちらで送った位置。 */
+  const sentTo = useRef(0);
   useEffect(() => {
     const el = box.current;
-    if (!el || !(follow.current || lastIsYou)) return;
+    // 枠が別の場所（入力欄の上など）へ移ったときは作り直されるので、必ず下まで送る（UX-10）
+    const moved = shownAt.current !== place;
+    shownAt.current = place;
+    if (!el || !(moved || follow.current || lastIsYou)) return;
     // すぐに送る（なめらかに送ると、途中で次の発言が来たときに読み返し中と見分けられない）。動きは吹き出しが出す
     el.scrollTop = el.scrollHeight;
+    sentTo.current = el.scrollTop;
     follow.current = true;
-  }, [count, lastIsYou]);
+  }, [count, lastIsYou, place]);
   const onScroll = () => {
     const el = box.current;
-    if (el) follow.current = el.scrollHeight - el.scrollTop - el.clientHeight <= FOLLOW_PX;
+    if (!el) return;
+    // 送った位置より上へ戻したときだけ、読み返しとみなす。送った直後に次の発言が足されて
+    // 下端から離れて見えるだけのとき（こちらの送りがまだ追いついていないとき）は、送り続ける
+    const up = el.scrollTop < sentTo.current - 1;
+    follow.current = !up || el.scrollHeight - el.scrollTop - el.clientHeight <= FOLLOW_PX;
+    if (follow.current) sentTo.current = Math.min(sentTo.current, el.scrollTop);
   };
   return { box, onScroll };
 }
@@ -124,9 +152,12 @@ function Board({ play, id }: { readonly play: Play; readonly id: string }) {
   const board = `/game/${encodeURIComponent(id)}/board`;
   useSwipe(() => navigate(board));
   useEffect(() => play.screen.subscribe(setScreen), [play]);
-  const follow = useFollowChat(screen.chat);
+  useNoBottomBounce();
   const w = screen.awaiting;
   const talk = w.kind === 'talk' && screen.youAlive;
+  /** 議論の枠を出す場所。あなたの番は、使っている入力（手入力か声）のすぐ上に浮かせて出す（UX-10）。 */
+  const chatAt: ChatPlace = !talk ? 'board' : talkByVoice && screen.voice ? 'voice' : 'text';
+  const follow = useFollowChat(screen.chat, chatAt);
   // 声で話す欄を出している間だけ、マイクを開いておく
   const listening = talk && talkByVoice && screen.voice?.ready === true;
   useEffect(() => {
@@ -146,6 +177,22 @@ function Board({ play, id }: { readonly play: Play; readonly id: string }) {
     setNotice('');
     run(() => play.question(target, body));
   };
+  const when = `${screen.day}日目・${PHASE[screen.phase] ?? screen.phase}${
+    w.kind === 'talk' ? `（${screen.round + 1}/${screen.rounds}ラウンド）` : ''
+  }`;
+  /** 議論の枠と、その下のいまの状況（日目・ラウンド・あなたの役職。UX-10）。 */
+  const chatBox = (
+    <div class={chatAt === 'board' ? s['chatFrame'] : `${s['chatFrame']} ${s['chatPopup']}`} data-at={chatAt}>
+      <section aria-label="議論" class={s['chat']} tabIndex={0} ref={follow.box} onScroll={follow.onScroll}>
+        {screen.chat.length === 0 ? <p class={s['muted']}>まだ発言はありません。</p> : null}
+        <ChatLog label="議論のログ" bubbles items={screen.chat.map((c) => ({ ...c, speaker: c.name }))} />
+      </section>
+      <p class={s['chatStatus']}>
+        <span>{when}</span>
+        <Tag tone="advice">あなたは{screen.yourRoleLabel}</Tag>
+      </p>
+    </div>
+  );
   const correct = () =>
     run(async () => {
       const back = await play.correct();
@@ -157,15 +204,14 @@ function Board({ play, id }: { readonly play: Play; readonly id: string }) {
 
   return (
     <Page title="ソロの対戦">
-      <nav aria-label="画面の切り替え" class={s['switch']}>
-        <Link href={board}>盤面へ →（左へスワイプ）</Link>
-        <Link href={`/game/${encodeURIComponent(id)}/log`}>ログ</Link>
-      </nav>
+      <ScreenSwitch
+        links={[
+          { href: board, label: '盤面へ →（左へスワイプ）' },
+          { href: `/game/${encodeURIComponent(id)}/log`, label: 'ログ' },
+        ]}
+      />
       <section class={s['status']} aria-label="いまの状況">
-        <span>
-          {screen.day}日目・{PHASE[screen.phase] ?? screen.phase}
-          {w.kind === 'talk' && `（${screen.round + 1}/${screen.rounds}ラウンド）`}
-        </span>
+        <span>{when}</span>
         <Tag tone="advice">あなたは{screen.yourRoleLabel}</Tag>
         {screen.mode === 'practice' && <Tag>練習</Tag>}
         {screen.mates.length > 0 && <span class={s['muted']}>仲間: {screen.mates.join('・')}</span>}
@@ -222,10 +268,7 @@ function Board({ play, id }: { readonly play: Play; readonly id: string }) {
         ))}
       </ul>
 
-      <section aria-label="議論" class={s['chat']} tabIndex={0} ref={follow.box} onScroll={follow.onScroll}>
-        {screen.chat.length === 0 ? <p class={s['muted']}>まだ発言はありません。</p> : null}
-        <ChatLog label="議論のログ" bubbles items={screen.chat.map((c) => ({ ...c, speaker: c.name }))} />
-      </section>
+      {chatAt === 'board' && chatBox}
 
       {screen.pending.map((p) => (
         <div key={p.id} class={s['confirm']} role="group" aria-label="確認">
@@ -274,6 +317,7 @@ function Board({ play, id }: { readonly play: Play; readonly id: string }) {
               {notice}
             </p>
           )}
+          {chatAt === 'text' && chatBox}
           <form
             class={s['input']}
             onSubmit={(e) => {
@@ -318,6 +362,7 @@ function Board({ play, id }: { readonly play: Play; readonly id: string }) {
             </p>
           )}
           {screen.voice.notice && <p role="alert">{screen.voice.notice}</p>}
+          {chatAt === 'voice' && chatBox}
           <SeatMap
             seats={screen.voice.seats}
             players={screen.players.map((p) => ({
@@ -351,12 +396,12 @@ function Board({ play, id }: { readonly play: Play; readonly id: string }) {
       )}
 
       {w.kind === 'talk' && (
-        <div class={s['buttons']}>
-          <Button variant="primary" disabled={busy} onClick={() => run(() => play.next())}>
-            次へ
-          </Button>
+        <div class={s['advance']}>
           <Button disabled={busy} onClick={() => run(() => play.toVote())}>
             投票へ
+          </Button>
+          <Button variant="primary" disabled={busy} onClick={() => run(() => play.next())}>
+            次へ
           </Button>
         </div>
       )}

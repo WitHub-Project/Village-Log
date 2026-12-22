@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { useParams } from 'wouter-preact';
+import { useLocation, useParams } from 'wouter-preact';
 import {
   loadLog,
   reassignSpeaker,
@@ -9,7 +9,8 @@ import {
   type LogItem,
   type LogTag,
 } from '@app/log/log';
-import { Button, IconButton, Sheet, Tag } from '../components';
+import { Button, IconButton, ScreenSwitch, Sheet, Tag } from '../components';
+import { useSwipe } from '../components/swipe';
 import { Page } from './Page';
 import s from './screens.module.css';
 
@@ -22,6 +23,11 @@ export function Log() {
   const [speakerOf, setSpeakerOf] = useState<LogItem | undefined>();
   const reload = () => void loadLog(id).then((l) => setLog(l ?? null));
   useEffect(reload, [id]);
+  const [, navigate] = useLocation();
+  const gid = encodeURIComponent(id);
+  const play = log ? `/${log.pillar}/${gid}` : undefined;
+  // 盤面と同じく、右へスワイプでプレイ画面へ戻る（UX-10）
+  useSwipe(undefined, play ? () => navigate(play) : undefined);
 
   if (log === undefined) return <Page title="ログ" />;
   if (log === null)
@@ -33,6 +39,15 @@ export function Log() {
   const items = who === 'all' ? log.items : log.items.filter((i) => i.speaker === who);
   return (
     <Page title="ログ">
+      {play && (
+        <ScreenSwitch
+          links={[
+            { href: play, label: '← プレイ画面へ（右へスワイプ）' },
+            { href: `/game/${gid}/board`, label: '盤面' },
+          ]}
+          hint="プレイ画面に戻るには、「← プレイ画面へ」を押すか、画面を右へスワイプします。"
+        />
+      )}
       <label class={s['field']}>
         プレイヤーで絞り込む
         <select value={who} onChange={(e) => setWho(e.currentTarget.value)}>

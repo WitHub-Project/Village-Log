@@ -97,3 +97,12 @@ a {
     transition: none !important;
   }
 }
+
+/*
+ * ソロの対戦の間は、ページ全体の跳ね返りを止める（UX-10）。iPhone の Safari は、下端で跳ね返ると
+ * 下のアドレスバーを広げ直すため。バーを出すかどうかはブラウザが決めるので、ページから止められるのはここまで。
+ */
+html[data-no-bounce],
+html[data-no-bounce] body {
+  overscroll-behavior-y: none;
+}

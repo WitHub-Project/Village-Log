@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes, ComponentChildren } from 'preact';
 import { useEffect, useId, useRef } from 'preact/hooks';
+import { Link } from 'wouter-preact';
 import s from './components.module.css';
 
 /** 画面の部品（UI-01。仕様 8.1）。押せるものは48px以上。色は CSS 変数（global.css）。 */
@@ -18,6 +19,46 @@ export function Button({ variant = 'secondary', type = 'button', children, ...re
     <button type={type} class={cls} {...rest}>
       {children}
     </button>
+  );
+}
+
+/** ボタンの見た目のリンク（画面の切り替えなど。中身は移動なのでリンクのまま）。 */
+export function LinkButton({
+  href,
+  children,
+}: {
+  readonly href: string;
+  readonly children: ComponentChildren;
+}) {
+  return (
+    <Link href={href} class={s['linkButton']}>
+      {children}
+    </Link>
+  );
+}
+
+/**
+ * プレイ画面・盤面・ログの切り替え（UX-10）。どの画面でも同じボタンの並びにし、
+ * hint があれば下に戻り方を書く。
+ */
+export function ScreenSwitch({
+  links,
+  hint,
+}: {
+  readonly links: readonly { readonly href: string; readonly label: string }[];
+  readonly hint?: string;
+}) {
+  return (
+    <nav aria-label="画面の切り替え" class={s['screenSwitch']}>
+      <div class={s['screenSwitchButtons']}>
+        {links.map((l) => (
+          <LinkButton key={l.href} href={l.href}>
+            {l.label}
+          </LinkButton>
+        ))}
+      </div>
+      {hint && <p class={s['screenSwitchHint']}>{hint}</p>}
+    </nav>
   );
 }
 
