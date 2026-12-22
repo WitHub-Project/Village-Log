@@ -135,6 +135,11 @@ test('「投票へ」を押し間違えても、投票する前なら「← プ�
   await expect(
     page.getByRole('region', { name: '1日目の投票の結果' }).getByRole('list', { name: '全員の投票先' }),
   ).toContainText('あなた → レン');
+
+  // 遊んでいる途中の盤面にも、いま入った票が出る（UX-14）
+  await page.goto('/#/game/vote-back/board');
+  const voted = page.getByRole('region', { name: '投票の結果' }).getByRole('list', { name: '1日目の投票' });
+  await expect(voted.getByRole('listitem').filter({ hasText: /^レン \d票/ })).toContainText('あなた');
 });
 
 test('人狼のときは、仲間の CPU の襲撃の希望を見ながら襲撃先を選ぶ', async ({ page }) => {

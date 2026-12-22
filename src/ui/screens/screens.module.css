@@ -215,6 +215,46 @@
   align-items: center;
   gap: var(--space-1) var(--space-2);
 }
+/* 投票の結果（UX-14）: 左に入れられた人と票数、右に入れた人 */
+.voteRound + .voteRound {
+  margin-top: var(--space-4);
+}
+.voteRound h3 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-size);
+  color: var(--color-text-strong);
+}
+.voteRound ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.voteRound li {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: var(--space-1) var(--space-3);
+  align-items: baseline;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.voteRound p {
+  margin: var(--space-2) 0 0;
+}
+.voteTarget {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  overflow-wrap: anywhere;
+}
+.voters {
+  color: var(--color-muted);
+  overflow-wrap: anywhere;
+}
+/* 名前の途中で折り返さない */
+.voters > span:not(.visuallyHidden) {
+  display: inline-block;
+}
 .name {
   color: var(--color-text-strong);
 }
