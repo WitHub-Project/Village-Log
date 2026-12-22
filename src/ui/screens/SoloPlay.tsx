@@ -280,6 +280,7 @@ function Board({ play, id }: { readonly play: Play; readonly id: string }) {
           screen={screen}
           onDecide={(c) => run(() => (w.kind === 'vote' ? play.vote(c) : play.night(c)))}
           onReadBack={() => setReading(true)}
+          onBack={screen.canBackToTalk ? () => run(() => play.backToTalk()) : undefined}
         />
       ) : (
         <>

@@ -13,7 +13,7 @@ import { REAL_ROLES } from '@app/real/setup';
 import type { Review as ReviewData } from '@app/review/review';
 import { ADVICE_TYPE_LABELS } from '@app/advice/advise';
 import { roleLabel } from '@app/solo/setup';
-import { Button, Card, Tag } from '../components';
+import { Button, Card, LinkButton, Tag } from '../components';
 import { Page } from './Page';
 import s from './screens.module.css';
 
@@ -129,6 +129,11 @@ export function Review() {
         </Card>
       )}
       {load?.kind === 'ready' && load.pillar === 'solo' && stats && <Stats stats={stats} />}
+      {load?.kind === 'ready' && load.pillar === 'solo' && (
+        <div class={s['buttons']}>
+          <LinkButton href="/solo/new">もう一度遊ぶ</LinkButton>
+        </div>
+      )}
     </Page>
   );
 }

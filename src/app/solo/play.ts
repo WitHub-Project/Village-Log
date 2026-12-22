@@ -75,6 +75,8 @@ export interface SoloScreen {
   readonly playerCount: number;
   /** あなたの直前の発言を訂正できる（そのあと誰もまだ話していない）。 */
   readonly canCorrect: boolean;
+  /** 投票の画面から議論へ戻れる（決選でなく、まだ誰も投票していない。UX-12）。 */
+  readonly canBackToTalk: boolean;
   readonly day: number;
   readonly phase: string;
   readonly round: number;
@@ -150,6 +152,8 @@ export interface SoloPlay {
   confirm(id: string, yes: boolean): Promise<void>;
   next(): Promise<void>;
   toVote(): Promise<void>;
+  /** 投票の画面から議論へ戻る（押し間違えた「投票へ」の取り消し。UX-12）。 */
+  backToTalk(): Promise<void>;
   vote(target: string): Promise<void>;
   night(target: string): Promise<void>;
   close(): void;
@@ -529,6 +533,7 @@ function createPlay(opts: {
       })),
       playerCount: v.players.length,
       canCorrect: lastMine.value !== undefined && v.awaiting.kind === 'talk',
+      canBackToTalk: v.awaiting.kind === 'vote' && v.phase === 'vote',
       day: v.day,
       phase: v.phase,
       round: v.round,
@@ -771,6 +776,7 @@ function createPlay(opts: {
         await session.toVote();
       }),
     ),
+    backToTalk: act(() => session.backToTalk()),
     vote: moving(act((t: string) => session.vote(t as PlayerId))),
     night: moving(act((t: string) => session.night(t as PlayerId))),
     close() {

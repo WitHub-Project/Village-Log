@@ -258,6 +258,10 @@ export class SoloSession {
   toVote(): Promise<void> {
     return this.#run({ type: 'toVote' }, { discardPrefetch: true });
   }
+  /** 投票の前に議論へ戻る（UX-12）。 */
+  backToTalk(): Promise<void> {
+    return this.#run({ type: 'backToTalk' });
+  }
   vote(target: PlayerId): Promise<void> {
     return this.#run({ type: 'vote', target });
   }

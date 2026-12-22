@@ -300,6 +300,12 @@ button.person {
   grid-template-columns: auto 1fr;
   gap: var(--space-2);
 }
+/* 投票の画面: 「← プレイ画面へ」と「議論を読み返す」を同じ幅で並べる（UX-12） */
+.backRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
 .muted {
   margin: 0;
   color: var(--color-muted);

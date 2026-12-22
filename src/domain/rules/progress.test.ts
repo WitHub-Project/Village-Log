@@ -30,6 +30,7 @@ describe('段階の遷移（設計 4.2 の表の全行）', () => {
       at(3, 'ended'),
     ],
     ['day → vote', at(1, 'day'), { type: 'startVote' }, at(1, 'vote')],
+    ['vote → day（投票の前に議論へ戻る。UX-12）', at(2, 'vote'), { type: 'backToTalk' }, at(2, 'day')],
     [
       'vote → execution（最多が1人）',
       at(1, 'vote'),
@@ -91,6 +92,7 @@ describe('段階の遷移（設計 4.2 の表の全行）', () => {
         { type: 'endNight' },
         { type: 'endMorning', winner: null },
         { type: 'startVote' },
+        { type: 'backToTalk' },
         { type: 'countVotes', outcome: { kind: 'noExecution' } },
         { type: 'endExecution', winner: null },
       ];

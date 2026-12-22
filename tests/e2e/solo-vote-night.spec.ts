@@ -69,12 +69,15 @@ test('投票: 生存者から選び、全員の投票先と票数・処刑を発
     await expect(result).not.toContainText('処刑されました');
     const runoff = page.getByRole('region', { name: '投票する人を選ぶ' });
     await expect(runoff.getByRole('button')).toHaveCount(tied);
+    // 決選はもう票が入っているので、議論には戻れない（UX-12）
+    await expect(page.getByRole('button', { name: '← プレイ画面へ' })).toHaveCount(0);
     await choose(page, '投票する人を選ぶ');
     await expect(page.getByRole('region', { name: '1日目の決選投票の結果' })).toBeVisible();
   } else await expect(result).toContainText(/さんが処刑されました。/);
 
   const night = page.getByRole('region', { name: '占う人を選ぶ' });
   await expect(night).toBeVisible();
+  await expect(page.getByRole('button', { name: '← プレイ画面へ' })).toHaveCount(0);
   await expectNoA11yViolations(page);
   await choose(page, '占う人を選ぶ');
   // 朝の知らせ: 昨夜のできごと・残りの人数・きのうの投票（UX-11）
@@ -92,6 +95,46 @@ test('投票: 生存者から選び、全員の投票先と票数・処刑を発
     .poll(() => chat.evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight))
     .toBeLessThan(4);
   await expect(page.getByRole('region', { name: 'いまの状況' })).toContainText('2日目');
+});
+
+test('「投票へ」を押し間違えても、投票する前なら「← プレイ画面へ」で議論に戻れる（UX-12）', async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await start(page, 'vote-back', 'villager');
+  const status = page.getByRole('region', { name: 'いまの状況' });
+  const log = page
+    .getByRole('region', { name: '議論', exact: true })
+    .getByRole('list', { name: '議論のログ' });
+  await page.getByRole('button', { name: 'みんなの話を聞く' }).click();
+  await expect.poll(() => log.getByRole('listitem').count()).toBeGreaterThan(0);
+  // 話し終わるまで待つ（話している間はボタンの名前が変わる）
+  await expect(page.getByRole('button', { name: 'みんなの話を聞く' })).toBeEnabled();
+  const said = await log.getByRole('listitem').count();
+  await page.getByRole('button', { name: '投票へ' }).click();
+  const vote = page.getByRole('region', { name: '投票する人を選ぶ' });
+  await expect(vote).toBeVisible();
+  await expect(status).toContainText('1日目・投票');
+  // 顔を選んでいても、決める前なら戻れる
+  await vote.getByRole('button', { name: 'タク' }).click();
+  const back = page.getByRole('button', { name: '← プレイ画面へ' });
+  await expectNoA11yViolations(page);
+  await back.click();
+
+  // 議論の画面に、それまでの発言のまま戻る。投票はまだしていない
+  await expect(vote).toHaveCount(0);
+  await expect(status).toContainText('1日目・議論');
+  await expect(page.getByRole('region', { name: '発言する' })).toBeVisible();
+  await expect(log.getByRole('listitem')).toHaveCount(said);
+  await expect(page.getByRole('button', { name: 'みんなの話を聞く' })).toBeEnabled();
+
+  // もう一度「投票へ」から投票できる
+  await page.getByRole('button', { name: '投票へ' }).click();
+  await choose(page, '投票する人を選ぶ', 'レン');
+  await expect(page.getByRole('region', { name: '1日目の投票の結果' })).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: '1日目の投票の結果' }).getByRole('list', { name: '全員の投票先' }),
+  ).toContainText('あなた → レン');
 });
 
 test('人狼のときは、仲間の CPU の襲撃の希望を見ながら襲撃先を選ぶ', async ({ page }) => {
