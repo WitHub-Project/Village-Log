@@ -54,3 +54,29 @@ export async function record(page: Page, kind: string): Promise<void> {
   if (await open.isVisible()) await open.click();
   await group.getByRole('button', { name: kind }).click();
 }
+
+/**
+ * iPhone の Safari の下のバーが縮んだときを、画面の高さを伸ばして真似る（UX-13）。小さいほうの画面の高さ（svh）は
+ * 実機ではバーが動いても変わらないので、--svh を固定する。伸ばし、縮め、
+ * 下端までの長さがどちらでも変わらないことを確かめる（変わると、下端にいる画面が戻される）。
+ */
+export async function expectSteadyBottom(page: Page): Promise<void> {
+  const small = { width: 390, height: 664 };
+  await page.setViewportSize(small);
+  await page.evaluate(
+    (h) => document.documentElement.style.setProperty('--svh', `${h / 100}px`),
+    small.height,
+  );
+  const toBottom = () =>
+    page.evaluate(() => {
+      const root = document.documentElement;
+      return Math.round(root.scrollHeight - root.clientHeight);
+    });
+  const before = await toBottom();
+  expect(before).toBeGreaterThan(0);
+  for (const height of [small.height + 100, small.height]) {
+    await page.setViewportSize({ width: small.width, height });
+    await expect.poll(() => page.evaluate(() => window.innerHeight)).toBe(height);
+    expect(Math.abs((await toBottom()) - before), `下端までの長さ（高さ ${height}）`).toBeLessThanOrEqual(1);
+  }
+}

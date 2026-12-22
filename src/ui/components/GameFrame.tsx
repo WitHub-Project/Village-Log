@@ -1,13 +1,28 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { Link } from 'wouter-preact';
 import { Icon, type IconName } from './Icon';
 import s from './game.module.css';
 
 /**
+ * iPhone の Safari は、ページの下端で跳ね返る（ゴムのように伸びる）と下のアドレスバーを広げ直す。
+ * プレイ画面の間だけ、ページ全体の跳ね返りを止める（UX-10・UX-13。バーそのものはブラウザが決める）。
+ */
+function useNoBottomBounce() {
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.dataset['noBounce'] = 'true';
+    return () => {
+      delete root.dataset['noBounce'];
+    };
+  }, []);
+}
+
+/**
  * プレイ画面の枠（UX-11。ADR 0020）。ロゴのヘッダーの下に、画面いっぱい（100dvh）の枠を置く。
  * 開いたらヘッダーの分だけ送っておくので、枠がちょうど画面に収まる。ページの下端が枠の下端なので、
  * iPhone の Safari で下まで送ると、下のバーが縮んだぶんだけ枠が広がる（ADR 0019 の4を引き継ぐ）。
+ * 中身が1画面より長いときも、バーが縮んだぶんだけページが長くなるようにする（--bar-slack。ADR 0022）。
  */
 export function GameFrame({
   title,
@@ -20,6 +35,7 @@ export function GameFrame({
   readonly children: ComponentChildren;
 }) {
   const ref = useRef<HTMLElement>(null);
+  useNoBottomBounce();
   useEffect(() => {
     document.title = `${title} | Village Log`;
     ref.current?.scrollIntoView({ block: 'start' });

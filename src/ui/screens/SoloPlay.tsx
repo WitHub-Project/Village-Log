@@ -11,7 +11,7 @@ import {
 } from '@app/solo/play';
 import { ADVICE_TYPE_LABELS } from '@app/advice/advise';
 import { roleLabel, SOLO_ROLES } from '@app/solo/setup';
-import { Button, Card, ChatLog, IconButton, LinkButton, Sheet } from '../components';
+import { Button, Card, ChatLog, LinkButton, Sheet } from '../components';
 import { GameFrame, GameHead, RoundDots } from '../components/GameFrame';
 import { Icon } from '../components/Icon';
 import { VillageScene } from '../components/Scene';
@@ -80,20 +80,6 @@ export function SoloPlay() {
       </Page>
     );
   return <Board play={open.play} id={id} />;
-}
-
-/**
- * iPhone の Safari は、ページの下端で跳ね返る（ゴムのように伸びる）と下のアドレスバーを広げ直す。
- * ソロの対戦の間だけ、ページ全体の跳ね返りを止める（UX-10。バーそのものはブラウザが決めるので、止められるのは跳ね返りだけ）。
- */
-function useNoBottomBounce() {
-  useEffect(() => {
-    const root = document.documentElement;
-    root.dataset['noBounce'] = 'true';
-    return () => {
-      delete root.dataset['noBounce'];
-    };
-  }, []);
 }
 
 type Picker = 'suspect' | 'question' | 'declareVote' | 'co' | undefined;
@@ -187,7 +173,6 @@ function Board({ play, id }: { readonly play: Play; readonly id: string }) {
   const board = `/game/${encodeURIComponent(id)}/board`;
   useSwipe(() => navigate(board));
   useEffect(() => play.screen.subscribe(setScreen), [play]);
-  useNoBottomBounce();
   const w = screen.awaiting;
   const talk = w.kind === 'talk' && screen.youAlive;
   const choosing = w.kind === 'vote' || w.kind === 'night';
@@ -360,15 +345,20 @@ function Board({ play, id }: { readonly play: Play; readonly id: string }) {
                 </Button>
               )}
               {voice && (
-                <section aria-label="声で話す" class={s['voice']} data-voice>
-                  <p class={g['muted']}>押して話します。人の方へ滑らせると、その人への質問になります。</p>
-                  <SpeechSetup state={voice.speech} onPrepare={() => run(() => play.voicePrepare())} />
-                  {voice.recording && (
-                    <p role="status" class={g['muted']}>
-                      端末内で処理中・保存しません
+                <section aria-label="音声入力" class={s['voice']} data-voice>
+                  {/* 録音中・聞き取れないときの文は説明と同じ場所に出す（行が増え減りすると、押すたびに下端が動く。UX-13） */}
+                  <div class={s['voiceHint']}>
+                    <p class={g['muted']} data-off={voice.recording || voice.notice ? 'true' : undefined}>
+                      押して話します。人の方へ滑らせると、その人への質問になります。
                     </p>
-                  )}
-                  {voice.notice && <p role="alert">{voice.notice}</p>}
+                    {voice.recording && (
+                      <p role="status" class={g['muted']}>
+                        端末内で処理中・保存しません
+                      </p>
+                    )}
+                    {!voice.recording && voice.notice && <p role="alert">{voice.notice}</p>}
+                  </div>
+                  <SpeechSetup state={voice.speech} onPrepare={() => run(() => play.voicePrepare())} />
                   <SeatMap
                     seats={voice.seats}
                     players={screen.players.map((p) => ({
@@ -393,7 +383,7 @@ function Board({ play, id }: { readonly play: Play; readonly id: string }) {
               <div class={g['inputRow']}>
                 {voice ? (
                   <Button variant="ghost" aria-expanded={true} onClick={() => setTalkByVoice(false)}>
-                    声で話すのをやめる
+                    音声入力をやめる
                   </Button>
                 ) : (
                   <>
@@ -421,9 +411,10 @@ function Board({ play, id }: { readonly play: Play; readonly id: string }) {
                       </Button>
                     </form>
                     {screen.voice && (
-                      <IconButton label="声で話す" aria-expanded={false} onClick={() => setTalkByVoice(true)}>
-                        <Icon name="mic" />
-                      </IconButton>
+                      <Button aria-expanded={false} onClick={() => setTalkByVoice(true)}>
+                        <Icon name="mic" size={20} />
+                        音声入力
+                      </Button>
                     )}
                   </>
                 )}

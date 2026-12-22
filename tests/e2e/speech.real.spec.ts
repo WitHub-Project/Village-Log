@@ -110,8 +110,8 @@ test('モデルを取って読み込み、押して話した声が発言のロ�
     },
   ]);
   await page.goto(`/#/solo/${id}`);
-  await page.getByRole('button', { name: '声で話す' }).click();
-  const panel = page.getByRole('region', { name: '声で話す' });
+  await page.getByRole('button', { name: '音声入力', exact: true }).click();
+  const panel = page.getByRole('region', { name: '音声入力', exact: true });
   await panel.getByRole('button', { name: '音声入力を始める' }).click();
   await expect(talk).toBeEnabled({ timeout: 60_000 });
   await expect.poll(liveMics).toBe(1);
@@ -120,7 +120,7 @@ test('モデルを取って読み込み、押して話した声が発言のロ�
     timeout: 20_000,
   });
   expect(models.length).toBe(before);
-  await page.getByRole('button', { name: '声で話すのをやめる' }).click();
+  await page.getByRole('button', { name: '音声入力をやめる' }).click();
   await expect.poll(liveMics).toBe(0);
 
   // 設定から消せる

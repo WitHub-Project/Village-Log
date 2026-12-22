@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { putRecords } from './db';
-import { expectNoA11yViolations, record, withRealSettings } from './fixtures';
+import { expectNoA11yViolations, expectSteadyBottom, record, withRealSettings } from './fixtures';
 
 const NAMES = ['たく', 'あや', 'けん', 'みお', 'りく', 'ゆい', 'そう', 'はる', 'なな'];
 const seg = (text: string, confidence = 0.95) => ({ text, confidence, startMs: 0, endMs: 900 });
@@ -180,4 +180,16 @@ test('音声認識のエンジンがない端末では、音声入力は使え�
   await expect(
     controls.getByRole('group', { name: '手入力' }).getByRole('button', { name: 'CO' }),
   ).toBeEnabled();
+});
+
+test('リアルのプレイ画面でも跳ね返りを止め、Safari の下のバーが動いてもページの下端がずれない（UX-13）', async ({
+  page,
+}) => {
+  await startVillage(page);
+  await expect(page.getByRole('button', { name: /押して話す/ })).toBeEnabled();
+  const bounce = () => page.evaluate(() => getComputedStyle(document.documentElement).overscrollBehaviorY);
+  await expect.poll(bounce).toBe('none');
+  await expectSteadyBottom(page);
+  await page.getByRole('link', { name: 'ホームへ' }).click();
+  await expect.poll(bounce).not.toBe('none');
 });

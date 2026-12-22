@@ -12,7 +12,11 @@
 .fit {
   height: max(100dvh, 520px);
 }
-/* 声で話すときは座席マップが入るので、収まらなければページを送る */
+/*
+ * 音声入力のときは座席マップが入るので、収まらなければページを送る。中身の高さは --svh で決め、
+ * iPhone の Safari の下のバーが縮んだ分は議論の枠だけで受ける。ページの下端までの長さがバーの出入りで
+ * 変わらないので、下端で画面が戻されない（UX-13。ADR 0022）
+ */
 .fit:has([data-voice]) {
   height: auto;
 }
@@ -218,13 +222,18 @@ button.person {
   flex: 1 1 0;
   min-height: 140px;
   overflow-y: auto;
+  /*
+   * 発言が増えて枠の中を送ったとき、Safari が「読んでいた所」を追ってページのほうを上へ送るのを止める。
+   * ページが上へ動くと、下のバーも広がる（UX-13。ADR 0022）。枠の中の送りは ChatFrame が決める
+   */
+  overflow-anchor: none;
   overscroll-behavior: contain;
   box-sizing: border-box;
   padding: var(--space-3);
 }
 .fit:has([data-voice]) .chat {
   flex: none;
-  height: max(26dvh, 180px);
+  height: calc(max(26 * var(--svh), 180px) + var(--bar-slack));
 }
 /* 少ないときも、いちばん新しい発言が入力のすぐ上に来る */
 .chatInner {
@@ -268,6 +277,27 @@ button.person {
 .inputRow {
   display: flex;
   gap: var(--space-2);
+}
+/* 音声入力のボタン: マイクの絵と文字を並べる。幅の狭い画面では縦に積む（UX-13） */
+.inputRow > button {
+  flex: none;
+  gap: 6px;
+  padding: 0 var(--space-3);
+  font-size: var(--font-size-small);
+  white-space: nowrap;
+}
+.inputRow > button svg {
+  flex: none;
+  color: var(--color-primary);
+}
+@media (max-width: 359px) {
+  .inputRow > button {
+    flex-direction: column;
+    gap: 0;
+    padding: 0 var(--space-2);
+    font-size: 12px;
+    line-height: 1.3;
+  }
 }
 .inputRow form {
   flex: 1;
@@ -330,7 +360,7 @@ button.person {
 .advice > div {
   flex: 1;
   min-width: 0;
-  max-height: 30dvh;
+  max-height: calc(30 * var(--svh));
   overflow-y: auto;
   padding: var(--space-1) 0;
   display: grid;
