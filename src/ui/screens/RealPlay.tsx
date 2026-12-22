@@ -237,9 +237,16 @@ function Table({
           </div>
         </div>
       </div>
+      {manual === 'vote' && (
+        <VoteSheet
+          screen={screen}
+          onClose={() => setManual(undefined)}
+          onSubmit={(m) => run(() => play.manual(m))}
+        />
+      )}
       <ManualSheet
         key={manual ?? 'none'}
-        kind={manual}
+        kind={manual === 'vote' ? undefined : manual}
         screen={screen}
         onClose={() => setManual(undefined)}
         onSubmit={(m) => {
@@ -290,13 +297,95 @@ function Table({
   );
 }
 
+/**
+ * 投票の記録（UX-16。ADR 0027）。投票先を先に選び、その人に投票した人をまとめて選ぶ。
+ * 記録しても閉じず、続けて次の投票先の票を入れられる。入れ直した人の票は、後のものになる。
+ */
+function VoteSheet({
+  screen,
+  onClose,
+  onSubmit,
+}: {
+  readonly screen: RealScreen;
+  readonly onClose: () => void;
+  readonly onSubmit: (m: ManualInput) => void;
+}) {
+  const alive = screen.players.filter((p) => p.alive);
+  const [target, setTarget] = useState('');
+  const [picked, setPicked] = useState<readonly string[]>([]);
+  const by = picked.filter((id) => id !== target);
+  const ready = target !== '' && by.length > 0;
+  const nameOf = (id: string) => screen.players.find((p) => p.id === id)?.name ?? id;
+  const voted = new Map(screen.view.votes.map((v) => [v.by, v.target]));
+  return (
+    <Sheet
+      open
+      title={`${MANUAL_LABEL.vote}を記録する`}
+      onClose={onClose}
+      actions={
+        <>
+          <Button onClick={onClose}>閉じる</Button>
+          <Button
+            variant="primary"
+            disabled={!ready}
+            onClick={() => {
+              if (!ready) return;
+              onSubmit({ kind: 'vote', by, target });
+              setTarget('');
+              setPicked([]);
+            }}
+          >
+            記録する
+          </Button>
+        </>
+      }
+    >
+      <label class={s['field']}>
+        投票先
+        <select value={target} onChange={(e) => setTarget(e.currentTarget.value)}>
+          <option value="">選んでください</option>
+          {alive.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <fieldset class={s['voters']}>
+        <legend>投票した人（何人でも選べます）</legend>
+        <div class={s['voterGrid']}>
+          {alive.map((p) => {
+            const to = voted.get(p.id);
+            return (
+              <button
+                key={p.id}
+                type="button"
+                class={s['voter']}
+                aria-pressed={by.includes(p.id)}
+                disabled={p.id === target}
+                onClick={() => setPicked(by.includes(p.id) ? by.filter((id) => id !== p.id) : [...by, p.id])}
+              >
+                <span>{p.name}</span>
+                {to !== undefined && <small>→ {nameOf(to)}</small>}
+              </button>
+            );
+          })}
+        </div>
+      </fieldset>
+      <p role="status" class={s['muted']}>
+        きょうの票: {alive.filter((p) => voted.has(p.id)).length}/{alive.length}人を記録しました
+      </p>
+    </Sheet>
+  );
+}
+
 function ManualSheet({
   kind,
   screen,
   onClose,
   onSubmit,
 }: {
-  readonly kind: Manual | undefined;
+  readonly kind: Exclude<Manual, 'vote'> | undefined;
   readonly screen: RealScreen;
   readonly onClose: () => void;
   readonly onSubmit: (m: ManualInput) => void;
@@ -314,7 +403,6 @@ function ManualSheet({
     if (!ready) return;
     if (kind === 'co') onSubmit({ kind, by, role: role as (typeof REAL_ROLES)[number] });
     else if (kind === 'divine' || kind === 'medium') onSubmit({ kind, by, target, result });
-    else if (kind === 'vote') onSubmit({ kind, by, target });
     else onSubmit({ kind, target });
   };
   const who = (label: string, value: string, set: (v: string) => void, list = alive) => (
@@ -341,8 +429,7 @@ function ManualSheet({
         </Button>
       }
     >
-      {needsBy &&
-        who(kind === 'vote' ? '投票した人' : kind === 'co' ? 'CO した人' : '結果を出した人', by, setBy)}
+      {needsBy && who(kind === 'co' ? 'CO した人' : '結果を出した人', by, setBy)}
       {kind === 'co' && (
         <label class={s['field']}>
           役職
@@ -357,13 +444,7 @@ function ManualSheet({
       )}
       {needsTarget &&
         who(
-          kind === 'execute'
-            ? '処刑された人'
-            : kind === 'attack'
-              ? '襲撃された人'
-              : kind === 'vote'
-                ? '投票先'
-                : '対象',
+          kind === 'execute' ? '処刑された人' : kind === 'attack' ? '襲撃された人' : '対象',
           target,
           setTarget,
         )}

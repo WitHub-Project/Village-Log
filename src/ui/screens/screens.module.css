@@ -292,26 +292,10 @@
   font-size: var(--font-size);
   color: var(--color-text-strong);
 }
-.seatMap {
-  width: 100%;
-  max-width: 320px;
-  display: block;
-  margin: var(--space-2) auto;
-}
-.seatDot {
-  cursor: pointer;
-}
-.seatDot circle {
-  fill: var(--color-surface);
-  stroke: var(--color-primary);
-  stroke-width: 0.02;
-}
-.seatDot text {
-  fill: var(--color-text-strong);
-}
 .seatList {
+  list-style: none;
   margin: 0;
-  padding-left: var(--space-6);
+  padding: 0;
   display: grid;
   gap: var(--space-3);
 }
@@ -319,6 +303,9 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--space-2);
+}
+.form .seatList .field {
+  margin-top: 0;
 }
 .form input[type='text'] {
   width: 100%;

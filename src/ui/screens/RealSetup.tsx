@@ -2,16 +2,19 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useLocation } from 'wouter-preact';
 import { loadRealSetup, startRealSetup, type RealSetupData } from '@app/real/start';
 import {
+  changeMode,
   MANUAL,
+  moveSeat,
   prepareRealGame,
   REAL_ROLES,
   regulationOf,
-  resizeSeats,
+  resizeChoice,
   roleLabel,
-  seatPositions,
   type RealChoice,
+  type RealSeatInput,
 } from '@app/real/setup';
 import { Button, Card } from '../components';
+import { SeatArrange } from '../components/SeatArrange';
 import { Page } from './Page';
 import s from './screens.module.css';
 
@@ -55,10 +58,9 @@ function RealSetupForm({ data }: { readonly data: RealSetupData }) {
   useEffect(() => {
     if (tried) errors.current?.scrollIntoView({ block: 'center' });
   }, [tried]);
-  const seats = seatPositions(choice.seats.length, choice.tableShape);
-  const focusSeat = (i: number) => document.getElementById(`seat-name-${i}`)?.focus();
-  const seatLabel = (i: number) =>
-    `席${i + 1}${i === 0 ? (choice.mode === 'assist' ? '（あなた）' : '（最初の人）') : ''}`;
+  const seatNo = (seat: RealSeatInput, i: number) => seat.no ?? i + 1;
+  const seatLabel = (seat: RealSeatInput, i: number) =>
+    `席${seatNo(seat, i)}${i === 0 ? (choice.mode === 'assist' ? '（あなた）' : '（最初の人）') : ''}`;
 
   return (
     <form
@@ -85,10 +87,10 @@ function RealSetupForm({ data }: { readonly data: RealSetupData }) {
               const p = options.presets.find((x) => x.id === id);
               const roles = p?.roles ?? choice.roles ?? options.defaults.roles!;
               const total = REAL_ROLES.reduce((k, r) => k + roles[r], 0);
-              set({
+              setChoice({
+                ...resizeChoice(choice, total),
                 regulationId: id,
                 roles,
-                seats: resizeSeats(choice.seats, total),
                 ...(p
                   ? {
                       firstNightSeer: p.firstNightSeer,
@@ -122,7 +124,7 @@ function RealSetupForm({ data }: { readonly data: RealSetupData }) {
                   onInput={(e) => {
                     const roles = { ...choice.roles!, [r]: Math.max(0, Number(e.currentTarget.value) || 0) };
                     const total = REAL_ROLES.reduce((k, x) => k + roles[x], 0);
-                    set({ roles, seats: resizeSeats(choice.seats, Math.min(total, 15)) });
+                    setChoice({ ...resizeChoice(choice, Math.min(total, 15)), roles });
                   }}
                 />
               </label>
@@ -176,7 +178,7 @@ function RealSetupForm({ data }: { readonly data: RealSetupData }) {
               type="radio"
               name="mode"
               checked={choice.mode === 'assist'}
-              onChange={() => set({ mode: 'assist' })}
+              onChange={() => setChoice(changeMode(choice, 'assist'))}
             />
             支援（自分も参加して、推理とアドバイスを見る）
           </label>
@@ -185,7 +187,7 @@ function RealSetupForm({ data }: { readonly data: RealSetupData }) {
               type="radio"
               name="mode"
               checked={choice.mode === 'recorder'}
-              onChange={() => set({ mode: 'recorder' })}
+              onChange={() => setChoice(changeMode(choice, 'recorder'))}
             />
             記録係（参加せずに記録する。自分の役職は入れない）
           </label>
@@ -208,39 +210,25 @@ function RealSetupForm({ data }: { readonly data: RealSetupData }) {
           ))}
         </fieldset>
         <p class={s['help']}>
-          {choice.mode === 'assist' ? 'あなた' : '最初の人'}から時計回りに、席をタップして名前を入れます（{n}
-          席）。
+          {n}席。手前が{choice.mode === 'assist' ? 'あなた' : '最初の人'}
+          で、時計回りに並びます。席をドラッグすると動かせます。
         </p>
-        {/* 座席の図はタップで名前の欄へ移る近道（読み上げでは下の名前の欄を使う） */}
-        <svg class={s['seatMap']} viewBox="-1.3 -1.3 2.6 2.6" aria-hidden="true" data-testid="seat-map">
-          {choice.tableShape === 'round' ? (
-            <circle r="0.7" fill="var(--color-surface-2)" />
-          ) : (
-            <rect x="-0.9" y="-0.45" width="1.8" height="0.9" rx="0.08" fill="var(--color-surface-2)" />
-          )}
-          {seats.map((p, i) => (
-            <g key={i} data-seat={i + 1} onClick={() => focusSeat(i)} class={s['seatDot']}>
-              <circle cx={p.x * 1.1} cy={p.y * 1.1} r="0.16" />
-              <text
-                x={p.x * 1.1}
-                y={p.y * 1.1 + 0.05}
-                text-anchor="middle"
-                font-size="0.14"
-                aria-hidden="true"
-              >
-                {choice.seats[i]?.name.slice(0, 3) || i + 1}
-              </text>
-            </g>
-          ))}
-        </svg>
-        <ol class={s['seatList']}>
+        <SeatArrange
+          seats={choice.seats}
+          shape={choice.tableShape}
+          onTap={(no) => document.getElementById(`seat-name-${no}`)?.focus()}
+          onMove={(from, to) => setChoice((c) => moveSeat(c, from, to))}
+        />
+        <p class={s['help']}>名前は書かなくてもかまいません。書かない席は番号で呼びます。</p>
+        <ul class={s['seatList']}>
           {choice.seats.map((seat, i) => (
-            <li key={i}>
+            <li key={seatNo(seat, i)}>
               <label class={s['field']}>
-                {seatLabel(i)}の名前
+                {seatLabel(seat, i)}の名前
                 <input
-                  id={`seat-name-${i}`}
+                  id={`seat-name-${seatNo(seat, i)}`}
                   type="text"
+                  placeholder={String(seatNo(seat, i))}
                   value={seat.name}
                   onInput={(e) => {
                     const v = e.currentTarget.value;
@@ -261,7 +249,7 @@ function RealSetupForm({ data }: { readonly data: RealSetupData }) {
               </label>
             </li>
           ))}
-        </ol>
+        </ul>
       </Card>
 
       {choice.mode === 'assist' && reg && (
@@ -300,7 +288,7 @@ function RealSetupForm({ data }: { readonly data: RealSetupData }) {
                         set({ mates: on ? [...mates, i] : mates });
                       }}
                     />
-                    {seat.name || `席${i + 1}`}
+                    {seat.name.trim() || `席${seatNo(seat, i)}`}
                   </label>
                 ),
               )}

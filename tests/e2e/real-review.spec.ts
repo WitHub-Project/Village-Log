@@ -43,14 +43,18 @@ test('リアルの振り返り: ゲームの後に実際の役職を入れ、人
     ['対象', 'そう'],
   ]);
   await page.getByRole('button', { name: '投票へ' }).click();
-  await manual(page, '投票', [
-    ['投票した人', 'たく'],
-    ['投票先', 'そう'],
-  ]);
-  await manual(page, '投票', [
-    ['投票した人', 'あや'],
-    ['投票先', 'けん'],
-  ]);
+  await record(page, '投票');
+  const votes = page.getByRole('dialog', { name: '投票を記録する' });
+  for (const [voter, target] of [
+    ['たく', 'そう'],
+    ['あや', 'けん'],
+  ] as const) {
+    await votes.getByRole('combobox', { name: '投票先' }).selectOption({ label: target });
+    await votes.getByRole('button', { name: voter }).click();
+    await votes.getByRole('button', { name: '記録する' }).click();
+  }
+  await expect(votes.getByRole('status')).toContainText('2/9人');
+  await votes.getByRole('button', { name: '閉じる' }).click();
   await manual(page, '処刑', [['処刑された人', 'そう']]);
   await page.getByRole('button', { name: '夜へ' }).click();
   await page.getByRole('button', { name: '2日目の朝へ' }).click();

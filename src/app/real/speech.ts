@@ -4,6 +4,7 @@ import type { ScriptedUtterance } from '@domain/ports/fakes';
 import type { PlayerId } from '@domain/types';
 import { callback, createWorkerClient, transfer } from '@workers/client';
 import type { SpeechApi, StopResult } from '@workers/speech.worker';
+import { calledName } from '../shared/names';
 import { openMic, type Mic } from './mic';
 
 /**
@@ -31,7 +32,10 @@ export function speechHints(
   players: readonly { readonly name: string; readonly reading?: string }[],
 ): string[] {
   return [
-    ...new Set([...players.flatMap((p) => [p.name, ...(p.reading ? [p.reading] : [])]), ...ROLE_HINTS]),
+    ...new Set([
+      ...players.flatMap((p) => [calledName(p.name), ...(p.reading ? [p.reading] : [])]),
+      ...ROLE_HINTS,
+    ]),
   ];
 }
 

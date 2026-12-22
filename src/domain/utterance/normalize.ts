@@ -114,6 +114,40 @@ const HONORIFIC_AFTER = /^(?:さん|くん|ちゃん|さま|様|氏|殿)/;
 /** ひらがな2文字以下の名前は、敬称か助詞が続くときだけ名前とみなす（「はない」の「はな」を取らない）。 */
 const SHORT_NAME_TAIL = /^(?:さん|くん|ちゃん|さま|様|氏|殿|は|が|を|に|へ|と|の|も|、|,|。|!|\?|$)/;
 const isShortKana = (v: string): boolean => v.length <= 2 && /^[\u3041-\u3096ー]+$/.test(v);
+const KANJI_DIGITS = '一二三四五六七八九';
+/** 番号の漢字の書き方（1〜99）。 */
+function kanjiNumber(n: number): string {
+  const tens = Math.floor(n / 10);
+  return (
+    (tens > 1 ? KANJI_DIGITS[tens - 1]! : '') +
+    (tens > 0 ? '十' : '') +
+    (n % 10 ? KANJI_DIGITS[(n % 10) - 1]! : '')
+  );
+}
+/** 番号の後が、番号で呼んだ形か（「3番さん」「3さん」。「3人」「3日目」「3番目」は違う）。 */
+const NUMBER_CALLED = /^(?:番(?!目|手)|(?=さん|くん|ちゃん|さま|様|氏|殿))/;
+
+/**
+ * 番号だけの名前（名前を書かなかった席。UX-16）を探す。「3番」「三番」か、敬称の付いた「3さん」だけを名前とみなす。
+ * 「一番」は「いちばん」の意味で使うことが多いので、敬称か助詞が続く「1番」と、敬称の付いた「一番」だけにする。
+ */
+function findNumber(text: string, entry: NameEntry, digits: string): NameMatch[] {
+  const n = Number(digits);
+  const found: NameMatch[] = [];
+  for (const v of n >= 1 && n <= 99 ? [digits, kanjiNumber(n)] : [digits]) {
+    const kanji = v !== digits;
+    for (let start = text.indexOf(v); start >= 0; start = text.indexOf(v, start + 1)) {
+      if (start > 0 && (kanji ? /[一二三四五六七八九十]/ : /[0-9.]/).test(text[start - 1]!)) continue;
+      const called = NUMBER_CALLED.exec(text.slice(start + v.length));
+      if (!called) continue;
+      const end = start + v.length + called[0].length;
+      if (n === 1 && !(kanji ? HONORIFIC_AFTER : SHORT_NAME_TAIL).test(text.slice(end))) continue;
+      found.push({ id: entry.id, start, end, distance: 0 });
+    }
+  }
+  return found;
+}
+
 /** 長音のゆれを除いた形（「ゆうま」と「ゆーま」をそろえる）。 */
 const looseKey = (s: string): string =>
   s.replace(/ー/g, '').replace(/(?<=[うくすつぬふむゆるぐずづぶぷおこそとのほもよろごぞどぼぽょゅ])う/g, '');
@@ -128,6 +162,10 @@ export function findNames(text: string, names: readonly NameEntry[]): NameMatch[
   for (const entry of names) {
     const variants = [...new Set([entry.name, entry.reading].filter((v): v is string => !!v).map(normalize))];
     for (const v of variants) {
+      if (/^[0-9]+$/.test(v)) {
+        found.push(...findNumber(text, entry, v));
+        continue;
+      }
       const fuzzy = v.length >= FUZZY_MIN_LENGTH;
       const loose = looseKey(v);
       const needsTail = isShortKana(v);

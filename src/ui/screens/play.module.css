@@ -53,16 +53,17 @@
   gap: var(--space-2);
   min-height: 1px;
   /*
-   * 背の低い画面（760px まで）では、通知の中だけを送れるようにして、「話す」を見える所に置く。
-   * 高さで分ける @media は、Safari の下のバーが動くと切り替わってページの長さが変わるので使わず、
-   * バーで変わらない --svh で分ける（760px を超えると最後の値が大きくなり、上限がなくなる。UX-13）
+   * アドバイスが3つとも見える高さにする（UX-16）。上限は「話す」のボタンが下の帯に隠れない高さで、
+   * それより長いときだけ通知の中を送る。408px は、上の帯・すき間・座席マップの「話す」の下まで・下の帯の高さ。
+   * Safari の下のバーが動いてもページの長さが変わらないように、バーで変わらない --svh で決める（UX-13）
    */
-  max-height: max(24 * var(--svh), 130px, (100 * var(--svh) - 760px) * 999);
+  max-height: max(130px, 100 * var(--svh) - 408px);
   overflow-y: auto;
 }
 .notices p {
   margin: 0;
-  padding: var(--space-2) var(--space-3);
+  padding: 6px var(--space-3);
+  line-height: 1.5;
   border-radius: var(--radius-small);
   background: var(--color-surface);
   font-size: var(--font-size-small);
@@ -81,6 +82,58 @@
   overflow-y: auto;
   /* 中の発言の出入りに合わせて、ブラウザがページのほうを送らないようにする（UX-13） */
   overflow-anchor: none;
+}
+/* 投票の記録: 投票した人を、名前のボタンでまとめて選ぶ（UX-16） */
+.voters {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+.voters legend {
+  padding: 0;
+  margin-bottom: var(--space-1);
+}
+.voterGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: var(--space-2);
+}
+.voter {
+  min-width: 0;
+  min-height: 52px;
+  padding: var(--space-1) var(--space-2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+  background: var(--color-surface-2);
+  color: var(--color-text-strong);
+  font: inherit;
+  line-height: 1.3;
+  cursor: pointer;
+}
+.voter span,
+.voter small {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.voter small {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+.voter[aria-pressed='true'],
+.voter[aria-pressed='true'] small {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+.voter:disabled {
+  border-style: dashed;
+  color: var(--color-muted);
+  cursor: not-allowed;
 }
 .controls {
   display: grid;

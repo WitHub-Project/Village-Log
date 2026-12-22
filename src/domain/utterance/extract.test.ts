@@ -241,4 +241,21 @@ describe('組み合わせと共通の性質', () => {
     expect(d[1]!.category).toBe('divineReport');
     expect(DECLARATION_CONFIDENCE).toBe(0.95);
   });
+  it('番号で呼ぶ席（名前を書かなかった席。UX-16）の宣言も取り出す', () => {
+    const seats = [
+      { id: P.A, name: '3' },
+      { id: P.B, name: '12' },
+    ];
+    const facts = (text: string) =>
+      extractDeclarations(text, { speaker: P.H, day: 1, names: seats }).map((d) => d.fact);
+    expect(facts('占い師です。3番さんは白でした')).toContainEqual({
+      kind: 'divine',
+      day: 1,
+      by: P.H,
+      target: P.A,
+      result: 'white',
+    });
+    expect(facts('十二番に投票します')).toEqual([{ kind: 'voteDeclare', day: 1, by: P.H, target: P.B }]);
+    expect(facts('3人に投票が割れました')).toEqual([]);
+  });
 });

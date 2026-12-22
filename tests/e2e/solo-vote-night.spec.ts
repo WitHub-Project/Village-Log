@@ -9,7 +9,7 @@ const v9 = (
   }
 ).presets.find((p) => p.id === 'v9')!;
 
-async function start(page: Page, id: string, yourRole: string, seed = 7) {
+async function start(page: Page, id: string, yourRole: string, seed = 7, lineIntervalMs = 0) {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Village Log');
   await putRecords(page, 'settings', [
@@ -24,7 +24,7 @@ async function start(page: Page, id: string, yourRole: string, seed = 7) {
         yourRole,
         characters: ['taku', 'ren', 'gaku', 'sou', 'kei', 'yuma', 'haru', 'hina'],
         seed,
-        lineIntervalMs: 0,
+        lineIntervalMs,
         autoTalk: false,
       },
     },
@@ -102,7 +102,8 @@ test('「投票へ」を押し間違えても、投票する前なら「← プ�
   page,
 }) => {
   test.setTimeout(60_000);
-  await start(page, 'vote-back', 'villager');
+  // 間をあけて話させる。0 だと、止める前に議論が終わりまで進むことがある
+  await start(page, 'vote-back', 'villager', 7, 1500);
   const status = page.getByRole('region', { name: 'いまの状況' });
   const log = page
     .getByRole('region', { name: '議論', exact: true })
@@ -134,10 +135,16 @@ test('「投票へ」を押し間違えても、投票する前なら「← プ�
   // もう一度「投票へ」から投票できる
   await page.getByRole('button', { name: '投票へ' }).click();
   await choose(page, '投票する人を選ぶ', 'レン');
-  await expect(page.getByRole('region', { name: '1日目の投票の結果' })).toBeVisible();
-  await expect(
-    page.getByRole('region', { name: '1日目の投票の結果' }).getByRole('list', { name: '全員の投票先' }),
-  ).toContainText('あなた → レン');
+  // 票の割れ方は、話を止めるまでに出た発言で変わる。同数なら決選の画面に、決まれば朝の知らせの「きのうの投票を見る」に出る
+  const result = page.getByRole('region', { name: '1日目の投票の結果' });
+  const morning = page.getByRole('dialog', { name: '朝が来ました' });
+  await expect(async () => {
+    if ((await morning.isVisible()) && !(await result.isVisible()))
+      await morning.getByText('きのうの投票を見る').click();
+    await expect(result.getByRole('list', { name: '全員の投票先' })).toContainText('あなた → レン', {
+      timeout: 500,
+    });
+  }).toPass({ timeout: 10_000 });
 
   // 遊んでいる途中の盤面にも、いま入った票が出る（UX-14）
   await page.goto('/#/game/vote-back/board');

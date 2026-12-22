@@ -18,6 +18,7 @@ import { loadSavedGame } from '@storage/games';
 import { createSecretVault } from '@storage/secret-vault';
 import { getSetting, putSetting, type VillageLogDb } from '@storage/schema';
 import { appContent, contentOf } from '../content/store';
+import { calledName } from '../shared/names';
 import { appDb } from '../shell';
 
 /**
@@ -220,7 +221,9 @@ export function boardView(input: BoardInput): BoardView {
           inference: w.base,
         }).map((f) => ({
           severity: f.severity,
-          text: formatFinding(f, input.rules.contradictions[f.id]?.message ?? f.id, nameOf),
+          text: formatFinding(f, input.rules.contradictions[f.id]?.message ?? f.id, (p) =>
+            calledName(nameOf(p)),
+          ),
         }))
       : [];
 

@@ -96,11 +96,19 @@ export const REAL_PHASE_LABELS: Readonly<Record<RealPhase, string>> = {
 };
 const DEATHS = new Set(['execute', 'attack', 'suddenDeath']);
 
+/** その日の票（同じ人の票は後のものが残る）。 */
+export interface RealVote {
+  readonly by: string;
+  readonly target: string;
+}
+
 export interface RealView {
   readonly day: number;
   readonly phase: RealPhase;
   /** 死亡した人（処刑・襲撃・突然死）。 */
   readonly dead: readonly string[];
+  /** きょう記録した票（UX-16）。 */
+  readonly votes: readonly RealVote[];
   readonly recording: boolean;
   /** 録音中か直前の発言の話者（未定は null）。 */
   readonly speaker: string | null;
@@ -129,6 +137,14 @@ interface Waiting {
   readonly releasedAt: number;
 }
 
+/** 票を足す（同じ人は置き換える）。 */
+function addVotes(votes: readonly RealVote[], entries: readonly FactEntry[], day: number): RealVote[] {
+  const byVoter = new Map(votes.map((v) => [v.by, v]));
+  for (const { fact } of entries)
+    if (fact.kind === 'vote' && fact.day === day) byVoter.set(fact.by, { by: fact.by, target: fact.target });
+  return [...byVoter.values()];
+}
+
 const SEQ = /:r(\d+)$/;
 
 export class RealSession {
@@ -136,6 +152,7 @@ export class RealSession {
     day: 1,
     phase: 'day',
     dead: [],
+    votes: [],
     recording: false,
     speaker: null,
     awaitingSpeaker: false,
@@ -210,16 +227,10 @@ export class RealSession {
         at: u.at,
         line: this.#line(u.id, u.day, u.speaker, u.text ?? '', tags.get(u.id) ?? []),
       })),
-      ...manual.map((e) => ({
-        at: e.at,
-        line: {
-          id: e.id,
-          day: 'day' in e.fact ? e.fact.day : 1,
-          name: '手入力',
-          text: this.#pendingLabel(e),
-          tags: [this.#label(e)],
-        },
-      })),
+      ...manualGroups(manual).map((entries) => {
+        const { at, fact } = entries[0]!;
+        return { at, line: this.#manualLine(entries, 'day' in fact ? fact.day : 1) };
+      }),
     ]
       .sort((a, b) => a.at - b.at)
       .map((x) => x.line);
@@ -238,8 +249,10 @@ export class RealSession {
     const live = log.filter((e) => !gone.has(e.id) && e.status !== 'rejected');
     const lastPhase = [...live].reverse().find((e) => e.fact.kind === 'phase');
     const phase = lastPhase?.fact.kind === 'phase' ? toRealPhase(lastPhase.fact.phase) : 'day';
+    const day = Math.max(1, ...days);
     this.#set({
-      day: Math.max(1, ...days),
+      day,
+      votes: addVotes([], live, day),
       phase,
       dead: live.filter((e) => DEATHS.has(e.fact.kind)).map((e) => ('target' in e.fact ? e.fact.target : '')),
       lines,
@@ -253,6 +266,17 @@ export class RealSession {
   #pendingLabel(e: FactEntry): string {
     const by = 'by' in e.fact ? e.fact.by : 'from' in e.fact ? e.fact.from : undefined;
     return by ? `${this.#name(by)}: ${this.#label(e)}` : this.#label(e);
+  }
+
+  /** 手入力の1行。まとめて入れた票は「あや・けん: 投票: そう」と1つにする。 */
+  #manualLine(entries: readonly FactEntry[], day: number): RealLogLine {
+    const tags = [...new Set(entries.map(this.#label))];
+    const voters = entries.flatMap((e) => (e.fact.kind === 'vote' ? [this.#name(e.fact.by)] : []));
+    const text =
+      tags.length === 1 && voters.length === entries.length
+        ? `${voters.join('・')}: ${tags[0]!}`
+        : entries.map((e) => this.#pendingLabel(e)).join('、');
+    return { id: entries[0]!.id, day, name: '手入力', text, tags };
   }
 
   setDay(day: number) {
@@ -445,19 +469,9 @@ export class RealSession {
       const shown = entries.filter((e) => e.fact.kind !== 'phase');
       this.#set({
         dead: [...new Set([...this.#view.value.dead, ...deaths])],
+        votes: addVotes(this.#view.value.votes, entries, this.#view.value.day),
         ...(shown.length
-          ? {
-              lines: [
-                ...this.#view.value.lines,
-                {
-                  id: shown[0]!.id,
-                  day: this.#view.value.day,
-                  name: '手入力',
-                  text: shown.map((e) => this.#pendingLabel(e)).join('、'),
-                  tags: shown.map(this.#label),
-                },
-              ],
-            }
+          ? { lines: [...this.#view.value.lines, this.#manualLine(shown, this.#view.value.day)] }
           : {}),
       });
       await this.#refresh();
@@ -473,7 +487,7 @@ export class RealSession {
         : phase === 'vote'
           ? { day, phase: 'night' }
           : { day: day + 1, phase: 'day' };
-    this.#set(next);
+    this.#set(next.day === day ? next : { ...next, votes: [] });
     return this.manual([{ kind: 'phase', day: next.day, phase: next.phase }]);
   }
 
@@ -554,6 +568,24 @@ export class RealSession {
       this.#set({ ...(summary ? { summary } : {}), changes: r.value });
     }
   }
+}
+
+/** 再開のとき、まとめて入れた票（同じ時刻・同じ投票先）を1つの組に戻す。 */
+function manualGroups(entries: readonly FactEntry[]): FactEntry[][] {
+  const out: FactEntry[][] = [];
+  for (const e of entries) {
+    const last = out.at(-1);
+    const f = last?.[0]?.fact;
+    const same =
+      f?.kind === 'vote' &&
+      e.fact.kind === 'vote' &&
+      last![0]!.at === e.at &&
+      f.day === e.fact.day &&
+      f.target === e.fact.target;
+    if (same) last!.push(e);
+    else out.push([e]);
+  }
+  return out;
 }
 
 function toRealPhase(p: string): RealPhase {

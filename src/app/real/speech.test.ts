@@ -7,6 +7,8 @@ describe('音声入力の設定（REAL-02）', () => {
     expect(hints.slice(0, 3)).toEqual(['アリス', 'ありす', 'タク']);
     expect(hints).toHaveLength(3 + ROLE_HINTS.length);
     expect(hints).toContain('占い師');
+    // 名前を書かなかった席は、番号の呼び方で渡す（UX-16）
+    expect(speechHints([{ name: '3' }])[0]).toBe('3番');
   });
   it('メモリの少ない端末（4GB 以下、分からなければ少ない）', () => {
     expect(isLowMemory(2)).toBe(true);

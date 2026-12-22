@@ -193,3 +193,72 @@ test('リアルのプレイ画面でも跳ね返りを止め、Safari の下の�
   await page.getByRole('link', { name: 'ホームへ' }).click();
   await expect.poll(bounce).not.toBe('none');
 });
+
+test('投票の記録: 投票先を先に選び、投票した人をまとめて選ぶ。閉じずに続けて記録でき、入れ直せる（UX-16）', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await startVillage(page);
+  await page.getByRole('button', { name: '投票へ' }).click();
+  await record(page, '投票');
+  const sheet = page.getByRole('dialog', { name: '投票を記録する' });
+  const target = sheet.getByRole('combobox', { name: '投票先' });
+  const voters = sheet.getByRole('group', { name: /^投票した人/ });
+  const voter = (name: string) => voters.getByRole('button', { name: new RegExp(`^${name}`) });
+  const save = sheet.getByRole('button', { name: '記録する' });
+  // 投票先が上、投票した人が下
+  expect((await target.boundingBox())!.y).toBeLessThan((await voters.boundingBox())!.y);
+  await expect(voters.getByRole('button')).toHaveCount(9);
+  await expect(sheet.getByRole('status')).toContainText('0/9人');
+
+  await target.selectOption({ label: 'そう' });
+  await expect(voter('そう')).toBeDisabled();
+  await expect(save).toBeDisabled();
+  for (const name of ['たく', 'あや', 'けん']) await voter(name).click();
+  await voter('けん').click(); // 選び直し
+  await expect(voter('あや')).toHaveAttribute('aria-pressed', 'true');
+  await expect(voter('けん')).toHaveAttribute('aria-pressed', 'false');
+  await expectNoA11yViolations(page);
+  await save.click();
+
+  // 閉じずに、次の投票先から続ける
+  await expect(sheet.getByRole('status')).toContainText('2/9人');
+  await expect(target).toHaveValue('');
+  await expect(voter('たく')).toHaveText('たく→ そう');
+  await expect(voter('たく')).toHaveAttribute('aria-pressed', 'false');
+  await target.selectOption({ label: 'あや' });
+  for (const name of ['そう', 'けん', 'たく']) await voter(name).click();
+  await save.click();
+  // たくは入れ直したので、後の票になる
+  await expect(voter('たく')).toHaveText('たく→ あや');
+  await expect(sheet.getByRole('status')).toContainText('4/9人');
+  await sheet.getByRole('button', { name: '閉じる' }).click();
+  await expect(sheet).toHaveCount(0);
+
+  const log = page.getByRole('list', { name: '発言のログ' });
+  await expect(log).toContainText('たく・あや: 投票: そう');
+  await expect(log).toContainText('そう・けん・たく: 投票: あや');
+
+  // 開き直しても、記録した票と行は同じ
+  await page.reload();
+  await expect(log).toContainText('そう・けん・たく: 投票: あや');
+  await record(page, '投票');
+  await expect(sheet.getByRole('status')).toContainText('4/9人');
+  await expect(voter('あや')).toHaveText('あや→ そう');
+});
+
+test('アドバイスは3つとも、中を送らずに見える。「話す」のボタンも下の帯に隠れない（UX-16）', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await startVillage(page);
+  const notices = page.getByRole('region', { name: '通知' });
+  await expect(notices.locator('p')).toHaveCount(3);
+  await expect(page.getByRole('button', { name: /押して話す/ })).toBeEnabled();
+  // Safari の下のバーが出た高さ（664px）でも、送らずに全部入る
+  expect(await notices.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0);
+  await page.evaluate(() => document.querySelector('[data-game]')!.scrollIntoView({ block: 'start' }));
+  const talk = (await page.getByRole('button', { name: /押して話す/ }).boundingBox())!;
+  const dock = (await page.getByRole('button', { name: '投票へ' }).boundingBox())!;
+  expect(talk.y + talk.height).toBeLessThanOrEqual(dock.y);
+});

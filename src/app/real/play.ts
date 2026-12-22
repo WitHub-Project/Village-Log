@@ -22,6 +22,7 @@ import { seatModels, type SeatModel } from './seatmap';
 import { REAL_PHASE_LABELS, type RealView } from './session';
 import type { SpeechState } from './speech';
 import { keepAwake } from './wakelock';
+import { calledName } from '../shared/names';
 import { createSpeaker, loadTts, type Speaker } from '../shared/tts';
 import { orientationRotation, type RotationState } from './orientation';
 
@@ -80,7 +81,8 @@ export type ManualInput =
       readonly target: string;
       readonly result: Color;
     }
-  | { readonly kind: 'vote'; readonly by: string; readonly target: string }
+  /** 同じ人に投票した人を、まとめて入れられる（UX-16）。 */
+  | { readonly kind: 'vote'; readonly by: readonly string[]; readonly target: string }
   | { readonly kind: 'execute' | 'attack'; readonly target: string };
 
 export interface RealPlay {
@@ -188,8 +190,9 @@ function createPlay(
   },
 ): RealPlay {
   const { session } = opened;
-  const names = Object.fromEntries(opened.players.map((p) => [p.id, p.name]));
-  const nameOf = (p: PlayerId) => names[p] ?? String(p);
+  /** 通知の文の中での呼び方（番号の席は「3番」）。 */
+  const called = Object.fromEntries(opened.players.map((p) => [p.id, calledName(p.name)]));
+  const nameOf = (p: PlayerId) => called[p] ?? String(p);
   const seats = seatModels(
     opened.players.map((p) => p.id),
     opened.tableShape,
@@ -264,7 +267,7 @@ function createPlay(
       const now = Date.now();
       const picked = adviseNow({
         players: opened.players.map((p) => p.id as PlayerId),
-        names: names,
+        names: called,
         you: you as PlayerId,
         day: v.day,
         phase: 'day',
@@ -336,19 +339,25 @@ function createPlay(
     if (opts.speaker && head) opts.speaker.speakOnce(sc.view.day, head.text);
   });
 
-  const toFact = (m: ManualInput): Fact => {
+  const toFacts = (m: ManualInput): Fact[] => {
     const day = session.view.value.day;
     switch (m.kind) {
       case 'co':
-        return { kind: 'co', day, by: m.by as PlayerId, role: m.role };
+        return [{ kind: 'co', day, by: m.by as PlayerId, role: m.role }];
       case 'divine':
       case 'medium':
-        return { kind: m.kind, day, by: m.by as PlayerId, target: m.target as PlayerId, result: m.result };
+        return [{ kind: m.kind, day, by: m.by as PlayerId, target: m.target as PlayerId, result: m.result }];
       case 'vote':
-        return { kind: 'vote', day, by: m.by as PlayerId, target: m.target as PlayerId, runoff: false };
+        return m.by.map((by) => ({
+          kind: 'vote',
+          day,
+          by: by as PlayerId,
+          target: m.target as PlayerId,
+          runoff: false,
+        }));
       case 'execute':
       case 'attack':
-        return { kind: m.kind, day, target: m.target as PlayerId };
+        return [{ kind: m.kind, day, target: m.target as PlayerId }];
     }
   };
 
@@ -361,7 +370,7 @@ function createPlay(
     reassign: (u, seat) => void session.reassign(u, seat),
     confirm: (f, yes) => session.confirm(f, yes),
     undo: (f) => session.undo(f),
-    manual: (m) => session.manual([toFact(m)]),
+    manual: (m) => session.manual(toFacts(m)),
     advance: () => session.advance(),
     setOnScreen(on) {
       onScreen.value = on;

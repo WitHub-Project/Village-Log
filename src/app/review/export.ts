@@ -2,6 +2,7 @@ import * as v from 'valibot';
 import { ROLES, type FactEntry, type GameId, type PlayerId, type Role } from '@domain/types';
 import { loadSavedGame } from '@storage/games';
 import type { GameRecord, PlayerRecord, UtteranceRecord, VillageLogDb } from '@storage/schema';
+import { calledName } from '../shared/names';
 
 /**
  * 書き出しと読み込み（REAL-09。仕様 10、F-14）。利用者が操作したときだけ行う。
@@ -69,7 +70,7 @@ const RELATION_JA = {
 /** 事実を1行の文に（定型。文を作らず、名前と項目を並べるだけ）。 */
 export function factLine(e: FactEntry, nameOf: (p: PlayerId) => string): string | undefined {
   const f = e.fact;
-  const n = (p: PlayerId) => `${nameOf(p)}さん`;
+  const n = (p: PlayerId) => `${calledName(nameOf(p))}さん`;
   switch (f.kind) {
     case 'co':
       return `${n(f.by)}: ${ROLE_JA[f.role]}CO`;

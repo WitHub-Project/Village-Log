@@ -169,6 +169,41 @@ describe('RealSession（REAL-05）', () => {
     expect(s.view.value.lines).toHaveLength(2);
   });
 
+  it('同じ人に入れた票をまとめて1行で記録し、入れ直しは後のものにし、再開しても同じに戻す（UX-16）', async () => {
+    const s = await session(fakes([]));
+    const vote = (by: PlayerId, target: PlayerId) => ({
+      kind: 'vote' as const,
+      day: 1,
+      by,
+      target,
+      runoff: false,
+    });
+    await s.advance();
+    await s.manual([vote(P[0]!, P[2]!), vote(P[1]!, P[2]!)]);
+    expect(s.view.value.lines.map((l) => [l.text, l.tags])).toEqual([
+      ['あなた・タク: 投票: レン', ['投票: レン']],
+    ]);
+    await s.manual([vote(P[2]!, P[0]!)]);
+    await s.manual([vote(P[0]!, P[1]!)]);
+    const votes = [
+      { by: 'p1', target: 'p2' },
+      { by: 'p2', target: 'p3' },
+      { by: 'p3', target: 'p1' },
+    ];
+    expect(s.view.value.votes).toEqual(votes);
+
+    const log = (await db!.facts.where('gameId').equals(G).toArray()) as unknown as FactEntry[];
+    const again = await session(fakes([]), { utterances: [], log });
+    expect(again.view.value.votes).toEqual(votes);
+    expect(again.view.value.lines.map((l) => l.text)).toEqual(s.view.value.lines.map((l) => l.text));
+
+    // 次の日は、票を数え直す
+    await s.advance();
+    expect(s.view.value.votes).toHaveLength(3);
+    await s.advance();
+    expect(s.view.value).toMatchObject({ day: 2, votes: [] });
+  });
+
   it('再開では保存した発言・確認待ち・話者未定を戻し、発言の番号を続ける', async () => {
     db ??= await openDb(`real-session-${crypto.randomUUID()}`);
     const utterances = [

@@ -106,6 +106,44 @@ describe('編集距離', () => {
   });
 });
 
+describe('番号だけの名前の照合（名前を書かなかった席。UX-16）', () => {
+  const names: NameEntry[] = [
+    { id: P.A, name: '1' },
+    { id: P.B, name: '3' },
+    { id: P.C, name: '12' },
+    { id: P.D, name: '10' },
+    { id: P.E, name: '100' },
+  ];
+  const ids = (text: string) => findNames(canonical(text, dict), names).map((m) => m.id);
+  it.each([
+    ['3番さんが怪しい', [P.B]],
+    ['３番は白でした', [P.B]],
+    ['3番人狼です', [P.B]],
+    ['三番に投票します', [P.B]],
+    ['3さんに投票', [P.B]],
+    ['12番と3番', [P.C, P.B]],
+    ['十二番さん', [P.C]],
+    ['十番さん', [P.D]],
+    ['100番さん', [P.E]],
+    ['1番に投票', [P.A]],
+    ['一番さんは白', [P.A]],
+    ['13番さん', []],
+    ['十三番さん', []],
+    ['3人います', []],
+    ['3日目です', []],
+    ['3番目に話した人', []],
+    ['一番怪しい', []],
+    ['1番怪しい', []],
+    ['一番に話したい', []],
+    ['1票入れます', []],
+  ])('%s', (text, expected) => {
+    expect(ids(text)).toEqual(expected);
+  });
+  it('「番」までを名前として取る', () => {
+    expect(findNames('3番さんは白', names)).toEqual([{ id: P.B, start: 0, end: 2, distance: 0 }]);
+  });
+});
+
 describe('名前の照合（名前と読み、編集距離1まで）', () => {
   const names: NameEntry[] = [
     { id: P.A, name: 'アリス', reading: 'ありす' },
