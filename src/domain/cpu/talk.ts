@@ -16,6 +16,7 @@ import {
   type RelationType,
   type Role,
 } from '../types';
+import { bump, EMPTY_CONVERSATION, hearFact, type Conversation } from './conversation';
 import { blunder, profileOf } from './difficulty';
 import {
   dueIntent,
@@ -39,7 +40,7 @@ import {
 import { cpuView, type CpuView, type ViewOptions } from './view';
 
 /**
- * 議論の組み立て（仕様 6.5、設計 5.2。UX-12・ADR 0021）。発言は1つずつ進む。
+ * 議論の組み立て（仕様 6.5、設計 5.2。UX-15・ADR 0025）。発言は1つずつ進む。
  * 1つ出るたびに、生きている CPU がその発言を聞いた盤面で「話したさ」を出し、いちばん話したい1人が話す。
  * 話したさは、向けられたことへの返事 → CO・結果報告 → 直前の発言への反応 → 自分から出す話題 の順に強い。
  * セリフの中身は、選んだ文が実際に言ったこと（セットの分類と差し込んだ人）から事実にする。自分のセリフを解析し直さない。
@@ -53,6 +54,10 @@ export interface CpuSeat {
   readonly knowledge: Knowledge;
   /** 騙りの方針（planFakeClaims）。 */
   readonly fakeAs?: ClaimableRole | null;
+  /** 騙る前に様子を見るか（waitsToFake）。 */
+  readonly waits?: boolean;
+  /** この CPU だけの難易度（なければゲームの難易度）。 */
+  readonly difficulty?: Difficulty;
 }
 
 export interface CpuUtterance {
@@ -138,10 +143,8 @@ export interface Thread {
 }
 
 /** 議論の記憶（全員が同じ発言を聞くので1つでよい）。値として扱い、hear が新しい記憶を返す。 */
-export interface TalkMemory {
+export interface TalkMemory extends Conversation {
   readonly day: number;
-  /** きょうここまでの発言の数。 */
-  readonly today: number;
   /** ゲームを通した発言の数（最近使ったセットの減点に使う）。 */
   readonly total: number;
   /** 直前の発言。 */
@@ -159,10 +162,6 @@ export interface TalkMemory {
   readonly said: ReadonlySet<string>;
   /** セット → 最後に使われた発言の番号。`人|セット` は、その人が使ったもの。 */
   readonly used: ReadonlyMap<string, number>;
-  /** 人 → きょう最後に話した発言の番号。 */
-  readonly spokeAt: ReadonlyMap<PlayerId, number>;
-  /** 人 → きょう質問された数。 */
-  readonly asked: ReadonlyMap<PlayerId, number>;
   /** 人 → きょう言い返した数。 */
   readonly objections: ReadonlyMap<PlayerId, number>;
   /** 2人 → きょうの言い合いの数。 */
@@ -171,15 +170,13 @@ export interface TalkMemory {
 
 export function emptyMemory(day: number, before?: TalkMemory): TalkMemory {
   return {
+    ...EMPTY_CONVERSATION,
     day,
-    today: 0,
     total: before?.total ?? 0,
     since: 0,
     threads: [],
     said: new Set(),
     used: before?.used ?? new Map(),
-    spokeAt: new Map(),
-    asked: new Map(),
     objections: new Map(),
     exchanges: new Map(),
   };
@@ -250,9 +247,10 @@ export function cueOf(heard: Heard): Cue {
 export function hear(memory: TalkMemory, heard: Heard): TalkMemory {
   const { speaker, facts, utterance: u } = heard;
   const setId = u?.line.setId;
-  const at = memory.today + 1;
   const cue = cueOf(heard);
-  const bump = <K>(m: ReadonlyMap<K, number>, k: K) => new Map(m).set(k, (m.get(k) ?? 0) + 1);
+  const talk: Fact = { kind: 'talk', day: memory.day, by: speaker, mentions: [] };
+  const flow = [talk, ...facts.filter((f) => f.kind !== 'talk')].reduce<Conversation>(hearFact, memory);
+  const at = flow.talks;
 
   // 返したことは消す。返事でなくても、相手に答え・反論を向けたら返したとみなす
   const answered = new Set<PlayerId>();
@@ -260,14 +258,14 @@ export function hear(memory: TalkMemory, heard: Heard): TalkMemory {
   for (const f of facts)
     if (f.kind === 'relation' && (f.type === 'answer' || f.type === 'object')) answered.add(f.to);
   // 黒の結果には、だれに聞かれても1回言い返せば足りる
-  const onBlack = (item: Addressed | undefined) => item?.kind === 'black' || item?.topic === 'black';
+  const onBlack = (item: Addressed | undefined) => item?.kind === 'black' || item?.topic === 'accused';
   const denied = onBlack(u?.intent.reply);
   const threads = memory.threads.filter(
     (t) => t.to !== speaker || !(answered.has(t.item.from) || (denied && onBlack(t.item))),
   );
 
   // だれかに向けたことは、その人が返すまで残す
-  let { asked, objections, exchanges } = memory;
+  let { objections, exchanges } = memory;
   const address = (to: PlayerId, item: Omit<Addressed, 'from'>) => {
     threads.push({ to, at, item: { from: speaker, ...item, ...(setId !== undefined ? { setId } : {}) } });
   };
@@ -277,7 +275,6 @@ export function hear(memory: TalkMemory, heard: Heard): TalkMemory {
     if (f.type === 'question') {
       const topic = setId === 'L-149' ? 'reason' : setId !== undefined ? QUESTION_TOPICS[setId] : undefined;
       address(f.to, { kind: 'question', ...(topic ? { topic } : {}) });
-      asked = bump(asked, f.to);
     } else if (f.type === 'suspect') address(f.to, { kind: 'suspect' });
     else if (f.type === 'defend') address(f.to, { kind: 'defend' });
     else if (f.type === 'object') {
@@ -287,7 +284,7 @@ export function hear(memory: TalkMemory, heard: Heard): TalkMemory {
       objections = bump(objections, speaker);
     }
   }
-  if (setId === 'L-279' && u?.to !== undefined) asked = bump(asked, u.to);
+  const asked = setId === 'L-279' && u?.to !== undefined ? bump(flow.asked, u.to) : flow.asked;
   if (cue.to !== undefined) exchanges = bump(exchanges, pairOf(speaker, cue.to));
 
   const total = memory.total + 1;
@@ -307,7 +304,11 @@ export function hear(memory: TalkMemory, heard: Heard): TalkMemory {
         : before;
   return {
     ...rest,
-    today: at,
+    talks: at,
+    lastTalk: flow.lastTalk,
+    pending: flow.pending,
+    asked,
+    categories: u ? bump(memory.categories, u.intent.category) : memory.categories,
     total,
     cue,
     since: heard.opener || !u ? 0 : memory.since + 1,
@@ -315,8 +316,6 @@ export function hear(memory: TalkMemory, heard: Heard): TalkMemory {
     ...(open ? { open } : {}),
     said,
     used,
-    spokeAt: new Map(memory.spokeAt).set(speaker, at),
-    asked,
     objections,
     exchanges,
   };
@@ -381,7 +380,7 @@ const EXCHANGE_LIMIT = 6;
 export function threadUrgency(memory: TalkMemory, t: Thread): number {
   const { kind, from } = t.item;
   const firm = kind === 'question' || kind === 'black';
-  if (memory.today - t.at > THREAD_LIFE[kind]) return 0;
+  if (memory.talks - t.at > THREAD_LIFE[kind]) return 0;
   const n = memory.objections.get(t.to) ?? 0;
   const fade = kind === 'suspect' ? OBJECTION_FADE[Math.min(n, 3)]! : 1;
   const tired = !firm && (memory.exchanges.get(pairOf(t.to, from)) ?? 0) >= EXCHANGE_LIMIT ? 0.2 : 1;
@@ -424,6 +423,7 @@ function contexts(
   return (cpu) => {
     let ctx = made.get(cpu.id);
     if (!ctx) {
+      const difficulty = cpu.difficulty ?? input.difficulty;
       ctx = {
         board: input.board,
         regulation: input.regulation,
@@ -432,13 +432,13 @@ function contexts(
             input.board,
             input.regulation,
             cpu.knowledge,
-            { ...input.view, ...(input.difficulty ? { difficulty: input.difficulty } : {}) },
+            { ...input.view, ...(difficulty ? { difficulty } : {}) },
             (table ??= buildTable(premisesOf(input.board), input.regulation)),
           ),
         ),
         personality: cpu.params,
         rng: input.rngOf(cpu.id),
-        ...(input.difficulty ? { difficulty: input.difficulty } : {}),
+        ...(difficulty ? { difficulty } : {}),
       };
       made.set(cpu.id, ctx);
     }
@@ -446,9 +446,13 @@ function contexts(
   };
 }
 
+/** ほかの人と同じ言い回しでよいカテゴリ。 */
+const PLAIN: ReadonlySet<CpuIntent['category']> = new Set(['roleCo', 'resultReport', 'voteDeclare']);
+
 /** 意図を文にする。使える文がなければ undefined。 */
 function speak(
-  input: Pick<TalkInput, 'board' | 'memory' | 'events' | 'you' | 'sets' | 'nameOf'>,
+  input: Pick<TalkInput, 'board' | 'regulation' | 'memory' | 'events' | 'you' | 'sets' | 'nameOf'> &
+    Partial<Pick<TalkInput, 'round'>>,
   cpu: CpuSeat,
   ctx: PolicyContext,
   intent: CpuIntent,
@@ -460,7 +464,12 @@ function speak(
       board,
       view: ctx.view,
       intent,
-      events: input.events ?? {},
+      events: {
+        ...input.events,
+        conversation: memory,
+        ...(input.round !== undefined ? { round: input.round } : {}),
+        wolves: input.regulation.roles.werewolf,
+      },
       ...(input.you !== undefined ? { you: input.you } : {}),
       ...(memory.cue ? { cue: memory.cue } : {}),
     },
@@ -478,7 +487,10 @@ function speak(
   };
   // 必ず返すことと投票宣言のほかは、きょう自分が使った言い回しと、もう出た文を繰り返さない
   const free = !intent.mustSpeak && intent.category !== 'voteDeclare';
-  const mine = (id: string) => (ago(`${cpu.id}|${id}`) ?? Infinity) < memory.today;
+  const mine = (id: string) => (ago(`${cpu.id}|${id}`) ?? Infinity) < memory.talks;
+  // CO・結果・投票宣言は、ほかの人と同じ形でよい。話題の決まった質問への答えは、言い回しの重なりより、かみ合うことを優先する
+  const plain = PLAIN.has(intent.category);
+  const weight = intent.topic !== undefined ? 0.3 : 1;
   const line = chooseLine({
     intent,
     candidates,
@@ -487,7 +499,11 @@ function speak(
     rng: ctx.rng,
     nameOf: input.nameOf,
     penaltyOf: (id) =>
-      Math.max(recencyPenalty(ago(`${cpu.id}|${id}`), OWN_PENALTY), recencyPenalty(ago(id), OTHERS_PENALTY)),
+      weight *
+      Math.max(
+        recencyPenalty(ago(`${cpu.id}|${id}`), OWN_PENALTY),
+        plain ? 0 : recencyPenalty(ago(id), OTHERS_PENALTY),
+      ),
     ...(free
       ? {
           skip: (id, mentions) => mine(id) || (purpose !== 'reply' && memory.said.has(saidKey(id, mentions))),
@@ -524,8 +540,7 @@ function proposalsOf(input: TalkInput): Proposal[] {
     ...(input.ballots ? { ballots: input.ballots } : {}),
     ...(you !== undefined ? { you } : {}),
     ...(input.events?.powerPlay ? { powerPlay: true } : {}),
-    today: memory.today,
-    askedCount: (p: PlayerId) => memory.asked.get(p) ?? 0,
+    conversation: memory,
   };
   for (const cpu of input.cpus) {
     const id = cpu.id;
@@ -533,9 +548,9 @@ function proposalsOf(input: TalkInput): Proposal[] {
       if (score > 0) out.push({ cpu, purpose, score, make });
     };
     const last = cue?.speaker === id;
-    const silent = memory.today - (memory.spokeAt.get(id) ?? 0);
+    const silent = memory.talks - (memory.lastTalk.get(id) ?? 0);
     // 話したばかりの人は少し控える
-    const rested = silent <= 2 && memory.spokeAt.has(id) ? 0.5 : 1;
+    const rested = silent <= 2 && memory.lastTalk.has(id) ? 0.5 : 1;
 
     for (const t of memory.threads)
       if (t.to === id && isAlive(board, t.item.from))
@@ -545,13 +560,15 @@ function proposalsOf(input: TalkInput): Proposal[] {
     add('due', 8, (ctx) =>
       dueIntent(ctx, {
         ...(cpu.fakeAs !== undefined ? { fakeAs: cpu.fakeAs } : {}),
+        ...(cpu.waits ? { waits: true } : {}),
+        round: input.round,
         ...(input.ballots ? { ballots: input.ballots } : {}),
       }),
     );
     if (last) continue;
 
-    if (memory.today === 0) add('morning', 9, () => simple(id, 'morningReaction'));
-    else if (memory.today === 1 && cue?.setId !== undefined && cue.act === 'chat')
+    if (memory.talks === 0) add('morning', 9, () => simple(id, 'morningReaction'));
+    else if (memory.talks === 1 && cue?.setId !== undefined && cue.act === 'chat')
       add('morning', 2.5, () => simple(id, 'morningReaction'));
 
     const open = memory.open;
@@ -567,7 +584,7 @@ function proposalsOf(input: TalkInput): Proposal[] {
         reactionIntent(ctx, cue, {
           ...(you !== undefined ? { you } : {}),
           ballots: input.ballots ?? [],
-          askedCount: openInput.askedCount,
+          askedCount: (p) => memory.asked.get(p) ?? 0,
         }),
       );
 
@@ -598,7 +615,6 @@ export function nextTurn(input: TalkInput): TurnResult {
   const ranked = proposalsOf(input)
     .map((p) => ({ ...p, score: p.score * (0.7 + 0.6 * input.rng.float()) }))
     .sort((a, b) => b.score - a.score);
-  const blunderRate = profileOf(input.difficulty).blunderRate;
   // 文にならなければ次に話したい人へ。話題は選び直すと変わるので、1周してもだめならもう1周だけ試す
   for (const p of [...ranked, ...ranked.filter((x) => x.purpose === 'opener')]) {
     const ctx = ctxOf(p.cpu);
@@ -607,6 +623,7 @@ export function nextTurn(input: TalkInput): TurnResult {
     const tries = [intent];
     // 初級の人狼は、返事と投票宣言のほかは、わざと矛盾したことを言う
     if ((p.purpose === 'opener' || p.purpose === 'reaction') && intent.category !== 'voteDeclare') {
+      const { blunderRate } = profileOf(ctx.difficulty);
       const slip = blunder(intent, input.board, p.cpu.knowledge, ctx.rng, blunderRate);
       if (slip !== intent) tries.unshift(slip);
     }

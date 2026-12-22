@@ -2,7 +2,17 @@ import { activeCos, alivePlayers } from '../../board';
 import { topLines } from '../../inference/lines';
 import { remainingExecutions } from '../../rules/victory';
 import type { PlayerId, RelationType } from '../../types';
-import { claimantsOf, evidenceOf, grays, relationsToday, seen, selfOf, suspects, yes } from './helpers';
+import {
+  claimantsOf,
+  evidenceOf,
+  grays,
+  relationsToday,
+  seen,
+  selfOf,
+  spokeToday,
+  suspects,
+  yes,
+} from './helpers';
 import type { Judge, SituationInput } from './types';
 
 /** 真贋考察・ライン考察・内訳考察・まとめ・意見変更・保留（54セット。CPU-10）。 */
@@ -212,6 +222,7 @@ export const CHANGE_JUDGES: Readonly<Record<string, Judge>> = {
   'L-229': (s) => {
     const t = s.intent.target;
     return t !== undefined &&
+      spokeToday(s, t) &&
       s.board.relations.some((r) => r.from === me(s) && r.to === t && r.type === 'suspect') &&
       wolfSeen(s, t) < 0.25
       ? yes(0.8)
@@ -229,7 +240,7 @@ export const CHANGE_JUDGES: Readonly<Record<string, Judge>> = {
     const [best] = rivalSeers(s);
     return best !== undefined && rivalSeers(s).length >= 2 ? yes(0.6, { target: best }) : null;
   },
-  'L-232': (s) => (s.intent.target !== undefined ? yes(0.4) : null),
+  'L-232': (s) => (s.intent.target !== undefined && spokeToday(s, s.intent.target) ? yes(0.4) : null),
   'L-233': (s) =>
     s.board.results.some(
       (r) =>

@@ -1,5 +1,16 @@
-import { teamOf } from '../../types';
-import { claimantsOf, relationsToday, roleOf, seen, selfOf, suspects, yes } from './helpers';
+import { teamOf, type PlayerId } from '../../types';
+import {
+  aliveOthers,
+  claimantsOf,
+  isPending,
+  isQuiet,
+  relationsToday,
+  roleOf,
+  seen,
+  selfOf,
+  suspects,
+  yes,
+} from './helpers';
 import type { Judge, SituationInput } from './types';
 
 /** ユーザーへの反応・雑談と反応・パワープレイ（32セット。CPU-11）。 */
@@ -10,6 +21,8 @@ const topWolf = (s: SituationInput) => {
   const [top] = suspects(s);
   return top !== undefined ? (seen(s).result.wolf[top] ?? 0) : 0;
 };
+/** 今日もう話した（会話の流れがあるときだけ見る）。 */
+const talkedNow = (s: SituationInput, p: PlayerId) => s.events.conversation?.lastTalk.has(p) ?? false;
 /** あなたへの反応の対象（意図の対象があなたのとき）。 */
 const you = (s: SituationInput) =>
   s.intent.target !== undefined && s.intent.target === s.you ? s.you : undefined;
@@ -23,7 +36,12 @@ export const CHAT_JUDGES: Readonly<Record<string, Judge>> = {
   'L-246': (s) => (relationsToday(s, 'answer').length > 0 ? yes(0.35) : null),
   'L-247': (s) =>
     claimantsOf(s, 'seer').length >= 3 || relationsToday(s, 'suspect').length >= 6 ? yes(0.5) : null,
-  'L-248': (s) => (day(s) >= 1 && relationsToday(s).length === 0 ? yes(0.4) : null),
+  'L-248': (s) => {
+    const c = s.events.conversation;
+    // ほんとうに会話が少ないときだけ（1ラウンドに3人に1人も話していない）
+    if (c && c.talks * 3 >= (aliveOthers(s).length + 1) * ((s.events.round ?? 1) - 1)) return null;
+    return day(s) >= 1 && relationsToday(s).length === 0 ? yes(0.4) : null;
+  },
   'L-249': (s) => (s.events.finalDay || day(s) <= 1 ? yes(0.3) : null),
   'L-250': (s) => (relationsToday(s, 'defend').some((r) => r.to === me(s)) ? yes(0.6) : null),
   'L-251': (s) => (relationsToday(s, 'object').some((r) => r.to === me(s)) ? yes(0.55) : null),
@@ -52,17 +70,19 @@ export const CHAT_JUDGES: Readonly<Record<string, Judge>> = {
 export const USER_JUDGES: Readonly<Record<string, Judge>> = {
   'L-278': (s) => {
     const y = you(s);
-    return y !== undefined && relationsToday(s).some((r) => r.from === y) ? yes(0.4) : null;
+    return y !== undefined && (relationsToday(s).some((r) => r.from === y) || talkedNow(s, y))
+      ? yes(0.4)
+      : null;
   },
   'L-279': (s) => {
     const y = you(s);
-    return y !== undefined && !relationsToday(s).some((r) => r.from === y) ? yes(0.5) : null;
+    if (y === undefined) return null;
+    if (s.events.conversation) return isQuiet(s, y) ? yes(0.5) : null;
+    return !relationsToday(s).some((r) => r.from === y) ? yes(0.5) : null;
   },
   'L-280': (s) => {
     const y = you(s);
-    return y !== undefined &&
-      relationsToday(s, 'question').some((r) => r.to === y) &&
-      !relationsToday(s, 'answer').some((r) => r.from === y)
+    return y !== undefined && isPending(s, y) && relationsToday(s, 'question').some((r) => r.to === y)
       ? yes(0.75)
       : null;
   },

@@ -92,6 +92,8 @@ test('リアルの振り返り: ゲームの後に実際の役職を入れ、人
   await expect(ranking).toContainText('各日の人狼度の上位に、実際の人狼が入った割合');
   await expect(ranking.getByRole('row')).toHaveCount(3); // 見出しと2日
   await expect(ranking.getByRole('row').nth(1)).toContainText(/1日目.+\d\/1/);
+  // 「もう一度遊ぶ」はひとりゲームの振り返りだけに出す（UX-12）
+  await expect(page.getByRole('link', { name: 'もう一度遊ぶ' })).toHaveCount(0);
   await expectNoA11yViolations(page);
 
   // 勝負どころのアドバイスに「使った／役に立った」

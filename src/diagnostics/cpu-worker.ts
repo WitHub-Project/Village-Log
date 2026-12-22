@@ -1,6 +1,7 @@
+import { isAlive } from '@domain/board/board';
 import type { CpuLinesContent } from '@domain/content';
 import { createCpuBrain, type CpuProfile } from '@domain/cpu';
-import { apply, awaiting, startSolo, type SoloCommand, type SoloState } from '@domain/gm/engine';
+import { apply, awaiting, boardOf, startSolo, type SoloCommand, type SoloState } from '@domain/gm/engine';
 import { firstPlayers, regulationOf } from '@domain/test-support/builders';
 import {
   SPEC_FEATURE_MULTIPLIERS,
@@ -37,9 +38,9 @@ function profilesFor(players: readonly PlayerId[], seed: number): Record<PlayerI
   return out;
 }
 
-/** あなたが話すか（ラウンド1の始めに一言。先読みを捨てる場面を作る）。 */
+/** あなたが話すか（生きているあいだ、ラウンド1の始めに一言。先読みを捨てる場面を作る）。 */
 const youSpeak = (s: SoloState): SoloCommand | undefined =>
-  awaiting(s).kind === 'talk' && s.round === 1 && s.spoken === 0 && s.secrets.roles[s.you] !== undefined
+  awaiting(s).kind === 'talk' && s.round === 1 && s.spoken === 0 && isAlive(boardOf(s), s.you)
     ? { type: 'say', facts: [{ fact: { kind: 'talk', day: s.clock.day, by: s.you, mentions: [] } }] }
     : undefined;
 

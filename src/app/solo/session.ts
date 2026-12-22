@@ -257,12 +257,16 @@ export class SoloSession {
     return { understanding: u, said, pending, ids };
   }
 
-  /** CPU の発言を1つ進める。議論の終わりまで来ていれば投票へ。間を取るのは呼ぶ側（ADR 0021）。 */
+  /** CPU の発言を1つ進める。議論の終わりまで来ていれば投票へ。間を取るのは呼ぶ側（ADR 0025）。 */
   nextLine(): Promise<void> {
     return this.#run({ type: 'nextLine' });
   }
   toVote(): Promise<void> {
     return this.#run({ type: 'toVote' }, { discardPrefetch: true });
+  }
+  /** 投票の前に議論へ戻る（UX-12）。 */
+  backToTalk(): Promise<void> {
+    return this.#run({ type: 'backToTalk' });
   }
   vote(target: PlayerId): Promise<void> {
     return this.#run({ type: 'vote', target });

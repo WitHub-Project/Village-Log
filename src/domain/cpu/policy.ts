@@ -55,21 +55,31 @@ function myBlacks(ctx: PolicyContext): PlayerId[] {
     .map((r) => (r as { target: PlayerId }).target);
 }
 
-// ---- 投票 ----
-
-/** 騎士 CO に票を入れないのは、名乗った日とその翌日まで。 */
-const SPARE_DAYS = 1;
-
-/** 対抗がなく、黒も出ていない騎士 CO（吊られそうになって名乗った人）。ほかに入れる人がいれば、票を入れない。 */
-function sparedKnight(board: Board): PlayerId | undefined {
-  const cos = activeCos(board, 'knight');
-  // 襲われないまま何日も残る騎士は、また見立てどおりに見る（騙りが吊られないままにならないように）
-  const by = cos.length === 1 && board.day <= cos[0]!.day + SPARE_DAYS ? cos[0]!.by : undefined;
-  return board.results.some((r) => r.target === by && r.result === 'black') ? undefined : by;
+/** 自分がみんなに言った占い・霊能の結果で、いま生きている人。 */
+function myReported(ctx: PolicyContext, result: Color): PlayerId[] {
+  const alive = new Set(alivePlayers(ctx.board));
+  return resultsBy(ctx.board, ctx.view.self)
+    .filter((r) => r.result === result && alive.has(r.target))
+    .map((r) => r.target);
 }
 
-/** 宣言した人との差がこれ以内なら、見立ては変わっていないとみなす。 */
-const KEEP_DECLARED = 0.05;
+// ---- 投票 ----
+
+/**
+ * きょう名乗った、対抗も黒もない騎士 CO（吊られそうになって名乗った人）。ほかに入れる人がいれば、票を入れない。
+ * 次の日からは、また見立てどおりに見る（襲われないまま残る騙りが、吊られないままにならないように）。
+ */
+function sparedKnight(ctx: PolicyContext): PlayerId | undefined {
+  const { board } = ctx;
+  const cos = activeCos(board, 'knight');
+  if (cos.length !== 1 || cos[0]!.day !== board.day) return undefined;
+  const { by } = cos[0]!;
+  if (board.results.some((r) => r.target === by && r.result === 'black')) return undefined;
+  return chance(ctx.rng, profileOf(ctx.difficulty).heedsKnight) ? by : undefined;
+}
+
+/** 宣言した人に入れてよい、いちばん怪しい人との差。これより離れたら、話を聞いて変えたことにする。 */
+const KEEP_DECLARED = 0.1;
 
 /** いちばん怪しい人。きょう自分が宣言した人と差がなければ、宣言どおりにする（同点のたびに選び直さない）。 */
 function keepDeclared(
@@ -97,19 +107,31 @@ export function chooseVote(
   candidates?: readonly PlayerId[],
 ): PlayerId | undefined {
   const all = others(ctx).filter((p) => !candidates || candidates.includes(p));
-  const spared = sparedKnight(ctx.board);
+  const spared = sparedKnight(ctx);
   const pool = all.length > 1 ? all.filter((p) => p !== spared) : all;
   const role = roleOf(ctx);
   const truth = ctx.view.truth.result.wolf;
   const cover = ctx.view.cover.result.wolf;
   const profile = profileOf(ctx.difficulty);
+  const declared = ballots.find((b) => b.by === ctx.view.self)?.target;
+  // 騙りの占い師は、自分が黒と言った人に入れる（入れないと偽物だと見抜かれる。初級の騙りは気にしない。ADR 0024）
+  if ((role === 'werewolf' || role === 'madman') && profile.fakersStayTrue) {
+    const mine = myReported(ctx, 'black').filter((p) => pool.includes(p) && !mates(ctx).has(p));
+    if (mine.length) return argmax(mine, (p) => cover[p] ?? 0, ctx.rng);
+  }
   // 初級の人狼は仲間を守らず、村人のふりの見立てのまま入れる
   if (role === 'werewolf' && !profile.wolvesProtectMates)
     return keepDeclared(ctx, ballots, pool, (p) => cover[p] ?? 0);
   if (role === 'werewolf') {
     const m = mates(ctx);
     const { top, max } = tally(ballots);
-    if (top.length === 1 && max >= 2 && m.has(top[0]!) && pool.includes(top[0]!)) return top[0];
+    // 吊られそうな仲間には合わせる。ただし、もう宣言していれば、仲間に半分より多い票が集まったときだけ
+    // （宣言と違う投票は目立つ。ADR 0025）
+    const doomed =
+      max >= 2 && top.length === 1 && m.has(top[0]!) && pool.includes(top[0]!) ? top[0] : undefined;
+    const promised = declared !== undefined && pool.includes(declared) ? declared : undefined;
+    if (doomed !== undefined && (promised === undefined || max * 2 > ballots.length)) return doomed;
+    if (promised !== undefined) return promised;
     const notMates = pool.filter((p) => !m.has(p));
     // 上級は仲間と票を分ける: 仲間が上限まで入れた人は、自分の票がなくても吊れそう（2票以上の差で先頭）なら避ける。
     // 票が要るときは合わせる
@@ -127,10 +149,7 @@ export function chooseVote(
     const cap = profile.wolfVoteCap;
     const split = cap > 0 ? notMates.filter((p) => (mateVotes.get(p) ?? 0) < cap || !safelyAhead(p)) : [];
     const choices = split.length ? split : notMates.length ? notMates : pool;
-    // 上級は自分の宣言どおりに入れる（宣言と違う投票は目立つ）
-    const declared = ballots.find((b) => b.by === ctx.view.self)?.target;
-    if (cap > 0 && declared !== undefined && choices.includes(declared)) return declared;
-    return keepDeclared(ctx, ballots, choices, (p) => cover[p] ?? 0);
+    return argmax(choices, (p) => cover[p] ?? 0, ctx.rng);
   }
   // 初級の狂人は白い人を狙わず、村人と同じ見立てで入れる
   if (role === 'madman' && profile.madmanTargetsWhites)
@@ -172,16 +191,18 @@ export function chooseDivine(ctx: PolicyContext): PlayerId | undefined {
   return argmax(pool.length ? pool : gray, (q) => 0.7 * p(q) + 0.3 * (1 - Math.abs(2 * p(q) - 1)), ctx.rng);
 }
 
-/** 護衛先: 本物らしい占い師、なければ確白の人。連続ガードの制限を守る（previousGuard）。 */
+/** 護衛先: 本物らしい占い師、本物らしい霊能者、なければ確白の人。連続ガードの制限を守る（previousGuard）。 */
 export function chooseGuard(ctx: PolicyContext, previousGuard?: PlayerId): PlayerId | undefined {
   const blocked = (p: PlayerId) => !ctx.regulation.consecutiveGuard && p === previousGuard;
   const pool = others(ctx).filter((p) => !blocked(p));
   const truth = ctx.view.truth.claimTruth.seer;
   const seers = pool.filter((p) => (truth[p] ?? 0) >= 0.5);
   if (seers.length) return argmax(seers, (p) => truth[p] ?? 0, ctx.rng);
+  const mediums = ctx.view.truth.claimTruth.medium;
+  const real = pool.filter((p) => (mediums[p] ?? 0) >= 0.5);
+  if (real.length) return argmax(real, (p) => mediums[p] ?? 0, ctx.rng);
   const whites = pool.filter((p) => ctx.view.truth.players[p]?.status === 'confirmedWhite');
   if (whites.length) return argmax(whites, () => 0, ctx.rng);
-  const mediums = ctx.view.truth.claimTruth.medium;
   return argmax(
     pool,
     (p) => Math.max(truth[p] ?? 0, mediums[p] ?? 0) - (ctx.view.truth.result.wolf[p] ?? 0),
@@ -197,6 +218,8 @@ export function attackWishes(ctx: PolicyContext): Record<PlayerId, number> {
   const m = mates(ctx);
   const wolves = new Set([ctx.view.self, ...m]);
   const cover = ctx.view.cover;
+  // 中級・上級は、仲間を知っている見立てで真贋を読む（仲間に白を出した人は偽物、残った1人は本物など。ADR 0024）
+  const claims = profileOf(ctx.difficulty).wolvesReadClaims ? ctx.view.truth.claimTruth : cover.claimTruth;
   const out: Record<PlayerId, number> = {};
   for (const p of others(ctx)) {
     if (m.has(p)) continue;
@@ -204,8 +227,8 @@ export function attackWishes(ctx: PolicyContext): Record<PlayerId, number> {
       (r) => r.from === p && wolves.has(r.to) && r.type === 'suspect',
     ).length;
     out[p] =
-      2 * (cover.claimTruth.seer[p] ?? 0) +
-      1 * (cover.claimTruth.medium[p] ?? 0) +
+      2 * (claims.seer[p] ?? 0) +
+      1 * (claims.medium[p] ?? 0) +
       (cover.players[p]?.status === 'confirmedWhite' ? 1.5 : 0) +
       0.5 * Math.min(3, suspicion) +
       0.3 * (1 - (cover.result.wolf[p] ?? 0));
@@ -250,9 +273,10 @@ export function planFakeClaims(
   roles: Readonly<Record<PlayerId, Role>>,
   personalities: Readonly<Record<PlayerId, PersonalityParams>>,
   rng: Rng,
-  difficulty: Difficulty = 'normal',
+  difficulty: Difficulty | ((p: PlayerId) => Difficulty | undefined) = 'normal',
 ): Record<PlayerId, ClaimableRole | null> {
-  const scale = profileOf(difficulty).fakeRateScale;
+  const scaleOf = (p: PlayerId) =>
+    profileOf(typeof difficulty === 'function' ? difficulty(p) : difficulty).fakeRateScale;
   const out: Record<PlayerId, ClaimableRole | null> = {};
   let wolfFaker = false;
   const players = Object.keys(roles) as PlayerId[];
@@ -262,6 +286,7 @@ export function planFakeClaims(
   )) {
     const role = roles[p]!;
     const pers = personalities[p]!;
+    const scale = scaleOf(p);
     if (role === 'werewolf') {
       const fake: boolean = !wolfFaker && rng.float() < pers.fakeSeerRateAsWolf * scale;
       wolfFaker ||= fake;
@@ -275,12 +300,29 @@ export function planFakeClaims(
 export interface CoSituation {
   /** 騙りの方針（planFakeClaims）。 */
   readonly fakeAs?: ClaimableRole | null;
-  /** 処刑されそうか（騎士の CO の判断）。 */
+  /** 処刑されそうか（騎士と霊能者の CO の判断）。 */
   readonly threatened?: boolean;
+  /** その日の何ラウンド目か（1から）。 */
+  readonly round?: number;
+  /** 騙る人狼が、初日の1ラウンド目は様子を見るか（waitsToFake。ゲームの初めに決める）。 */
+  readonly waits?: boolean;
 }
 
+/** 騙る人狼が様子を見てから名乗るか（難易度の割合で決める）。 */
+export const waitsToFake = (rng: Rng, difficulty?: Difficulty): boolean =>
+  chance(rng, profileOf(difficulty).wolfWaitsToFake);
+
 /**
- * いま CO するか（仕様 6.4）。占い師は初日、霊能者は対抗が出るか黒が出たら、騎士は吊られそうなときだけ、
+ * 黒を出された仲間は庇わない（庇うと、自分も人狼だと見抜かれる。初級は気にしない。ADR 0024）。
+ * 仲間でない人は、庇ってよいかを見立てで決めるので、ここでは止めない。
+ */
+export const coversMate = (ctx: PolicyContext, p: PlayerId): boolean =>
+  mates(ctx).has(p) &&
+  (!profileOf(ctx.difficulty).wolvesProtectMates ||
+    !ctx.board.results.some((r) => r.target === p && r.result === 'black'));
+
+/**
+ * いま CO するか（仕様 6.4）。占い師は初日、霊能者は対抗が出るか黒が出たら（結果を持って吊られそうなときも）、騎士は吊られそうなときだけ、
  * 人狼・狂人は騙りの方針どおり初日に。すでに CO していれば null。
  */
 export function chooseCo(ctx: PolicyContext, situation: CoSituation = {}): ClaimableRole | null {
@@ -291,14 +333,23 @@ export function chooseCo(ctx: PolicyContext, situation: CoSituation = {}): Claim
   if (role === 'seer') return day >= 1 ? 'seer' : null;
   if (role === 'medium') {
     const rival = activeCos(ctx.board, 'medium').length > 0;
-    const black = ctx.view.knowledge.privateResults.some((r) => r.kind === 'medium' && r.result === 'black');
-    return rival || black ? 'medium' : null;
+    const results = ctx.view.knowledge.privateResults.filter((r) => r.kind === 'medium');
+    if (rival || results.some((r) => r.result === 'black')) return 'medium';
+    // 吊られそうなときは、結果（白でも）を持っていれば名乗る。黙って吊られると、村は対抗のいない役職者を失う（ADR 0024）
+    return situation.threatened && results.length > 0 ? 'medium' : null;
   }
   // 騎士は吊られそうなときと、ほかの人が騎士を名乗ったときだけ名乗る
   if (role === 'knight')
     return situation.threatened || activeCos(ctx.board, 'knight').length > 0 ? 'knight' : null;
-  if ((role === 'werewolf' || role === 'madman') && situation.fakeAs)
-    return day >= 1 ? situation.fakeAs : null;
+  if ((role === 'werewolf' || role === 'madman') && situation.fakeAs && day >= 1) {
+    // 中級・上級の人狼は、騙りの占い師が増えすぎないように1ラウンド様子を見て、本物に対抗が出ていないときだけ名乗る
+    // （人狼と狂人が2人とも騙ると、占い師 CO から順に吊られて人狼が1人見つかる。ADR 0024）
+    if (role === 'werewolf' && situation.waits && situation.round !== undefined) {
+      if (day > 1 || situation.round <= 1) return null;
+      return activeCos(ctx.board, situation.fakeAs).length <= 1 ? situation.fakeAs : null;
+    }
+    return situation.fakeAs;
+  }
   return null;
 }
 

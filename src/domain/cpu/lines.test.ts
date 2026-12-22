@@ -138,7 +138,7 @@ describe('セリフの選択', () => {
     ).toBe('L-031');
     expect(recencyPenalty(undefined)).toBe(0);
     expect(recencyPenalty(0)).toBe(0.6);
-    expect(recencyPenalty(10)).toBeCloseTo(0.3, 12);
+    expect(recencyPenalty(30)).toBeCloseTo(0.3, 12);
     expect(recencyPenalty(6, OTHERS_PENALTY)).toBeCloseTo(0.15, 12);
     // 使わない文を指定すると、ほかの候補から選ぶ
     expect(

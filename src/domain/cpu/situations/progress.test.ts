@@ -78,11 +78,16 @@ describe('進行提案（CPU-07）', () => {
   });
   it('初日の順番・白を進行役に・騎士は任せる・落ち着かせる', () => {
     expect(ids({ self: G, day: 1, intent: prog })).toContain('L-177');
-    const white: Fact[] = [{ kind: 'co', day: 1, by: A, role: 'seer' }];
+    const white: Fact[] = [
+      { kind: 'co', day: 1, by: A, role: 'seer' },
+      { kind: 'divine', day: 1, by: A, target: H, result: 'white' },
+    ];
     const k = {
       privateResults: [{ kind: 'divine' as const, day: 1, by: A, target: H, result: 'white' as const }],
     };
     expect(find({ self: A, facts: white, knowledge: k, intent: prog }, 'L-180')?.target).toBe(H);
+    // 人狼は仲間でない人をみな人間と知っているが、公開の結果がない人を「白」とは言わない
+    expect(ids({ self: D, intent: prog })).not.toContain('L-180');
     expect(ids({ self: G, intent: prog })).toContain('L-183');
     const heated: Fact[] = [B, C, D, E, H, I].map((from) => ({
       kind: 'relation',

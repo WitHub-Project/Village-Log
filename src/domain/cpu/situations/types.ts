@@ -2,6 +2,7 @@ import type { Board } from '../../board';
 import type { CpuLineCategory, CpuLineSet, UtteranceCategory } from '../../content';
 import type { Winner } from '../../rules/victory';
 import type { Color, PlayerId, Role } from '../../types';
+import type { Conversation } from '../conversation';
 import type { CpuIntent } from '../intent';
 import type { CpuView } from '../view';
 
@@ -23,9 +24,15 @@ export interface SituationEvents {
   readonly winner?: Winner;
   /** あなたが直前に発言した。 */
   readonly youSpoke?: boolean;
+  /** 今日の会話の流れ（同じラウンドで先に出た発言まで）。 */
+  readonly conversation?: Conversation;
+  /** その日の何ラウンド目か（1から）。 */
+  readonly round?: number;
+  /** はじめにいた人狼の数（構成で決まる）。 */
+  readonly wolves?: number;
 }
 
-/** 直前の発言（次に話す人は、これを聞いてから決める。UX-12）。 */
+/** 直前の発言（次に話す人は、これを聞いてから決める。UX-15）。 */
 export interface Cue {
   readonly speaker: PlayerId;
   /** 何をした発言か。 */

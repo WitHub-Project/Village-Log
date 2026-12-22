@@ -283,7 +283,7 @@ export interface ChatItem {
   readonly id: string;
   readonly speaker: string;
   readonly text: string;
-  /** だれに言ったか（文に名前が出ているときは添えない。UX-12）。 */
+  /** だれに言ったか（文に名前が出ているときは添えない。UX-15）。 */
   readonly to?: string | undefined;
   readonly personality?: Personality | undefined;
   /** 話した人の肖像（吹き出しのときに左へ添える。UX-11）。 */

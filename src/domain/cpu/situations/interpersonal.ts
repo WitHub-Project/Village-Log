@@ -3,9 +3,12 @@ import { topLines } from '../../inference/lines';
 import type { wolfOf } from './helpers';
 import {
   blacks,
+  changedVoteYesterday,
   claimantsOf,
   claimedRole,
   evidenceOf,
+  isPending,
+  isQuiet,
   relationsToday,
   roleOf,
   seen,
@@ -29,13 +32,19 @@ const byEvidence =
   };
 
 export const SUSPECT_JUDGES: Readonly<Record<string, Judge>> = {
-  'L-057': byEvidence('quiet'),
+  'L-057': (s) => {
+    const t = target(s);
+    return t !== undefined && isQuiet(s, t) ? yes(0.75) : null;
+  },
   'L-058': (s) => {
     const t = target(s);
     return t !== undefined && (s.board.stats[t]?.opinionChanges ?? 0) >= 2 ? yes(0.75) : null;
   },
   'L-059': byEvidence('defendedBlack', 0.85),
-  'L-060': byEvidence('lateVoteChange', 0.8),
+  'L-060': (s) => {
+    const t = target(s);
+    return t !== undefined && changedVoteYesterday(s, t) ? yes(0.85) : null;
+  },
   'L-061': byEvidence('followerOnly'),
   'L-062': byEvidence('unexplainedFlip', 0.72),
   'L-063': (s) => {
@@ -156,11 +165,7 @@ export const SUSPECT_JUDGES: Readonly<Record<string, Judge>> = {
   'L-082': (s) => {
     const t = target(s);
     if (t === undefined) return null;
-    const asked = s.board.relations.some((r) => r.to === t && r.type === 'question' && r.day === s.board.day);
-    const answered = s.board.relations.some(
-      (r) => r.from === t && r.type === 'answer' && r.day === s.board.day,
-    );
-    return asked && !answered ? yes(0.75) : null;
+    return isPending(s, t) ? yes(0.75) : null;
   },
   'L-083': (s) => {
     const t = target(s);

@@ -52,13 +52,13 @@
   display: grid;
   gap: var(--space-2);
   min-height: 1px;
-}
-/* 背の低い画面では、通知の中だけを送れるようにして、「話す」を見える所に置く */
-@media (max-height: 760px) {
-  .notices {
-    max-height: max(24dvh, 130px);
-    overflow-y: auto;
-  }
+  /*
+   * 背の低い画面（760px まで）では、通知の中だけを送れるようにして、「話す」を見える所に置く。
+   * 高さで分ける @media は、Safari の下のバーが動くと切り替わってページの長さが変わるので使わず、
+   * バーで変わらない --svh で分ける（760px を超えると最後の値が大きくなり、上限がなくなる。UX-13）
+   */
+  max-height: max(24 * var(--svh), 130px, (100 * var(--svh) - 760px) * 999);
+  overflow-y: auto;
 }
 .notices p {
   margin: 0;
@@ -79,10 +79,14 @@
 .realLog {
   max-height: 30vh;
   overflow-y: auto;
+  /* 中の発言の出入りに合わせて、ブラウザがページのほうを送らないようにする（UX-13） */
+  overflow-anchor: none;
 }
 .controls {
   display: grid;
   gap: var(--space-3);
+  /* Safari の下のバーが縮んだ分は、ここだけで受ける（ページの下端までの長さを変えない。UX-13） */
+  margin-bottom: var(--bar-slack);
 }
 .toggle {
   display: flex;
@@ -129,7 +133,7 @@
 }
 /* 座席マップの上に、直前の発言カードの場所をあけておく（出てもマップが動かない） */
 .seats {
-  --map-size: max(42dvh, 300px);
+  --map-size: max(42 * var(--svh), 300px);
   padding-top: 44px;
 }
 /* 帯と下の操作は端まで、ほかは左右をあける */
@@ -156,9 +160,30 @@
 }
 /* 座席マップを少し小さくして、議論と一緒に見えるようにする（UX-11） */
 .voice {
-  --map-size: max(38dvh, 280px);
+  --map-size: max(38 * var(--svh), 280px);
   display: grid;
   gap: var(--space-2);
+}
+/* 説明・録音中・聞き取れないときの文を同じ場所に重ね、高さを変えない */
+.voiceHint {
+  display: grid;
+}
+.voiceHint > * {
+  grid-area: 1 / 1;
+  margin: 0;
+  font-size: var(--font-size-small);
+}
+.voiceHint > [data-off] {
+  visibility: hidden;
+}
+/* 録音のたびに出入りする案内の場所をあけておく */
+.tapHint {
+  min-height: 1.6em;
+  margin: 0 var(--space-4);
+  font-size: var(--font-size-small);
+}
+.tapHint > p {
+  margin: 0;
 }
 .roleCounts {
   list-style: none;

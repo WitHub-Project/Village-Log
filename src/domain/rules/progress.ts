@@ -29,6 +29,8 @@ export type ProgressEvent =
   | { readonly type: 'endMorning'; readonly winner: Winner | null }
   /** day → vote（議論の時間が終わった、または投票に進むと決めた）。 */
   | { readonly type: 'startVote' }
+  /** vote → day（誰も投票する前に議論へ戻る。ソロの「← プレイ画面へ」。UX-12）。決選からは戻れない。 */
+  | { readonly type: 'backToTalk' }
   /** vote → execution・runoff・night、runoff → execution・night。 */
   | { readonly type: 'countVotes'; readonly outcome: VoteOutcome }
   /** execution → night、勝敗が決まっていれば ended（処刑の後に判定する）。 */
@@ -63,6 +65,8 @@ export function progress(clock: Clock, event: ProgressEvent): Step {
       return event.winner ? to(day, 'ended', [], event.winner) : to(day, 'day');
     case 'startVote':
       return phase === 'day' ? to(day, 'vote') : bad();
+    case 'backToTalk':
+      return phase === 'vote' ? to(day, 'day') : bad();
     case 'countVotes': {
       if (phase !== 'vote' && phase !== 'runoff') return bad();
       const o = event.outcome;
@@ -93,6 +97,7 @@ export function allowedEvents(phase: Phase): ProgressEvent['type'][] {
     case 'day':
       return ['startVote'];
     case 'vote':
+      return ['countVotes', 'backToTalk'];
     case 'runoff':
       return ['countVotes'];
     case 'execution':

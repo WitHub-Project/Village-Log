@@ -146,6 +146,39 @@ describe('次の1発言', () => {
   });
 });
 
+describe('会話の流れと食い違うことを言わない（ADR 0024）', () => {
+  it('返事を待っている人に、ほかの人が重ねて質問しない', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const { said } = talkOn(talkInput(day1, { seed, round: 2, knowledge: seerK(P.B, P.H) }), 24);
+      const pending = new Set<PlayerId>();
+      for (const u of said) {
+        pending.delete(u.speaker);
+        for (const f of u.facts)
+          if (f.kind === 'relation' && f.type === 'question' && u.intent.category === 'question') {
+            expect(pending.has(f.to)).toBe(false);
+            pending.add(f.to);
+          }
+      }
+    }
+  });
+  it('役職を名乗った人は、黒を出されても「村人です」と言わない', () => {
+    const facts: Fact[] = [
+      ...day1,
+      { kind: 'co', day: 1, by: P.B, role: 'seer' },
+      { kind: 'divine', day: 1, by: P.B, target: P.H, result: 'white' },
+      { kind: 'co', day: 1, by: P.G, role: 'seer' },
+      { kind: 'divine', day: 1, by: P.G, target: P.B, result: 'black' },
+    ];
+    for (let seed = 1; seed <= 20; seed++) {
+      const { utterance: u } = nextTurn(
+        talkInput(facts, { seed, memory: after([facts[4]!], P.G), knowledge: seerK(P.B, P.H) }),
+      );
+      expect(u).toMatchObject({ speaker: P.B, intent: { category: 'object', topic: 'accused' } });
+      expect(u!.line.text).not.toMatch(/村人|村だ|村よ/);
+    }
+  });
+});
+
 describe('聞いたことの記憶', () => {
   const heard = (memory: TalkMemory, speaker: PlayerId, facts: Fact[]) => hear(memory, { speaker, facts });
   it('向けられたことを、その人が返すまで覚えている', () => {
@@ -157,7 +190,7 @@ describe('聞いたことの記憶', () => {
     // H の反論は、疑った A への返事になり、こんどは A が返す番になる
     expect(m.threads).toEqual([{ to: P.A, at: 3, item: { from: P.H, kind: 'object' } }]);
     expect(m.objections.get(P.H)).toBe(1);
-    expect(m.spokeAt.get(P.H)).toBe(3);
+    expect(m.lastTalk.get(P.H)).toBe(3);
   });
   it('黒への言い返しは、だれに向けても1回で足りる', () => {
     const black: Fact = { kind: 'divine', day: 1, by: P.B, target: P.H, result: 'black' };
@@ -171,7 +204,7 @@ describe('聞いたことの記憶', () => {
     expect(threadUrgency(m, suspect!)).toBe(6);
     expect(threadUrgency({ ...m, objections: new Map([[P.H, 2]]) }, suspect!)).toBeCloseTo(2.4, 12);
     expect(threadUrgency({ ...m, exchanges: new Map([['A|H', 6]]) }, suspect!)).toBeCloseTo(1.2, 12);
-    const late = { ...m, today: 20 };
+    const late = { ...m, talks: 20 };
     expect(threadUrgency(late, suspect!)).toBe(0);
     expect(threadUrgency(late, question!)).toBe(10);
   });
@@ -182,7 +215,7 @@ describe('聞いたことの記憶', () => {
   });
   it('次の日は、返していないことを忘れ、使った言い回しだけ覚えている', () => {
     const m = { ...heard(emptyMemory(1), P.A, [rel(P.A, P.H, 'suspect')]), used: new Map([['L-047', 1]]) };
-    expect(emptyMemory(2, m)).toMatchObject({ day: 2, today: 0, total: 1, threads: [], used: m.used });
+    expect(emptyMemory(2, m)).toMatchObject({ day: 2, talks: 0, total: 1, threads: [], used: m.used });
   });
 });
 

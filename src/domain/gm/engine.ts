@@ -108,12 +108,17 @@ export type SoloCommand =
     }
   /** あなたの直前の発言の訂正（その事実を取り消す。UX-08）。 */
   | { readonly type: 'retract'; readonly ids: readonly FactId[] }
-  /** CPU の発言を1つ進める。議論の終わりまで来ていれば投票へ（ADR 0021）。 */
+  /** CPU の発言を1つ進める。議論の終わりまで来ていれば投票へ（ADR 0025）。 */
   | { readonly type: 'nextLine' }
   /** CPU の発言をラウンドの終わりまで進める。最後のラウンドなら投票へ（自動対戦と再現テスト）。 */
   | { readonly type: 'nextRound' }
   /** 議論を打ち切って投票へ（「投票へ」）。 */
   | { readonly type: 'toVote' }
+  /**
+   * 投票の画面から議論へ戻る（「← プレイ画面へ」。押し間違えた「投票へ」を取り消す。UX-12）。
+   * 決選と、あなたが投票した後は戻れない。ラウンドを使い切って投票に来たときは、議論をあと1ラウンドだけ残す。
+   */
+  | { readonly type: 'backToTalk' }
   | { readonly type: 'vote'; readonly target: PlayerId }
   | { readonly type: 'night'; readonly target: PlayerId }
   /** GM が自動で進める段階を1つ進める。 */
@@ -131,7 +136,7 @@ export interface BrainContext {
   readonly rng: Rng;
 }
 
-/** CPU の判断（UX-12 の nextTurn、CPU-02 の方針などを包む）。 */
+/** CPU の判断（UX-15 の nextTurn、CPU-02 の方針などを包む）。 */
 export interface SoloBrain {
   /** CPU の次の1発言（公開する事実）。だれも話すことがなければ空。 */
   talk(ctx: BrainContext): readonly Fact[];
@@ -418,6 +423,15 @@ export function apply(state: SoloState, command: SoloCommand, brain: SoloBrain):
     case 'toVote':
       invariant(wait.kind === 'talk', `いまは議論の段階でない（${phase}）`);
       return toVote(state);
+    case 'backToTalk':
+      invariant(
+        wait.kind === 'vote' && phase === 'vote' && state.ballots.length === 0,
+        `いまは議論に戻れない（${phase}）`,
+      );
+      return {
+        ...step(state, { type: 'backToTalk' }),
+        round: Math.min(state.round, state.rounds - 1),
+      };
     case 'vote':
       invariant(wait.kind === 'vote', `いまは投票できない（${phase}）`);
       invariant(wait.candidates.includes(command.target), `投票先が候補にない（${command.target}）`);

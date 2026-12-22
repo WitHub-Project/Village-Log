@@ -3,6 +3,7 @@ import cpuLines from '../../../../content/cpu-lines.v2.json';
 import type { CpuLinesContent } from '../../content';
 import { P } from '../../test-support/builders';
 import { situationIds, type SituationCase } from '../../test-support/situations';
+import type { Fact } from '../../types';
 
 const sets = (cpuLines as CpuLinesContent).sets;
 const { A, B, C, D, E, F, G, H } = P;
@@ -71,28 +72,24 @@ describe('朝の反応（CPU-05）', () => {
         events: { executed: H },
       }),
     ).toContain('L-009');
-    // 占って黒と知っている占い師
-    const wolfExecuted = top({
-      self: A,
-      facts: [
-        { kind: 'co', day: 1, by: A, role: 'seer' },
-        { kind: 'divine', day: 1, by: A, target: E, result: 'black' },
-        { kind: 'execute', day: 1, target: E },
-      ],
-      intent: morning,
-      events: { executed: E },
-      knowledge: { privateResults: [{ kind: 'divine', day: 1, by: A, target: E, result: 'black' }] },
-    });
-    expect(wolfExecuted).toMatchObject({ id: 'L-010', count: 1 });
-    // 仲間を知っている人狼は、知っていることを顔に出さない
+    const executed: Fact[] = [{ kind: 'execute', day: 1, target: E }];
+    const report: Fact[] = [
+      { kind: 'co', day: 2, by: B, role: 'medium' },
+      { kind: 'medium', day: 2, by: B, target: E, result: 'black' },
+    ];
+    // 霊能者の結果が出てから言う。残りの人数は、はじめの人狼の数から黒と出た人を引く
     expect(
-      ids({
-        self: D,
-        facts: [{ kind: 'execute', day: 1, target: E }],
+      top({
+        self: G,
+        facts: [...executed, ...report],
         intent: morning,
-        events: { executed: E },
+        events: { executed: E, wolves: 3 },
       }),
-    ).not.toContain('L-010');
+    ).toMatchObject({ id: 'L-010', count: 2 });
+    // 仲間の処刑を知っている人狼も、結果が出るまでは言わない
+    expect(ids({ self: D, facts: executed, intent: morning, events: { executed: E } })).not.toContain(
+      'L-010',
+    );
     expect(
       ids({
         self: G,

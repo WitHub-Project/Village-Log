@@ -4,11 +4,20 @@ import { pick, weightedIndex } from '../gm/rng';
 import type { Ballot } from '../rules/progress';
 import type { ClaimableRole, Color, PlayerId } from '../types';
 import { utteranceCategoryOf } from '../utterance/categories';
+import { canAsk, EMPTY_CONVERSATION, isQuietNow, type Conversation } from './conversation';
 import { profileOf } from './difficulty';
-import { argmax, chooseCo, chooseVote, fakeDivine, isThreatened, type PolicyContext } from './policy';
+import {
+  argmax,
+  chooseCo,
+  chooseVote,
+  coversMate,
+  fakeDivine,
+  isThreatened,
+  type PolicyContext,
+} from './policy';
 
 /**
- * 発言の意図（設計 7.3 の CpuIntent、仕様 6.5。CPU-03・UX-12）。何を言うか・誰に言うかを決める。
+ * 発言の意図（設計 7.3 の CpuIntent、仕様 6.5。CPU-03・UX-15）。何を言うか・誰に言うかを決める。
  * 話す人を選ぶのは talk.ts。ここは1体の CPU の「言うべきこと」（dueIntent）・「返事」（replyIntent）・
  * 「自分から出す話題」（openIntent）を作る。
  */
@@ -55,7 +64,8 @@ export type QuestionTopic =
   | 'line'
   | 'role'
   | 'result'
-  | 'black';
+  /** 黒を出されたことへの反論を求める質問。 */
+  | 'accused';
 
 /** 自分に向けられ、まだ返していないこと（質問・疑い・黒の結果・反論・庇い）。 */
 export interface Addressed {
@@ -69,6 +79,10 @@ export interface Addressed {
 export interface DueInput {
   /** 騙りの方針（planFakeClaims）。 */
   readonly fakeAs?: ClaimableRole | null;
+  /** 騙る前に様子を見るか（waitsToFake）。 */
+  readonly waits?: boolean;
+  /** その日の何ラウンド目か（1から）。 */
+  readonly round?: number;
   /** その日の宣言・票（流れを読む）。 */
   readonly ballots?: readonly Ballot[];
 }
@@ -84,11 +98,12 @@ export interface OpenInput {
   readonly you?: PlayerId;
   /** 人狼陣営が数で上回った（パワープレイの場面）。 */
   readonly powerPlay?: boolean;
-  /** きょうここまでに出た発言の数（始まってすぐは、無口だとは言わない）。 */
-  readonly today?: number;
-  /** きょう、その人にもう質問した数。 */
-  readonly askedCount?: (p: PlayerId) => number;
+  /** きょうここまでの会話の流れ。 */
+  readonly conversation?: Conversation;
 }
+
+/** 今日これだけの人に疑われたら、吊られそうとみなす（生きている人の割合。3人以上。ADR 0024）。 */
+const PRESSURE = 1 / 3;
 
 function intent(
   ctx: PolicyContext,
@@ -117,15 +132,15 @@ function unreportedResult(ctx: PolicyContext, claiming?: ClaimableRole): CpuInte
   return undefined;
 }
 
-/** 報告していない護衛先（騎士で CO 済みのとき）。 */
+/** まだ言っていない昨夜の護衛先（騎士で CO 済みのとき）。セリフは「昨夜は」なので、前の日までの分は言わない。 */
 function unreportedGuard(ctx: PolicyContext): PlayerId | undefined {
   const self = ctx.view.self;
   if (ctx.view.knowledge.role !== 'knight') return undefined;
   if (!activeCos(ctx.board, 'knight').some((c) => c.by === self)) return undefined;
-  const claimed = new Set(ctx.board.guardClaims.filter((g) => g.by === self).map((g) => g.day));
-  for (const r of ctx.view.knowledge.privateResults)
-    if (r.kind === 'guard' && !claimed.has(r.day)) return r.target;
-  return undefined;
+  const { day, guardClaims } = ctx.board;
+  if (guardClaims.some((g) => g.by === self && g.day === day)) return undefined;
+  const last = ctx.view.knowledge.privateResults.find((r) => r.kind === 'guard' && r.day === day);
+  return last?.kind === 'guard' ? last.target : undefined;
 }
 
 /** 騙りの結果を今日まだ出していなければ、出す結果。 */
@@ -139,25 +154,51 @@ function fakeResultDue(ctx: PolicyContext, claiming?: ClaimableRole): CpuIntent[
   return r && { kind: 'divine', target: r.target, color: r.result };
 }
 
+/** 自分がその色だと言った人。 */
+export const reportedBy = (ctx: PolicyContext, color: Color): ReadonlySet<PlayerId> =>
+  new Set(
+    resultsBy(ctx.board, ctx.view.self)
+      .filter((r) => r.result === color)
+      .map((r) => r.target),
+  );
+
 /** 疑う相手（性格のしきい値を超え、慎重は根拠が足りる人。人狼は仲間を外す）。 */
 export function suspicionTarget(ctx: PolicyContext): PlayerId | undefined {
   const view = ctx.view.knowledge.role === 'werewolf' ? ctx.view.cover : ctx.view.truth;
   const mates = new Set(ctx.view.knowledge.wolfMates ?? []);
+  // 自分で白を出した人は疑わない（結果と話が食い違う。C-06）
+  const whites = reportedBy(ctx, 'white');
   const pool = alivePlayers(ctx.board).filter(
     (p) =>
       p !== ctx.view.self &&
       !mates.has(p) &&
+      !whites.has(p) &&
       (view.result.wolf[p] ?? 0) >= ctx.personality.suspicionThreshold &&
       (view.players[p]?.evidence.length ?? 0) >= ctx.personality.minEvidence,
   );
   return argmax(pool, (p) => view.result.wolf[p] ?? 0, ctx.rng);
 }
 
+/** 今日たくさんの人に疑われていて、吊られそうか。 */
+function underPressure({ board, view }: PolicyContext): boolean {
+  const by = new Map<PlayerId, Set<PlayerId>>();
+  for (const r of board.relations)
+    if (r.day === board.day && r.type === 'suspect')
+      by.set(r.to, (by.get(r.to) ?? new Set<PlayerId>()).add(r.from));
+  const mine = by.get(view.self)?.size ?? 0;
+  return (
+    mine >= Math.max(3, alivePlayers(board).length * PRESSURE) &&
+    [...by.values()].every((v) => v.size <= mine)
+  );
+}
+
 /** 必ず話すこと（CO・結果報告・護衛先）。なければ undefined。 */
 export function dueIntent(ctx: PolicyContext, input: DueInput = {}): CpuIntent | undefined {
   const claim = chooseCo(ctx, {
     fakeAs: input.fakeAs ?? null,
-    threatened: isThreatened(ctx.view.self, input.ballots ?? []),
+    ...(input.waits ? { waits: true } : {}),
+    ...(input.round !== undefined ? { round: input.round } : {}),
+    threatened: isThreatened(ctx.view.self, input.ballots ?? []) || underPressure(ctx),
   });
   if (claim) {
     // CO と一緒に結果も言う（「占い師です。初日は〇〇さんが白」）
@@ -240,7 +281,7 @@ export function replyIntent(ctx: PolicyContext, to: Addressed, you?: PlayerId): 
     case 'object':
       return intent(ctx, 'answer', { ...base, mustSpeak: false, prefer: ['L-169', 'L-170'] });
     case 'black':
-      return intent(ctx, 'object', { ...base, avoid: SPECIFIC_OBJECTIONS });
+      return intent(ctx, 'object', { ...base, topic: 'accused' });
     case 'suspect': {
       const fit = to.setId !== undefined ? ACCUSATION_REPLIES[to.setId] : undefined;
       return intent(ctx, 'object', {
@@ -254,7 +295,7 @@ export function replyIntent(ctx: PolicyContext, to: Addressed, you?: PlayerId): 
   }
   // 質問: 話題を決めずに聞かれたら、いま怪しいと思う人を答える
   const topic = to.topic ?? 'suspect';
-  if (topic === 'black') return intent(ctx, 'object', { ...base, avoid: SPECIFIC_OBJECTIONS });
+  if (topic === 'accused') return intent(ctx, 'object', { ...base, topic });
   if (topic === 'reason') {
     const stance = lastStance(board, self, ['suspect', 'defend']);
     if (stance?.type === 'suspect' && isAlive(board, stance.to))
@@ -287,8 +328,8 @@ export function openIntent(ctx: PolicyContext, input: OpenInput): CpuIntent | un
   const { board } = ctx;
   const self = ctx.view.self;
   const day = board.day;
-  const today = input.today ?? Infinity;
-  const askedCount = input.askedCount ?? (() => 0);
+  const talk = input.conversation ?? { ...EMPTY_CONVERSATION, talks: Infinity };
+  const today = talk.talks;
   if (input.lastRound) {
     if (board.declarations.some((d) => d.day === day && d.by === self)) return undefined;
     const voteFor = chooseVote(ctx, input.ballots ?? []);
@@ -306,14 +347,13 @@ export function openIntent(ctx: PolicyContext, input: OpenInput): CpuIntent | un
   if (suspect !== undefined && grounded && !stated('suspect', suspect))
     add(3, () => intent(ctx, 'suspect', { target: suspect }));
 
-  // 質問: 同じ人に集中させない。あなたへはラウンドごとに1つまで
-  const mayAsk = (p: PlayerId) => askedCount(p) < (p === input.you ? input.round : 2);
-  const quiet = living.find(
-    (p) =>
-      today >= 6 &&
-      askedCount(p) === 0 &&
-      (ctx.view.truth.players[p]?.evidence ?? []).some((e) => e.feature === 'quiet'),
-  );
+  // 質問: 同じ人に集中させず、返事を待っている人と自分がもう聞いた人には重ねない。あなたへはラウンドごとに1つまで
+  const askedCount = (p: PlayerId) => talk.asked.get(p) ?? 0;
+  const mayAsk = (p: PlayerId) =>
+    canAsk(talk, p) &&
+    (p !== input.you || askedCount(p) < input.round) &&
+    !board.relations.some((r) => r.day === day && r.from === self && r.to === p && r.type === 'question');
+  const quiet = living.find((p) => mayAsk(p) && isQuietNow(talk, p, living.length + 1));
   if (quiet !== undefined) add(1.5, () => intent(ctx, 'question', { target: quiet }));
   if (input.you !== undefined && input.you !== self && living.includes(input.you) && mayAsk(input.you))
     add(0.5, () => intent(ctx, 'question', { target: input.you! }));
@@ -336,8 +376,12 @@ export function openIntent(ctx: PolicyContext, input: OpenInput): CpuIntent | un
     add(1, () => intent(ctx, 'question', { target: pick(ctx.rng, pool) }));
   }
 
-  // 庇う: 他の人に疑われているが、自分の見立てでは白い人（人狼は仲間を庇うこともある）
+  // 人狼は、仲間を知らない村人としての見立てで話す（本当の見立てで話すと、知っているはずのないことが分かってしまう）
+  const seen = ctx.view.knowledge.role === 'werewolf' ? ctx.view.cover : ctx.view.truth;
+  const wolfOf = (p: PlayerId) => seen.result.wolf[p] ?? 0;
+  // 庇う: 他の人に疑われているが、自分の見立てでは白い人（人狼は仲間を庇うこともある）。自分で黒を出した人は庇わない
   const mates = new Set(ctx.view.knowledge.wolfMates ?? []);
+  const myBlacks = reportedBy(ctx, 'black');
   const defendable = board.relations
     .filter((r) => r.day === day && r.type === 'suspect' && r.from !== self)
     .map((r) => r.to)
@@ -347,16 +391,18 @@ export function openIntent(ctx: PolicyContext, input: OpenInput): CpuIntent | un
         isAlive(board, p) &&
         !stated('defend', p) &&
         !stated('suspect', p) &&
-        ((ctx.view.truth.result.wolf[p] ?? 0) <= 0.2 || mates.has(p)),
+        !myBlacks.has(p) &&
+        (mates.has(p) ? coversMate(ctx, p) : wolfOf(p) <= 0.2),
     );
   if (defendable !== undefined)
     add(mates.has(defendable) ? 0.5 : 0.8, () => intent(ctx, 'defend', { target: defendable }));
 
-  // 進行・まとめ・考察
-  add(day <= 1 ? 0.9 : 0.5, () => intent(ctx, 'proposeProgress'));
+  // 進行・まとめ・考察。進め方の提案は1日に1人、占い先の希望は2人まで
+  const said = (c: CpuLineCategory) => talk.categories.get(c) ?? 0;
+  if (said('proposeProgress') < 1) add(day <= 1 ? 0.9 : 0.5, () => intent(ctx, 'proposeProgress'));
   // 占い師を名乗っていれば、占い先は頼む側でなく頼まれる側
   const seers = activeCos(board, 'seer').map((c) => c.by);
-  if (!seers.includes(self) && seers.some((p) => living.includes(p)))
+  if (said('requestTarget') < 2 && !seers.includes(self) && seers.some((p) => living.includes(p)))
     add(0.5, () => intent(ctx, 'requestTarget'));
   if (day >= 2) add(0.7, () => intent(ctx, 'summarize'));
   const rivalsOf = (role: 'seer' | 'medium') => activeCos(board, role).filter((c) => c.by !== self).length;
@@ -367,7 +413,6 @@ export function openIntent(ctx: PolicyContext, input: OpenInput): CpuIntent | un
   }
 
   // 意見の変更（前に疑った人が白く、庇った人が黒く見えてきた）
-  const wolfOf = (p: PlayerId) => ctx.view.truth.result.wolf[p] ?? 0;
   const before = lastStance(board, self, ['suspect', 'defend']);
   if (
     before &&
@@ -378,7 +423,12 @@ export function openIntent(ctx: PolicyContext, input: OpenInput): CpuIntent | un
     add(1.2, () => intent(ctx, 'changeOpinion', { target: before.to }));
 
   // 黙っているあなたに声をかける
-  if (input.you !== undefined && input.you !== self && isAlive(board, input.you) && today >= 8)
+  if (
+    input.you !== undefined &&
+    input.you !== self &&
+    living.includes(input.you) &&
+    isQuietNow(talk, input.you, living.length + 1)
+  )
     add(0.4, () => intent(ctx, 'userReaction', { target: input.you!, prefer: ['L-279', 'L-280', 'L-286'] }));
 
   // パワープレイ: 人狼陣営は上級だけが自分から持ちかけ、村人陣営はどの難易度でも止めにかかる

@@ -85,6 +85,84 @@ test('盤面: CO 表・生死・人狼度（推定・根拠）・ライン候補
   await expect(page).toHaveURL(new RegExp(`#/real/${id}$`));
 });
 
+test('ソロの盤面に、全部の日の投票と決選投票の結果が入れた人の名前まで出る（UX-14）', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Village Log');
+  const id = 'board-votes';
+  const put = async (gameId: string, pillar: 'solo' | 'real') => {
+    await putGames(page, [game(gameId, { pillar, regulation: v9, you: 'p1' })]);
+    await putRecords(
+      page,
+      'players',
+      NAMES.map((name, i) => ({ gameId, id: `p${i + 1}`, name, seat: i })),
+    );
+    const vote = (day: number, runoff: boolean, by: number, target: number) => ({
+      kind: 'vote',
+      day,
+      runoff,
+      by: `p${by}`,
+      target: `p${target}`,
+    });
+    const facts = [
+      // 1日目: タクとケイが4票ずつで決選 → ケイが処刑
+      ...[3, 3, 5, 5, 3, 3, 5, 5, 1].map((t, i) => vote(1, false, i + 1, t)),
+      ...[5, 5, 5, 5, 3, 3, 5, 5, 3].map((t, i) => vote(1, true, i + 1, t)),
+      { kind: 'execute', day: 1, target: 'p5' },
+      { kind: 'attack', day: 2, target: 'p9' },
+      // 2日目: 残った7人のうち、レンに5票
+      ...[1, 2, 3, 4, 7].map((by) => vote(2, false, by, 6)),
+      vote(2, false, 6, 8),
+      vote(2, false, 8, 1),
+      { kind: 'execute', day: 2, target: 'p6' },
+    ];
+    await putRecords(
+      page,
+      'facts',
+      facts.map((fact, i) => ({
+        id: `${gameId}-${i}`,
+        gameId,
+        day: fact.day,
+        at: i,
+        fact,
+        status: 'confirmed',
+      })),
+    );
+  };
+  await put(id, 'solo');
+  await page.goto(`/#/game/${id}/board`);
+  const card = page.getByRole('region', { name: '投票の結果' });
+  await expect(card.getByRole('heading', { level: 3 })).toHaveText([
+    '1日目の投票',
+    '1日目の決選投票',
+    '2日目の投票',
+  ]);
+  const round = (name: string) => card.getByRole('list', { name, exact: true }).getByRole('listitem');
+  await expect(round('1日目の投票')).toHaveText([
+    /^タク 4票 入れた人: あなた、アリス、ケイ、レン$/,
+    /^ケイ 4票 入れた人: タク、ミオ、ハル、ガク$/,
+    /^あなた 1票 入れた人: ヒナ$/,
+  ]);
+  await expect(card.getByText('同数のため決選投票へ')).toHaveCount(1);
+  await expect(round('1日目の決選投票').first()).toHaveText(
+    /^ケイ 6票 処刑\s*入れた人: あなた、アリス、タク、ミオ、ハル、ガク$/,
+  );
+  await expect(round('2日目の投票').first()).toHaveText(
+    /^レン 5票 処刑\s*入れた人: あなた、アリス、タク、ミオ、ハル$/,
+  );
+  await expectNoA11yViolations(page);
+  // 幅の狭い画面でも横にはみ出さない
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
+  ).toBe(0);
+
+  // リアルの村の盤面は今までどおり
+  await put('board-votes-real', 'real');
+  await page.goto('/#/game/board-votes-real/board');
+  await expect(page.getByRole('region', { name: 'CO 表' })).toBeVisible();
+  await expect(page.getByRole('region', { name: '投票の結果' })).toHaveCount(0);
+});
+
 test('ソロの対戦モードの進行中は人狼度と矛盾を出さず、メモ欄。プレイ画面と左右のスワイプで行き来する', async ({
   page,
 }) => {
@@ -118,6 +196,7 @@ test('ソロの対戦モードの進行中は人狼度と矛盾を出さず、�
   await expect(page.getByRole('meter')).toHaveCount(0);
   await expect(page.getByRole('region', { name: '矛盾' })).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'ライン候補' })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: '投票の結果' })).toContainText('まだ投票はありません。');
   const memo = page.getByRole('textbox', { name: 'メモ' });
   await memo.fill('タクの発言が気になる');
   await expectNoA11yViolations(page);

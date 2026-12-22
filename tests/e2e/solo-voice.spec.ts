@@ -12,7 +12,7 @@ const seg = (text: string) => ({ text, confidence: 0.95, startMs: 0, endMs: 900 
 const say = (text: string) => ({ segments: [seg(text)], final: seg(text) });
 const mid = async (page: Page, name: RegExp) => {
   await page.getByRole('button', { name: /押して話す/ }).scrollIntoViewIfNeeded();
-  const panel = page.getByRole('region', { name: '声で話す' });
+  const panel = page.getByRole('region', { name: '音声入力', exact: true });
   const b = (await panel.getByRole('button', { name }).boundingBox())!;
   return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
 };
@@ -44,8 +44,8 @@ test('ソロで声で話す: スワイプした席の CPU への質問、スワ�
   await page.goto(`/#/solo/${id}`);
   await expect(page.getByRole('region', { name: 'いまの状況' })).toContainText('1日目・議論');
 
-  await page.getByRole('button', { name: '声で話す' }).click();
-  const panel = page.getByRole('region', { name: '声で話す' });
+  await page.getByRole('button', { name: '音声入力', exact: true }).click();
+  const panel = page.getByRole('region', { name: '音声入力', exact: true });
   await expect(panel.getByRole('button', { name: /押して話す/ })).toBeEnabled();
   await panel.scrollIntoViewIfNeeded();
   await expectNoA11yViolations(page);

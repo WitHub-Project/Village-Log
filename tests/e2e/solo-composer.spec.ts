@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { putRecords } from './db';
-import { expectNoA11yViolations } from './fixtures';
+import { expectNoA11yViolations, expectSteadyBottom } from './fixtures';
 
 const v9 = (
   JSON.parse(readFileSync(new URL('../../content/regulations.v1.json', import.meta.url), 'utf8')) as {
@@ -77,11 +77,11 @@ test('議論と操作が1画面に収まり、議論の枠は入力のすぐ上�
   await expectNoA11yViolations(page);
 });
 
-test('声で話すときは、手入力の代わりに座席マップが議論の枠の下に出る（UX-10）', async ({ page }) => {
+test('音声入力のときは、手入力の代わりに座席マップが議論の枠の下に出る（UX-10）', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 760 });
   await start(page, 'composer-voice');
-  await page.getByRole('button', { name: '声で話す' }).click();
-  const panel = page.getByRole('region', { name: '声で話す' });
+  await page.getByRole('button', { name: '音声入力', exact: true }).click();
+  const panel = page.getByRole('region', { name: '音声入力', exact: true });
   await expect(panel.getByRole('button', { name: /押して話す/ })).toBeEnabled();
   await expect(page.getByRole('textbox', { name: '自由に発言する' })).toHaveCount(0);
   const [f, mic] = await Promise.all([
@@ -90,7 +90,7 @@ test('声で話すときは、手入力の代わりに座席マップが議論�
   ]);
   expect(f.y + f.height).toBeLessThanOrEqual(mic.y);
   // やめると手入力の欄へ戻る
-  await page.getByRole('button', { name: '声で話すのをやめる' }).click();
+  await page.getByRole('button', { name: '音声入力をやめる' }).click();
   await expect(page.getByRole('textbox', { name: '自由に発言する' })).toBeVisible();
   await expectNoA11yViolations(page);
 });
@@ -164,4 +164,53 @@ test('プレイ画面・盤面・ログは同じボタンで行き来でき、�
   await nav.getByRole('link', { name: /プレイ画面へ/ }).click();
   await expect(page).toHaveURL(new RegExp(`#/solo/${id}$`));
   await expect(page.getByRole('region', { name: 'いまの状況' })).toContainText('1日目');
+});
+
+test('音声入力のボタンは、マイクの絵と文字の両方で示す（UX-13）', async ({ page }) => {
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 664 });
+    await start(page, `composer-mic-${width}`);
+    const mic = page.getByRole('button', { name: '音声入力', exact: true });
+    await expect(mic).toHaveText('音声入力');
+    await expect(mic.locator('svg')).toBeVisible();
+    await expect(mic).toBeInViewport({ ratio: 1 });
+    // 文字がボタンからはみ出さず、入力欄も残る
+    expect(await mic.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+    const input = await box(page.getByRole('textbox', { name: '自由に発言する' }));
+    expect(input.width).toBeGreaterThan(80);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await expectNoA11yViolations(page);
+  }
+});
+
+test('Safari の下のバーが動いても、音声入力で話しても、ページの下端がずれない（UX-13）', async ({ page }) => {
+  await start(page, 'composer-steady');
+  await expectSteadyBottom(page);
+  // 音声入力の間は中身が1画面より長い
+  await page.getByRole('button', { name: '音声入力', exact: true }).click();
+  const panel = page.getByRole('region', { name: '音声入力', exact: true });
+  const talk = panel.getByRole('button', { name: /押して話す/ });
+  await expect(talk).toBeEnabled();
+  await expectSteadyBottom(page);
+
+  // 下端で話しても、押している間も、発言が増えた後も、画面が動かない
+  const at = () =>
+    page.evaluate(() => {
+      const root = document.documentElement;
+      return { y: Math.round(window.scrollY), max: Math.round(root.scrollHeight - root.clientHeight) };
+    });
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const before = await at();
+  expect(Math.abs(before.y - before.max)).toBeLessThanOrEqual(1);
+  const c = await box(talk);
+  await page.mouse.move(c.x + c.width / 2, c.y + c.height / 2);
+  await page.mouse.down();
+  await expect(panel.getByRole('status')).toHaveText('端末内で処理中・保存しません');
+  expect(await at()).toEqual(before);
+  await page.mouse.up();
+  await expect(page.getByRole('list', { name: '議論のログ' })).toContainText('よろしく');
+  await expect(page.getByRole('button', { name: '訂正' })).toHaveCount(1);
+  // ブラウザが後から送り直すことがあるので、少し待ってから見る
+  await page.waitForTimeout(500);
+  expect(await at()).toEqual(before);
 });

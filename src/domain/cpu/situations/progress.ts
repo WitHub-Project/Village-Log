@@ -1,6 +1,21 @@
 import { topLines } from '../../inference/lines';
-import { claimantsOf, declarationsToday, grays, seen, selfOf, suspects, wolfOf, yes } from './helpers';
-import type { Judge } from './types';
+import type { PlayerId } from '../../types';
+import {
+  claimantsOf,
+  declarationsToday,
+  grays,
+  isQuiet,
+  publiclyWhite,
+  seen,
+  selfOf,
+  suspects,
+  yes,
+} from './helpers';
+import type { Judge, SituationInput } from './types';
+
+/** 話すときに使う見立てでの人狼度（人狼は、仲間を知らない村人として話す）。 */
+const wolfOf = (s: SituationInput, p: PlayerId): number => seen(s).result.wolf[p] ?? 0;
+const alive = (s: SituationInput, p: PlayerId) => s.board.status[p]?.alive !== false;
 
 /** 投票宣言・進行提案・占い先希望（28セット。CPU-07）。 */
 export const PROGRESS_JUDGES: Readonly<Record<string, Judge>> = {
@@ -67,7 +82,9 @@ export const PROGRESS_JUDGES: Readonly<Record<string, Judge>> = {
     return top !== undefined && wolfOf(s, top) >= 0.5 ? yes(0.7, { target: top }) : null;
   },
   'L-175': (s) => {
-    const role = (['seer', 'medium'] as const).find((r) => claimantsOf(s, r).length >= 2);
+    const role = (['seer', 'medium'] as const).find(
+      (r) => claimantsOf(s, r).filter((p) => alive(s, p)).length >= 2,
+    );
     return role ? yes(0.6, { role }) : null;
   },
   'L-176': (s) => {
@@ -82,13 +99,14 @@ export const PROGRESS_JUDGES: Readonly<Record<string, Judge>> = {
   'L-178': () => yes(0.2),
   'L-179': (s) => (s.board.votes.some((v) => v.runoff) || s.events.runoff ? yes(0.5) : null),
   'L-180': (s) => {
-    // 白（人狼でないと分かっている人。狂人はありうる）
+    // 白（公開の結果で人狼でないと分かっている人。狂人はありうる）
     const white = s.board.players.find(
       (p) =>
         p !== selfOf(s) &&
-        s.board.status[p]?.alive !== false &&
+        alive(s, p) &&
+        publiclyWhite(s, p) &&
         seen(s).result.count > 0 &&
-        (seen(s).result.wolf[p] ?? 1) <= 0.01,
+        wolfOf(s, p) <= 0.01,
     );
     return white !== undefined ? yes(0.5, { target: white }) : null;
   },
@@ -98,7 +116,7 @@ export const PROGRESS_JUDGES: Readonly<Record<string, Judge>> = {
       ? yes(0.6, { target: a, target2: b })
       : null;
   },
-  'L-182': (s) => (claimantsOf(s, 'seer').length > 0 ? yes(0.3) : null),
+  'L-182': (s) => (claimantsOf(s, 'seer').some((p) => alive(s, p)) ? yes(0.3) : null),
   'L-183': (s) => (claimantsOf(s, 'knight').length === 0 ? yes(0.2) : null),
   'L-184': (s) =>
     s.board.relations.filter((r) => r.day === s.board.day && r.type === 'suspect').length >= 6
@@ -111,9 +129,7 @@ export const PROGRESS_JUDGES: Readonly<Record<string, Judge>> = {
     return top !== undefined ? yes(0.6, { target: top }) : null;
   },
   'L-196': (s) => {
-    const quiet = grays(s).find((p) =>
-      (s.view.truth.players[p]?.evidence ?? []).some((e) => e.feature === 'quiet'),
-    );
+    const quiet = grays(s).find((p) => isQuiet(s, p));
     return quiet !== undefined ? yes(0.7, { target: quiet }) : null;
   },
   'L-197': (s) =>

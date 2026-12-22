@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PersonalityParams } from '../content';
+import type { CpuLineCategory, PersonalityParams } from '../content';
 import { initialKnowledge } from '../gm/deal';
 import { weighInference } from '../inference';
 import { boardOf, firstPlayers, P, regulationOf } from '../test-support/builders';
@@ -10,6 +10,7 @@ import {
   specPersonality,
 } from '../test-support/rules';
 import type { Fact, Knowledge, PlayerId, Role } from '../types';
+import { conversationOf, EMPTY_CONVERSATION } from './conversation';
 import {
   dueIntent,
   openIntent,
@@ -108,13 +109,17 @@ describe('必ず話すこと（dueIntent）', () => {
     ];
     expect(dueIntent(ctx(C, []))).toBeUndefined();
     expect(dueIntent(ctx(C, []), { ballots })).toMatchObject({ category: 'roleCo', claimRole: 'knight' });
-    const k = { privateResults: [{ kind: 'guard' as const, day: 1, by: C, target: A }] };
+    const guard = (day: number, target: PlayerId) => ({ kind: 'guard' as const, day, by: C, target });
+    const k = { privateResults: [guard(1, G), guard(2, A)] };
     const claimed: Fact[] = [{ kind: 'co', day: 2, by: C, role: 'knight' }];
     expect(dueIntent(ctx(C, claimed, { knowledge: k }))).toMatchObject({
       category: 'resultReport',
       utterance: 'guardReport',
       target: A,
     });
+    // きょうもう言っていれば、前の夜の分までさかのぼって言わない
+    claimed.push({ kind: 'guardClaim', day: 2, by: C, target: A });
+    expect(dueIntent(ctx(C, claimed, { knowledge: k }))).toBeUndefined();
   });
   it('人狼は騙りの方針どおり初日に CO し、その日の結果をまだ出していなければ偽の結果を出す', () => {
     expect(dueIntent(ctx(D, [], { day: 1 }), { fakeAs: 'seer' })).toMatchObject({
@@ -162,7 +167,7 @@ describe('向けられたことへの返事（replyIntent）', () => {
     expect(reply(G, seerCo, why)).toMatchObject({ category: 'answer', topic: 'reason' });
   });
   it('黒には言い返し、結果を聞かれたらきょうの結果を言い直す', () => {
-    expect(reply(D, seerCo, { from: H, kind: 'question', topic: 'black' }).category).toBe('object');
+    expect(reply(D, seerCo, { from: H, kind: 'question', topic: 'accused' }).category).toBe('object');
     expect(reply(D, seerCo, { from: A, kind: 'black' })).toMatchObject({ category: 'object', target: A });
     const today: Fact[] = [...seerCo, { kind: 'divine', day: 2, by: A, target: G, result: 'white' }];
     expect(reply(A, today, { from: H, kind: 'question', topic: 'result' })).toMatchObject({
@@ -230,7 +235,12 @@ describe('自分から出す話題（openIntent）', () => {
   it('手がかりが何もない初日の始めは、だれも疑わない', () => {
     const c = ctx(G, [], { day: 1, personality: { suspicionThreshold: 0 } });
     for (let s = 0; s < 40; s++)
-      expect(openIntent({ ...c, rng: testRng(s) }, { round: 1, today: 1 })!.category).not.toBe('suspect');
+      expect(
+        openIntent(
+          { ...c, rng: testRng(s) },
+          { round: 1, conversation: { ...EMPTY_CONVERSATION, talks: 1 } },
+        )!.category,
+      ).not.toBe('suspect');
   });
   it('同じ人に質問を集めない。あなたへの質問はラウンドごとに1つまで', () => {
     const c = ctx(G, [], { day: 1 });
@@ -242,7 +252,7 @@ describe('自分から出す話題（openIntent）', () => {
     for (let s = 0; s < 200; s++) {
       const i = openIntent(
         { ...c, rng: testRng(s) },
-        { round: 1, you: A, today: 5, askedCount: (p) => asked.get(p) ?? 0 },
+        { round: 1, you: A, conversation: { ...EMPTY_CONVERSATION, talks: 5, asked } },
       )!;
       if (i.category === 'question') targets.add(i.target!);
     }
@@ -255,6 +265,64 @@ describe('自分から出す話題（openIntent）', () => {
     expect(i).toMatchObject({ category: 'voteDeclare', voteFor: D, target: D });
     const done: Fact[] = [...seerCo, { kind: 'voteDeclare', day: 2, by: G, target: D }];
     expect(openIntent(ctx(G, done), { round: 5, lastRound: true })).toBeUndefined();
+  });
+});
+
+describe('会話の流れを踏まえた話題（ADR 0024）', () => {
+  const talk = (by: PlayerId): Fact => ({ kind: 'talk', day: 2, by, mentions: [] });
+  const rel = (from: PlayerId, to: PlayerId, type: 'suspect' | 'question'): Fact => ({
+    kind: 'relation',
+    day: 2,
+    from,
+    to,
+    type,
+  });
+  const many = (self: PlayerId, facts: Fact[], said: CpuLineCategory[] = []) =>
+    Array.from({ length: 100 }, (_, seed) =>
+      openIntent(ctx(self, facts, { seed }), { round: 3, conversation: conversationOf(facts, said) })!,
+    );
+  it('返事を待っている人と、自分がきょうもう聞いた人には質問しない', () => {
+    const facts = [...seerCo, talk(H), rel(H, D, 'question'), talk(G), rel(G, F, 'question'), talk(F)];
+    const asked = many(G, facts).filter((i) => i.category === 'question');
+    expect(asked.length).toBeGreaterThan(0);
+    for (const i of asked) expect([D, F]).not.toContain(i.target);
+  });
+  it('進め方の提案は1日に1人、占い先の希望は2人まで', () => {
+    const fresh = many(G, seerCo).map((i) => i.category);
+    expect(fresh).toEqual(expect.arrayContaining(['proposeProgress', 'requestTarget']));
+    const later = many(G, seerCo, ['proposeProgress', 'requestTarget', 'requestTarget']).map(
+      (i) => i.category,
+    );
+    expect(later).not.toContain('proposeProgress');
+    expect(later).not.toContain('requestTarget');
+  });
+  it('騎士は、たくさんの人に疑われたら名乗る', () => {
+    const facts = [G, H, I].flatMap((p) => [talk(p), rel(p, C, 'suspect')]);
+    expect(dueIntent(ctx(C, facts))).toMatchObject({ category: 'roleCo', claimRole: 'knight' });
+    expect(dueIntent(ctx(C, facts.slice(0, 4)))).toBeUndefined();
+  });
+  it('自分で白を出した人は疑わず、黒を出した人は庇わない', () => {
+    const mine = (result: 'white' | 'black'): Fact[] => [
+      { kind: 'co', day: 1, by: F, role: 'seer' },
+      { kind: 'divine', day: 1, by: F, target: H, result },
+      talk(G),
+      rel(G, H, 'suspect'),
+    ];
+    for (let seed = 0; seed < 20; seed++)
+      expect(
+        suspicionTarget(ctx(F, mine('white'), { seed, personality: { suspicionThreshold: 0 } })),
+      ).not.toBe(H);
+    expect(many(F, mine('black')).filter((i) => i.category === 'defend' && i.target === H)).toEqual([]);
+  });
+  it('中級の人狼は、黒を出された仲間を庇わない', () => {
+    const facts = [...seerCo, talk(G), rel(G, D, 'suspect')];
+    const defends = (list: Fact[]) => many(E, list).some((i) => i.category === 'defend' && i.target === D);
+    expect(defends(facts)).toBe(false);
+    expect(defends(facts.slice(2))).toBe(true);
+  });
+  it('人狼は、知っているはずのない理由で疑いを取り下げない', () => {
+    const facts = [seerCo[0]!, talk(E), rel(E, H, 'suspect')];
+    expect(many(E, facts).map((i) => i.category)).not.toContain('changeOpinion');
   });
 });
 

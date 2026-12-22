@@ -34,7 +34,7 @@ export interface ChosenLine {
 }
 
 /** 同じ人が使った直後の減点と、半分になるまでの発言の数。 */
-export const OWN_PENALTY = { base: 0.6, half: 10 } as const;
+export const OWN_PENALTY = { base: 0.6, half: 30 } as const;
 /** ほかの人が使った直後の減点（同じ言い回しが続かないように）。 */
 export const OTHERS_PENALTY = { base: 0.3, half: 6 } as const;
 

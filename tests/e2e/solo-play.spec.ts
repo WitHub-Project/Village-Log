@@ -105,7 +105,7 @@ test('練習モードは推理（人狼度）を見ながら遊べる', async ({
   await expect(page.getByRole('meter', { name: /の人狼度 \d+%$/ })).toHaveCount(8);
 });
 
-test('CPU は間をあけて1人ずつ、何も押さなくても話し続ける（UX-12）', async ({ page }) => {
+test('CPU は間をあけて1人ずつ、何も押さなくても話し続ける（UX-15）', async ({ page }) => {
   test.setTimeout(90_000);
   await seed(page, 'e2e-interval', { lineIntervalMs: 1500, autoTalk: true });
   // 開くと自動で始まり、最初の発言まで少し間がある
@@ -127,7 +127,7 @@ test('CPU は間をあけて1人ずつ、何も押さなくても話し続ける
   expect(b! - a!).toBeGreaterThanOrEqual(1000);
 });
 
-test('書いている間とシートを開いている間は待ち、やめると続きを話す（UX-12）', async ({ page }) => {
+test('書いている間とシートを開いている間は待ち、やめると続きを話す（UX-15）', async ({ page }) => {
   test.setTimeout(60_000);
   await seed(page, 'e2e-hold', { lineIntervalMs: 400, autoTalk: true });
   const lines = () => chat(page).getByRole('listitem').count();
@@ -158,8 +158,17 @@ test('書いている間とシートを開いている間は待ち、やめる�
   await quiet();
 });
 
-test('議論が終わると、最後に話す時間のあと投票に移る（UX-12）', async ({ page }) => {
+test('議論が終わると、最後に話す時間のあと投票に移る（UX-15）', async ({ page }) => {
   test.setTimeout(60_000);
   await seed(page, 'e2e-over', { lineIntervalMs: 60, autoTalk: true });
-  await expect(page.getByRole('region', { name: '投票する人を選ぶ' })).toBeVisible({ timeout: 40_000 });
+  const vote = page.getByRole('region', { name: '投票する人を選ぶ' });
+  await expect(vote).toBeVisible({ timeout: 40_000 });
+
+  // 議論を使い切っていても戻れる。話は止まっていて、すぐまた投票へ進まない（UX-12）
+  await page.getByRole('button', { name: '← プレイ画面へ' }).click();
+  await expect(page.getByRole('button', { name: 'みんなの話を聞く' })).toBeEnabled();
+  await page.waitForTimeout(3000);
+  await expect(vote).toHaveCount(0);
+  await page.getByRole('button', { name: '投票へ' }).click();
+  await expect(vote).toBeVisible();
 });

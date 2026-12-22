@@ -77,6 +77,8 @@ export interface SoloScreen {
   readonly playerCount: number;
   /** あなたの直前の発言を訂正できる（そのあと誰もまだ話していない）。 */
   readonly canCorrect: boolean;
+  /** 投票の画面から議論へ戻れる（決選でなく、まだ誰も投票していない。UX-12）。 */
+  readonly canBackToTalk: boolean;
   readonly day: number;
   readonly phase: string;
   readonly round: number;
@@ -159,6 +161,8 @@ export interface SoloPlay {
   /** 画面の都合で待ってもらう（入力の途中・シートを開いている間・画面を離れた間）。 */
   hold(on: boolean): void;
   toVote(): Promise<void>;
+  /** 投票の画面から議論へ戻る（押し間違えた「投票へ」の取り消し。UX-12）。 */
+  backToTalk(): Promise<void>;
   vote(target: string): Promise<void>;
   night(target: string): Promise<void>;
   close(): void;
@@ -460,7 +464,7 @@ function createPlay(opts: {
       return run;
     };
 
-  // ---- 議論の流れ（ADR 0021）。CPU は自分たちで話し続け、あなたはいつでも割り込める ----
+  // ---- 議論の流れ（ADR 0025）。CPU は自分たちで話し続け、あなたはいつでも割り込める ----
   const base = setup.lineIntervalMs ?? LINE_INTERVAL_MS;
   const flowing = signal(setup.autoTalk ?? true);
   /** 画面が出るまでは待つ。 */
@@ -612,6 +616,7 @@ function createPlay(opts: {
       })),
       playerCount: v.players.length,
       canCorrect: lastMine.value !== undefined && v.awaiting.kind === 'talk',
+      canBackToTalk: v.awaiting.kind === 'vote' && v.phase === 'vote',
       day: v.day,
       phase: v.phase,
       round: v.round,
@@ -864,6 +869,11 @@ function createPlay(opts: {
         await session.toVote();
       }),
     ),
+    backToTalk: act(async () => {
+      // 議論を使い切って投票に来たときは、すぐまた投票へ進まないように、話を止めて戻る
+      if (view.value.round >= view.value.rounds) flowing.value = false;
+      await session.backToTalk();
+    }),
     vote: moving(act((t: string) => session.vote(t as PlayerId))),
     night: moving(act((t: string) => session.night(t as PlayerId))),
     close() {

@@ -260,6 +260,35 @@ describe('進行', () => {
     const v = apply(s1, { type: 'toVote' }, randomBrain);
     expect(() => apply(v, { type: 'retract', ids: [id] }, randomBrain)).toThrow('訂正できない');
   });
+  it('投票の前なら議論へ戻れる。決選と投票した後は戻れない（UX-12）', () => {
+    const s0 = runToInput(start(nine, 5), randomBrain);
+    const v = apply(s0, { type: 'toVote' }, randomBrain);
+    const back = apply(v, { type: 'backToTalk' }, randomBrain);
+    expect(back.clock).toEqual({ day: 1, phase: 'day' });
+    expect(awaiting(back)).toEqual({ kind: 'talk' });
+    expect(back.round).toBe(s0.round);
+    expect(back.log.at(-1)!.fact).toEqual({ kind: 'phase', day: 1, phase: 'day' });
+    // 戻った後も、話して、もう一度投票へ進める
+    expect(awaiting(apply(back, { type: 'toVote' }, randomBrain)).kind).toBe('vote');
+    // ラウンドを使い切って投票に来たときは、あと1ラウンドだけ残す
+    let used = s0;
+    while (awaiting(used).kind === 'talk') used = apply(used, { type: 'nextRound' }, randomBrain);
+    const again = apply(used, { type: 'backToTalk' }, randomBrain);
+    expect(again.round).toBe(again.rounds - 1);
+    const voted = apply(again, { type: 'nextRound' }, randomBrain);
+    expect(awaiting(voted).kind).toBe('vote');
+    // 議論中・投票した後・決選は戻れない
+    expect(() => apply(s0, { type: 'backToTalk' }, randomBrain)).toThrow('議論に戻れない');
+    const cast = apply(v, { type: 'vote', target: P.B }, randomBrain);
+    expect(() => apply(cast, { type: 'backToTalk' }, randomBrain)).toThrow('議論に戻れない');
+    expect(() =>
+      apply(
+        { ...v, clock: { day: 1, phase: 'runoff' }, runoffCandidates: [P.B, P.C] },
+        { type: 'backToTalk' },
+        randomBrain,
+      ),
+    ).toThrow('議論に戻れない');
+  });
   it('受け付けない入力は例外', () => {
     const s = runToInput(start(nine, 5), randomBrain);
     expect(() => apply(s, { type: 'vote', target: P.B }, randomBrain)).toThrow('投票できない');

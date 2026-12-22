@@ -3,12 +3,12 @@ import type { CpuLineCategory } from '../content';
 import type { Ballot } from '../rules/progress';
 import type { PlayerId } from '../types';
 import { utteranceCategoryOf } from '../utterance/categories';
-import type { CpuIntent } from './intent';
-import { chooseVote, type PolicyContext } from './policy';
+import { reportedBy, type CpuIntent } from './intent';
+import { chooseVote, coversMate, type PolicyContext } from './policy';
 import type { Cue } from './situations';
 
 /**
- * 直前の発言への、ほかの人の反応（UX-12・ADR 0021）。自分に向けられたことへの返事は intent.ts の replyIntent。
+ * 直前の発言への、ほかの人の反応（UX-15・ADR 0025）。自分に向けられたことへの返事は intent.ts の replyIntent。
  * 同じ見立てなら乗り、違えば庇うか言い返し、理由が分からなければ聞く。言うことがなければ反応しない。
  */
 
@@ -69,8 +69,11 @@ export function reactionIntent(ctx: PolicyContext, cue: Cue, input: ReactionInpu
   const mates = new Set(ctx.view.knowledge.wolfMates ?? []);
   const wolf = (p: PlayerId) =>
     (ctx.view.knowledge.role === 'werewolf' ? ctx.view.cover : ctx.view.truth).result.wolf[p] ?? 0;
-  const doubt = (p: PlayerId) => p !== self && !mates.has(p) && wolf(p) >= ctx.personality.suspicionThreshold;
-  const trust = (p: PlayerId) => mates.has(p) || wolf(p) <= 0.2;
+  // 自分の言った結果と逆のことは言わない
+  const [whites, blacks] = [reportedBy(ctx, 'white'), reportedBy(ctx, 'black')];
+  const doubt = (p: PlayerId) =>
+    p !== self && !mates.has(p) && !whites.has(p) && wolf(p) >= ctx.personality.suspicionThreshold;
+  const trust = (p: PlayerId) => !blacks.has(p) && (mates.has(p) ? coversMate(ctx, p) : wolf(p) <= 0.2);
   const stated = (type: 'suspect' | 'defend', p: PlayerId) =>
     board.relations.some((r) => r.day === board.day && r.from === self && r.to === p && r.type === type);
   const about = cue.about !== undefined && isAlive(board, cue.about) ? cue.about : undefined;

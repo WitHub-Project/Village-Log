@@ -1,4 +1,4 @@
-import { buildBoard } from '@domain/board/board';
+import { buildBoard, votesOn, type Board } from '@domain/board/board';
 import type { FactLog } from '@domain/board/log';
 import type { RulesContent } from '@domain/content';
 import { initialKnowledge } from '@domain/gm/deal';
@@ -21,7 +21,8 @@ import { appContent, contentOf } from '../content/store';
 import { appDb } from '../shell';
 
 /**
- * 盤面（UI-07。仕様 5.4・8、F-08〜F-10）。CO 表・生死・人狼度（推定・5%刻み・根拠1行・確定）・ライン候補・矛盾。
+ * 盤面（UI-07。仕様 5.4・8、F-08〜F-10）。CO 表・生死・投票の結果（UX-14）・人狼度（推定・5%刻み・根拠1行・確定）・
+ * ライン候補・矛盾。
  * 推理はあなたの知識と公開の事実だけから出す。ソロの対戦モードの進行中は人狼度と矛盾を出さず、メモ欄にする。
  */
 export interface BoardInput {
@@ -62,6 +63,23 @@ export interface BoardPlayer {
   readonly reason?: string;
 }
 
+/** 1回の投票の結果（UX-14）。決選は別の回として、同じ日の最初の投票の次に並べる。 */
+export interface VoteRound {
+  readonly day: number;
+  readonly runoff: boolean;
+  /** 1票でも入った人。票の多い順（同数は席の順）。 */
+  readonly targets: readonly {
+    readonly name: string;
+    readonly count: number;
+    /** この投票で処刑された。 */
+    readonly executed: boolean;
+    /** 入れた人（席の順）。 */
+    readonly voters: readonly string[];
+  }[];
+  /** 処刑が決まらなかったときの成り行き。 */
+  readonly undecided?: 'runoff' | 'noExecution';
+}
+
 export interface BoardView {
   readonly showInference: boolean;
   /** 確定情報が少なく人狼度を出さない（仕様 5.7）。 */
@@ -70,6 +88,8 @@ export interface BoardView {
   readonly zero: boolean;
   readonly co: readonly CoRow[];
   readonly players: readonly BoardPlayer[];
+  /** これまでの投票の結果（日の順）。 */
+  readonly votes: readonly VoteRound[];
   readonly lines: readonly { readonly a: string; readonly b: string; readonly weight: number }[];
   readonly findings: readonly { readonly severity: string; readonly text: string }[];
 }
@@ -89,6 +109,41 @@ function reasonOf(a: Assessment, input: BoardInput): string | undefined {
   return top.related === undefined
     ? template
     : template.split('{A}').join(input.names[top.related] ?? top.related);
+}
+
+/** 全部の日の投票を、入れられた人ごとにまとめる。 */
+function voteRounds(board: Board, nameOf: (p: PlayerId) => string): VoteRound[] {
+  const days = [...new Set(board.votes.map((v) => v.day))].sort((a, b) => a - b);
+  return days.flatMap((day) => {
+    const executed = board.deaths.find((d) => d.cause === 'execute' && d.day === day)?.target;
+    const hasRunoff = votesOn(board, day, true).length > 0;
+    return [false, true].flatMap((runoff): VoteRound[] => {
+      const votes = votesOn(board, day, runoff);
+      if (votes.length === 0) return [];
+      const decided = runoff || !hasRunoff;
+      const targets = board.players
+        .map((p) => ({
+          p,
+          voters: board.players.filter((q) => votes.some((v) => v.by === q && v.target === p)),
+        }))
+        .filter((t) => t.voters.length > 0)
+        .sort((a, b) => b.voters.length - a.voters.length);
+      const tied = targets[1]?.voters.length === targets[0]?.voters.length;
+      return [
+        {
+          day,
+          runoff,
+          targets: targets.map((t) => ({
+            name: nameOf(t.p),
+            count: t.voters.length,
+            executed: decided && t.p === executed,
+            voters: t.voters.map(nameOf),
+          })),
+          ...(tied && !(decided && executed) ? { undecided: runoff ? 'noExecution' : 'runoff' } : {}),
+        },
+      ];
+    });
+  });
 }
 
 export function boardView(input: BoardInput): BoardView {
@@ -175,6 +230,7 @@ export function boardView(input: BoardInput): BoardView {
     zero: w?.zero ?? false,
     co,
     players,
+    votes: voteRounds(board, nameOf),
     lines,
     findings,
   };

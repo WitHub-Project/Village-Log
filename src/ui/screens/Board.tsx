@@ -1,12 +1,44 @@
 import { useEffect, useState } from 'preact/hooks';
 import { useLocation, useParams } from 'wouter-preact';
-import { loadBoard, saveBoardMemo, type LoadedBoard } from '@app/board/board';
+import { loadBoard, saveBoardMemo, type LoadedBoard, type VoteRound } from '@app/board/board';
 import { Card, ScreenSwitch, Tag } from '../components';
 import { useSwipe } from '../components/swipe';
 import { Page } from './Page';
 import s from './screens.module.css';
 
 const SEVERITY = { definite: '確定', caution: '注意', info: '参考' } as Record<string, string>;
+
+const UNDECIDED = { runoff: '同数のため決選投票へ', noExecution: '同数のため処刑なし' } as const;
+
+/** 1回の投票の結果。入れられた人ごとに、票数と入れた人を並べる（UX-14）。 */
+function Votes({ round }: { readonly round: VoteRound }) {
+  const title = `${round.day}日目の${round.runoff ? '決選投票' : '投票'}`;
+  return (
+    <div class={s['voteRound']}>
+      <h3>{title}</h3>
+      <ul aria-label={title}>
+        {round.targets.map((t) => (
+          <li key={t.name}>
+            <span class={s['voteTarget']}>
+              <span class={s['name']}>{t.name}</span> <strong>{t.count}票</strong>{' '}
+              {t.executed && <Tag tone="contradiction">処刑</Tag>}
+            </span>
+            <span class={s['voters']}>
+              <span class={s['visuallyHidden']}>入れた人: </span>
+              {t.voters.map((name, i) => (
+                <span key={name}>
+                  {name}
+                  {i < t.voters.length - 1 && '、'}
+                </span>
+              ))}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {round.undecided && <p class={s['help']}>{UNDECIDED[round.undecided]}</p>}
+    </div>
+  );
+}
 
 /** 盤面（UI-07。仕様 5.4・8）。プレイ画面と左右のスワイプで行き来する。 */
 export function Board() {
@@ -98,6 +130,16 @@ export function Board() {
         </ul>
         {v.showInference && <p class={s['help']}>人狼度は記録からの推定です（5%刻み）。</p>}
       </Card>
+
+      {data.pillar === 'solo' && (
+        <Card title="投票の結果">
+          {v.votes.length === 0 ? (
+            <p>まだ投票はありません。</p>
+          ) : (
+            v.votes.map((r) => <Votes key={`${r.day}-${r.runoff}`} round={r} />)
+          )}
+        </Card>
+      )}
 
       {v.showInference && (
         <Card title="ライン候補">

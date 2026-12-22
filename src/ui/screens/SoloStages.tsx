@@ -124,15 +124,18 @@ const NIGHT = {
 /**
  * 投票と夜の行動。顔で選び、その人の発言を見てから、下のボタンで決める
  * （顔を押しただけでは決まらないので、押し間違えても選び直せる）。
+ * 投票は、まだ誰も投票していなければ「← プレイ画面へ」で議論に戻れる（押し間違えた「投票へ」の取り消し。UX-12）。
  */
 export function Choose({
   screen,
   onDecide,
   onReadBack,
+  onBack,
 }: {
   readonly screen: SoloScreen;
   readonly onDecide: (id: string) => void;
   readonly onReadBack: () => void;
+  readonly onBack?: (() => void) | undefined;
 }) {
   const [picked, setPicked] = useState<string | undefined>();
   const w = screen.awaiting;
@@ -196,9 +199,20 @@ export function Choose({
         >
           {target ? `${target.name}さん${word.act}` : '相手を選んでください'}
         </Button>
-        <Button variant="ghost" onClick={onReadBack}>
-          議論を読み返す
-        </Button>
+        {onBack ? (
+          <div class={g['backRow']}>
+            <Button variant="ghost" disabled={screen.busy} onClick={onBack}>
+              ← プレイ画面へ
+            </Button>
+            <Button variant="ghost" onClick={onReadBack}>
+              議論を読み返す
+            </Button>
+          </div>
+        ) : (
+          <Button variant="ghost" onClick={onReadBack}>
+            議論を読み返す
+          </Button>
+        )}
       </div>
     </>
   );

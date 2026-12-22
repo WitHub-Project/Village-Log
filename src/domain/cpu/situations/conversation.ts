@@ -5,15 +5,21 @@ import type { PlayerId } from '../../types';
 import type { QuestionTopic } from '../intent';
 import {
   blacks,
+  changedVoteYesterday,
   claimantsOf,
   claimedRole,
+  claiming,
   evidenceOf,
   grays,
+  isQuiet,
+  publiclyWhite,
   relationsToday,
   roleOf,
   seen,
   selfOf,
   suspects,
+  waitingMedium,
+  waitingSeers,
   yes,
 } from './helpers';
 import type { Judge, SituationInput } from './types';
@@ -33,7 +39,7 @@ export const QUESTION_TOPICS: Readonly<Record<string, QuestionTopic>> = {
   'L-130': 'divineReason',
   'L-131': 'lateCo',
   'L-132': 'defendReason',
-  'L-133': 'black',
+  'L-133': 'accused',
   'L-134': 'suspect',
   'L-135': 'suspect',
   'L-136': 'voteChange',
@@ -45,7 +51,7 @@ export const QUESTION_TOPICS: Readonly<Record<string, QuestionTopic>> = {
   'L-151': 'suspect',
 };
 
-/** 相手を決めない問いかけ → 答えになる発言のカテゴリ（だれかが答える。UX-12）。 */
+/** 相手を決めない問いかけ → 答えになる発言のカテゴリ（だれかが答える。UX-15）。 */
 export const OPEN_QUESTIONS: Readonly<Record<string, CpuLineCategory>> = {
   'L-138': 'proposeProgress',
   'L-139': 'proposeProgress',
@@ -121,11 +127,11 @@ export const QUESTION_JUDGES: Readonly<Record<string, Judge>> = {
   },
   'L-135': (s) => {
     const t = target(s);
-    return t !== undefined && evidenceOf(s, t, 'quiet') ? yes(0.7) : null;
+    return t !== undefined && isQuiet(s, t) ? yes(0.7) : null;
   },
   'L-136': (s) => {
     const t = target(s);
-    return t !== undefined && evidenceOf(s, t, 'lateVoteChange') ? yes(0.75) : null;
+    return t !== undefined && changedVoteYesterday(s, t) ? yes(0.75) : null;
   },
   'L-137': (s) => {
     const t = target(s);
@@ -137,21 +143,8 @@ export const QUESTION_JUDGES: Readonly<Record<string, Judge>> = {
   },
   'L-138': (s) => (s.board.day >= 2 ? yes(0.2) : null),
   'L-139': (s) => (grays(s).length >= 3 ? yes(0.2) : null),
-  'L-140': (s) => {
-    const e = s.events.executed;
-    return e !== undefined &&
-      claimantsOf(s, 'medium').some((p) => p !== me(s)) &&
-      !s.board.results.some((r) => r.kind === 'medium' && r.target === e)
-      ? yes(0.6)
-      : null;
-  },
-  'L-141': (s) =>
-    s.board.day >= 2 &&
-    claimantsOf(s, 'seer').some(
-      (p) => p !== me(s) && !s.board.results.some((r) => r.by === p && r.day === s.board.day),
-    )
-      ? yes(0.45)
-      : null,
+  'L-140': (s) => (waitingMedium(s) ? yes(0.6) : null),
+  'L-141': (s) => (s.board.day >= 2 && waitingSeers(s).length > 0 ? yes(0.45) : null),
   'L-142': (s) =>
     s.board.day >= 3 && Object.values(s.view.truth.result.madman).some((m) => m > 0) ? yes(0.3) : null,
   'L-143': (s) => (s.events.finalDay ? yes(0.8) : null),
@@ -180,8 +173,7 @@ export const QUESTION_JUDGES: Readonly<Record<string, Judge>> = {
   'L-150': (s) => (s.events.attacked !== undefined && roleOf(s) !== 'knight' ? yes(0.3) : null),
   'L-151': (s) => {
     const t = target(s);
-    // 人狼は、自分だけが知っていることで「白確定」と言わない
-    return t !== undefined && seen(s).result.count > 0 && (seen(s).result.wolf[t] ?? 1) <= 1e-9
+    return t !== undefined && publiclyWhite(s, t) && seen(s).result.count > 0 && wolfSeen(s, t) <= 1e-9
       ? yes(0.7)
       : null;
   },
@@ -246,6 +238,7 @@ export const ANSWER_JUDGES: Readonly<Record<string, Judge>> = {
     const t = target(s);
     return t !== undefined &&
       t === s.you &&
+      !claiming(s) &&
       relationsToday(s, 'suspect').some((r) => r.from === t && r.to === me(s))
       ? yes(0.7)
       : null;
@@ -270,30 +263,41 @@ export const ANSWER_JUDGES: Readonly<Record<string, Judge>> = {
   'L-172': (s) => (topicIs(s, 'result') && claimedRole(s) === 'seer' ? yes(0.9) : null),
 };
 
-export const OBJECT_JUDGES: Readonly<Record<string, Judge>> = {
-  'L-110': (s) => (claimedRole(s) === undefined ? yes(0.3) : null),
-  'L-111': (s) => (evidenceOf(s, me(s), 'quiet') ? yes(0.7) : null),
+/** 黒を出されたことへの反論では、黒の話と関係のない言い返しを選ばない。 */
+const notAccused =
+  (judge: Judge): Judge =>
+  (s) =>
+    topicIs(s, 'accused') ? null : judge(s);
+
+const OTHER_OBJECTIONS: Readonly<Record<string, Judge>> = {
+  'L-111': (s) => (isQuiet(s, me(s)) ? yes(0.7) : null),
   'L-112': (s) => ((s.board.stats[me(s)]?.opinionChanges ?? 0) >= 1 ? yes(0.7) : null),
-  'L-113': (s) => {
-    const by = blackedMeBy(s);
-    return by !== undefined && roleOf(s) !== 'werewolf' ? yes(0.95, { target: by }) : null;
-  },
-  'L-114': (s) => {
-    const by = blackedMeBy(s);
-    return by !== undefined ? yes(0.95, { target: by }) : null;
-  },
   'L-115': (s) => {
     const partner = myLinePartner(s);
     return partner !== undefined && partner !== target(s) ? yes(0.5, { target2: partner }) : null;
   },
-  'L-116': (s) => (evidenceOf(s, me(s), 'lateVoteChange') ? yes(0.75) : null),
+  'L-116': (s) => (changedVoteYesterday(s, me(s)) ? yes(0.75) : null),
   'L-117': (s) => (evidenceOf(s, me(s), 'unexplainedFlip') ? yes(0.6) : null),
+  'L-121': (s) => (target(s) !== undefined && target(s) === s.you ? yes(0.75) : null),
+  'L-123': (s) => (s.board.results.some((r) => r.target === me(s) && r.result === 'white') ? yes(0.8) : null),
+  'L-124': (s) => ((seen(s).players[me(s)]?.evidence.length ?? 0) === 0 ? yes(0.5) : null),
+};
+
+export const OBJECT_JUDGES: Readonly<Record<string, Judge>> = {
+  'L-110': (s) => (claiming(s) ? null : yes(0.3)),
+  'L-113': (s) => {
+    const by = blackedMeBy(s);
+    return by !== undefined && roleOf(s) !== 'werewolf' && !claiming(s) ? yes(0.95, { target: by }) : null;
+  },
+  'L-114': (s) => {
+    const by = blackedMeBy(s);
+    return by !== undefined && !claiming(s) ? yes(0.95, { target: by }) : null;
+  },
   'L-118': (s) => (claimedRole(s) === 'seer' ? yes(0.85) : null),
   'L-119': (s) => (claimedRole(s) === 'medium' ? yes(0.85) : null),
   'L-120': (s) => (claimedRole(s) === 'knight' ? yes(0.85) : null),
-  'L-121': (s) => (target(s) !== undefined && target(s) === s.you ? yes(0.75) : null),
   'L-122': (s) =>
-    claimedRole(s) === undefined &&
+    !claiming(s) &&
     new Set(
       relationsToday(s, 'suspect')
         .filter((r) => r.to === me(s))
@@ -301,6 +305,5 @@ export const OBJECT_JUDGES: Readonly<Record<string, Judge>> = {
     ).size >= 3
       ? yes(0.8)
       : null,
-  'L-123': (s) => (s.board.results.some((r) => r.target === me(s) && r.result === 'white') ? yes(0.8) : null),
-  'L-124': (s) => ((seen(s).players[me(s)]?.evidence.length ?? 0) === 0 ? yes(0.5) : null),
+  ...Object.fromEntries(Object.entries(OTHER_OBJECTIONS).map(([id, judge]) => [id, notAccused(judge)])),
 };

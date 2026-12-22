@@ -50,6 +50,10 @@ test('振り返り: 全員の役職・人狼度の推移・当たり外れ・戦
   await expect(stats.getByRole('row')).toHaveCount(3);
   await expectNoA11yViolations(page);
 
+  // 振り返りから、そのまま新しいひとりゲームを始められる（UX-12）
+  await page.getByRole('link', { name: 'もう一度遊ぶ' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('ソロの設定');
+
   // 進行中・ない対局
   await putGames(page, [game('still-playing')]);
   await page.goto('/#/game/still-playing/review');

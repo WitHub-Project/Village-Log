@@ -1,15 +1,16 @@
 import { teamOf } from '../../types';
-import { claimantsOf, claimedRole, grays, roleOf, selfOf, suspects, wolfOf, yes } from './helpers';
-import type { PlayerId } from '../../types';
-import type { Judge, SituationInput } from './types';
-
-/**
- * 自分だけが知っていて、まだ言っていないことか（人狼の仲間、名乗っていない霊能者の結果）。
- * 知っている前提の反応をすると正体が分かってしまう。
- */
-const secret = (s: SituationInput, p: PlayerId) =>
-  !s.board.results.some((r) => r.kind === 'medium' && r.target === p) &&
-  (roleOf(s) === 'werewolf' || (roleOf(s) === 'medium' && claimedRole(s) !== 'medium'));
+import {
+  claimantsOf,
+  grays,
+  publicMediumColor,
+  roleOf,
+  selfOf,
+  suspects,
+  waitingMedium,
+  wolfOf,
+  yes,
+} from './helpers';
+import type { Judge } from './types';
 
 /** 朝の反応・処刑反応・勝敗・遺言（38セット。CPU-05）。GM が渡す出来事（SituationEvents）から判定する。 */
 export const EVENT_JUDGES: Readonly<Record<string, Judge>> = {
@@ -36,27 +37,19 @@ export const EVENT_JUDGES: Readonly<Record<string, Judge>> = {
       : null;
   },
   'L-008': (s) => (s.events.finalDay ? yes(0.95) : null),
-  'L-009': (s) =>
-    s.events.executed !== undefined &&
-    claimantsOf(s, 'medium').length > 0 &&
-    !s.board.results.some((r) => r.kind === 'medium' && r.target === s.events.executed)
-      ? yes(0.5)
-      : null,
+  'L-009': (s) => (waitingMedium(s) ? yes(0.5) : null),
+  // 処刑された人の色は、霊能者の結果で公開されてから話す（人狼や霊能者が、知っているはずのないことを言わない）
   'L-010': (s) => {
     const e = s.events.executed;
-    if (e === undefined || wolfOf(s, e) < 0.99 || secret(s, e)) return null;
-    const executedWolves = s.board.deaths.filter(
-      (d) => d.cause === 'execute' && wolfOf(s, d.target) >= 0.99,
-    ).length;
-    return yes(0.9, { count: Math.max(1, executedWolves) });
+    if (e === undefined || publicMediumColor(s, e) !== 'black') return null;
+    const found = new Set(
+      s.board.results.filter((r) => r.kind === 'medium' && r.result === 'black').map((r) => r.target),
+    ).size;
+    return yes(0.9, { count: Math.max(1, (s.events.wolves ?? found + 1) - found) });
   },
   'L-011': (s) => {
     const e = s.events.executed;
-    if (e === undefined || e === selfOf(s) || secret(s, e)) return null;
-    if (wolfOf(s, e) <= 0.01) return yes(0.85);
-    return s.board.results.some((r) => r.kind === 'medium' && r.target === e && r.result === 'white')
-      ? yes(0.7)
-      : null;
+    return e !== undefined && e !== selfOf(s) && publicMediumColor(s, e) === 'white' ? yes(0.7) : null;
   },
   'L-012': (s) => (s.board.deaths.length * 2 >= s.board.players.length ? yes(0.6) : null),
   'L-013': (s) => {

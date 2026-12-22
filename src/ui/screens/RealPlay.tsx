@@ -191,7 +191,9 @@ function Table({
             onReassign={(seat) => last && play.reassign(last.id, seat)}
           />
         </div>
-        {v.awaitingSpeaker && <p class={s['muted']}>話した人の席をタップしてください。</p>}
+        <div class={s['tapHint']}>
+          {v.awaitingSpeaker && <p class={s['muted']}>話した人の席をタップしてください。</p>}
+        </div>
 
         <section aria-label="記録" class={s['realLog']} tabIndex={0}>
           {v.lines.length === 0 ? <p class={s['muted']}>まだ記録はありません。</p> : null}
