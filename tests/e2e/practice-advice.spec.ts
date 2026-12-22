@@ -24,7 +24,8 @@ async function start(page: Page, id: string, mode: 'practice' | 'battle') {
         yourRole: 'seer',
         characters: ['taku', 'ren', 'gaku', 'sou', 'kei', 'yuma', 'haru', 'hina'],
         seed: 7,
-        lineIntervalMs: 0,
+        lineIntervalMs: 300,
+        autoTalk: false,
       },
     },
   ]);

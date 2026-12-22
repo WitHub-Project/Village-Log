@@ -35,10 +35,10 @@ export async function loadSoloSetup(): Promise<SoloSetupData> {
 /** 確かめて保存し、ゲームの id を返す。 */
 export async function startSoloSetup(choice: SoloChoice, options: SoloOptions): Promise<PrepareResult> {
   const db = await appDb();
-  // 画面テストのビルド（--mode e2e）だけ、シードと表示間隔を決められる（UI-11）
+  // 画面テストのビルド（--mode e2e）だけ、シードと表示間隔と自動で進めるかを決められる（UI-11）
   const e2e =
     import.meta.env.MODE === 'e2e'
-      ? await getSetting<{ seed?: number; lineIntervalMs?: number } | undefined>(
+      ? await getSetting<{ seed?: number; lineIntervalMs?: number; autoTalk?: boolean } | undefined>(
           db,
           'e2eSoloOverrides',
           undefined,
@@ -47,10 +47,14 @@ export async function startSoloSetup(choice: SoloChoice, options: SoloOptions): 
   const seed = e2e?.seed ?? crypto.getRandomValues(new Uint32Array(1))[0]!;
   const prepared = prepareSoloGame(choice, options, crypto.randomUUID(), seed);
   if (!prepared.ok) return prepared;
-  const r =
-    e2e?.lineIntervalMs !== undefined
-      ? { ok: true as const, game: { ...prepared.game, lineIntervalMs: e2e.lineIntervalMs } }
-      : prepared;
+  const r = {
+    ok: true as const,
+    game: {
+      ...prepared.game,
+      ...(e2e?.lineIntervalMs !== undefined ? { lineIntervalMs: e2e.lineIntervalMs } : {}),
+      ...(e2e?.autoTalk !== undefined ? { autoTalk: e2e.autoTalk } : {}),
+    },
+  };
   await putSetting(db, LAST_CHOICE_KEY, choice);
   await putSetting(db, soloSetupKey(r.game.id), r.game);
   return r;

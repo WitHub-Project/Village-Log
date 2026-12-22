@@ -1,7 +1,7 @@
 {
   "name": "13人村・あなたは人狼",
   "versions": {
-    "engine": 1,
+    "engine": 2,
     "cpuLines": "a799156a76e88d18",
     "advices": "5a97275fca7de6e5",
     "aiCore": "0.2.0"
@@ -25,506 +25,956 @@
   },
   "commands": [
     {
-      "type": "nextRound"
+      "type": "nextLine"
     },
     {
-      "type": "nextRound"
+      "type": "nextLine"
     },
     {
-      "type": "nextRound"
+      "type": "nextLine"
     },
     {
-      "type": "nextRound"
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
     },
     {
       "type": "vote",
       "target": "B"
     },
     {
-      "type": "nextRound"
+      "type": "night",
+      "target": "C"
     },
     {
-      "type": "nextRound"
+      "type": "nextLine"
     },
     {
-      "type": "nextRound"
+      "type": "nextLine"
     },
     {
-      "type": "nextRound"
+      "type": "nextLine"
     },
     {
-      "type": "nextRound"
+      "type": "nextLine"
     },
     {
-      "type": "nextRound"
+      "type": "nextLine"
     },
     {
-      "type": "nextRound"
+      "type": "nextLine"
     },
     {
-      "type": "nextRound"
+      "type": "nextLine"
     },
     {
-      "type": "nextRound"
+      "type": "nextLine"
     },
     {
-      "type": "nextRound"
+      "type": "nextLine"
     },
     {
-      "type": "nextRound"
+      "type": "nextLine"
     },
     {
-      "type": "nextRound"
+      "type": "nextLine"
     },
     {
-      "type": "nextRound"
+      "type": "nextLine"
     },
     {
-      "type": "nextRound"
+      "type": "nextLine"
     },
     {
-      "type": "nextRound"
+      "type": "nextLine"
     },
     {
-      "type": "nextRound"
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "vote",
+      "target": "D"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
     }
   ],
   "expected": {
     "advice": [
-      "beginner A-0122 ask 「Dさん、最後に何を見て考えが変わりましたか？」と聞きましょう [投票宣言と違う投票/矛盾]",
-      "beginner A-0119 organize 「昨日の投票結果を宣言と比べてみよう」と提案しましょう [投票宣言と違う投票/矛盾]",
-      "beginner A-0125 assert 「Dさんの票の動きは、Mさんを守ったように見えます」と見方を伝えましょう [投票宣言と違う投票/矛盾]",
-      "intermediate A-0125 assert 「Dさんの票の動きは、Mさんを守ったように見えます」と見方を伝えましょう [投票宣言と違う投票/矛盾]",
-      "intermediate A-0111 organize 「言い間違いの可能性もあるので、まず本人に確認しよう」と提案しましょう [発言の矛盾/矛盾]",
-      "intermediate A-0122 ask 「Dさん、最後に何を見て考えが変わりましたか？」と聞きましょう [投票宣言と違う投票/矛盾]"
+      "beginner A-0085 ask 「それぞれ、最後の人狼は誰だと思うか理由と一緒に言ってください」と聞きましょう [最終日・吊り間違えると負け/矛盾]",
+      "beginner A-0082 organize 「今日の吊りを間違えると人狼の勝ちです。慎重に決めよう」と状況を伝えましょう [最終日・吊り間違えると負け/矛盾]",
+      "beginner A-0088 assert 「これまでの投票の流れから、人狼はKさんだと思います」と結論を言いましょう [最終日・吊り間違えると負け/矛盾]",
+      "intermediate A-0089 assert 「Kさんは黒の人を何度も庇っていたので投票します」と根拠を示しましょう [最終日・吊り間違えると負け/矛盾]",
+      "intermediate A-0084 organize 「残っているのはDさん、Eさん、Fさん、Kさんです。人狼は2人いるはずです」と整理しましょう [最終日・吊り間違えると負け/矛盾]",
+      "intermediate A-0087 ask 「Kさん、これまでの自分の投票先を説明してもらえますか？」と聞きましょう [最終日・吊り間違えると負け/矛盾]"
     ],
-    "winner": "village",
-    "days": 5,
+    "winner": "wolf",
+    "days": 6,
     "facts": [
       "confirmed:{\"kind\":\"phase\",\"day\":0,\"phase\":\"night0\"}",
       "confirmed:{\"kind\":\"phase\",\"day\":1,\"phase\":\"morning\"}",
       "confirmed:{\"kind\":\"phase\",\"day\":1,\"phase\":\"day\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"D\",\"mentions\":[]}",
       "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"L\",\"mentions\":[\"D\"]}",
       "confirmed:{\"kind\":\"co\",\"day\":1,\"by\":\"L\",\"role\":\"seer\"}",
       "confirmed:{\"kind\":\"divine\",\"day\":1,\"by\":\"L\",\"target\":\"D\",\"result\":\"white\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"G\",\"mentions\":[\"A\"]}",
-      "confirmed:{\"kind\":\"relation\",\"day\":1,\"from\":\"G\",\"to\":\"A\",\"type\":\"question\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"E\",\"mentions\":[]}",
+      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"K\",\"mentions\":[]}",
+      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"B\",\"mentions\":[]}",
       "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"F\",\"mentions\":[]}",
-      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"I\",\"mentions\":[\"A\"]}",
-      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"J\",\"mentions\":[]}",
-      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"K\",\"mentions\":[\"A\"]}",
-      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"B\",\"mentions\":[\"M\"]}",
-      "confirmed:{\"kind\":\"relation\",\"day\":1,\"from\":\"B\",\"to\":\"M\",\"type\":\"suspect\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"C\",\"mentions\":[\"A\"]}",
-      "confirmed:{\"kind\":\"relation\",\"day\":1,\"from\":\"C\",\"to\":\"A\",\"type\":\"question\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"D\",\"mentions\":[\"C\"]}",
-      "confirmed:{\"kind\":\"relation\",\"day\":1,\"from\":\"D\",\"to\":\"C\",\"type\":\"suspect\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"F\",\"mentions\":[\"B\"]}",
-      "confirmed:{\"kind\":\"relation\",\"day\":1,\"from\":\"F\",\"to\":\"B\",\"type\":\"suspect\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"H\",\"mentions\":[\"M\"]}",
-      "confirmed:{\"kind\":\"relation\",\"day\":1,\"from\":\"H\",\"to\":\"M\",\"type\":\"suspect\"}",
+      "confirmed:{\"kind\":\"relation\",\"day\":1,\"from\":\"F\",\"to\":\"B\",\"type\":\"agree\"}",
       "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"J\",\"mentions\":[\"A\"]}",
       "confirmed:{\"kind\":\"relation\",\"day\":1,\"from\":\"J\",\"to\":\"A\",\"type\":\"question\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"K\",\"mentions\":[\"A\"]}",
-      "confirmed:{\"kind\":\"relation\",\"day\":1,\"from\":\"K\",\"to\":\"A\",\"type\":\"question\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"L\",\"mentions\":[\"C\"]}",
-      "confirmed:{\"kind\":\"relation\",\"day\":1,\"from\":\"L\",\"to\":\"C\",\"type\":\"suspect\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"C\",\"mentions\":[\"E\"]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":1,\"from\":\"C\",\"to\":\"E\",\"type\":\"question\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"E\",\"mentions\":[\"G\"]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":1,\"from\":\"E\",\"to\":\"C\",\"type\":\"answer\"}",
+      "confirmed:{\"kind\":\"relation\",\"day\":1,\"from\":\"E\",\"to\":\"G\",\"type\":\"suspect\"}",
       "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"G\",\"mentions\":[]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":1,\"from\":\"G\",\"to\":\"E\",\"type\":\"object\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"E\",\"mentions\":[\"G\"]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":1,\"from\":\"E\",\"to\":\"G\",\"type\":\"suspect\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"G\",\"mentions\":[]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":1,\"from\":\"G\",\"to\":\"E\",\"type\":\"object\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"E\",\"mentions\":[]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":1,\"from\":\"E\",\"to\":\"G\",\"type\":\"answer\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"F\",\"mentions\":[\"A\"]}",
+      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"I\",\"mentions\":[\"A\"]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":1,\"from\":\"I\",\"to\":\"F\",\"type\":\"agree\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"J\",\"mentions\":[\"A\",\"H\"]}",
       "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"B\",\"mentions\":[]}",
-      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"C\",\"mentions\":[]}",
-      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"M\",\"mentions\":[]}",
+      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"H\",\"mentions\":[\"M\",\"A\"]}",
+      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"D\",\"mentions\":[\"M\"]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":1,\"from\":\"D\",\"to\":\"M\",\"type\":\"question\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"M\",\"mentions\":[\"A\"]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":1,\"from\":\"M\",\"to\":\"D\",\"type\":\"answer\"}",
+      "confirmed:{\"kind\":\"relation\",\"day\":1,\"from\":\"M\",\"to\":\"A\",\"type\":\"suspect\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"C\",\"mentions\":[\"K\"]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":1,\"from\":\"C\",\"to\":\"K\",\"type\":\"question\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"K\",\"mentions\":[\"A\"]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":1,\"from\":\"K\",\"to\":\"C\",\"type\":\"answer\"}",
+      "confirmed:{\"kind\":\"relation\",\"day\":1,\"from\":\"K\",\"to\":\"A\",\"type\":\"suspect\"}",
       "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"F\",\"mentions\":[\"A\"]}",
       "confirmed:{\"kind\":\"relation\",\"day\":1,\"from\":\"F\",\"to\":\"A\",\"type\":\"question\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"G\",\"mentions\":[\"A\"]}",
-      "confirmed:{\"kind\":\"relation\",\"day\":1,\"from\":\"G\",\"to\":\"A\",\"type\":\"question\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"H\",\"mentions\":[\"A\"]}",
-      "confirmed:{\"kind\":\"relation\",\"day\":1,\"from\":\"H\",\"to\":\"A\",\"type\":\"suspect\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"K\",\"mentions\":[]}",
-      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"C\",\"mentions\":[]}",
-      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"M\",\"mentions\":[]}",
-      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"B\",\"mentions\":[\"D\"]}",
-      "confirmed:{\"kind\":\"voteDeclare\",\"day\":1,\"by\":\"B\",\"target\":\"D\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"L\",\"mentions\":[\"A\"]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":1,\"from\":\"L\",\"to\":\"A\",\"type\":\"question\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"J\",\"mentions\":[]}",
       "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"D\",\"mentions\":[\"M\"]}",
       "confirmed:{\"kind\":\"voteDeclare\",\"day\":1,\"by\":\"D\",\"target\":\"M\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"E\",\"mentions\":[\"M\"]}",
-      "confirmed:{\"kind\":\"voteDeclare\",\"day\":1,\"by\":\"E\",\"target\":\"M\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"F\",\"mentions\":[\"M\"]}",
-      "confirmed:{\"kind\":\"voteDeclare\",\"day\":1,\"by\":\"F\",\"target\":\"M\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"H\",\"mentions\":[\"M\"]}",
-      "confirmed:{\"kind\":\"voteDeclare\",\"day\":1,\"by\":\"H\",\"target\":\"M\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"J\",\"mentions\":[\"E\"]}",
-      "confirmed:{\"kind\":\"voteDeclare\",\"day\":1,\"by\":\"J\",\"target\":\"E\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"L\",\"mentions\":[\"M\"]}",
-      "confirmed:{\"kind\":\"voteDeclare\",\"day\":1,\"by\":\"L\",\"target\":\"M\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"M\",\"mentions\":[\"A\"]}",
+      "confirmed:{\"kind\":\"voteDeclare\",\"day\":1,\"by\":\"M\",\"target\":\"A\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"E\",\"mentions\":[\"B\"]}",
+      "confirmed:{\"kind\":\"voteDeclare\",\"day\":1,\"by\":\"E\",\"target\":\"B\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"J\",\"mentions\":[\"B\"]}",
+      "confirmed:{\"kind\":\"voteDeclare\",\"day\":1,\"by\":\"J\",\"target\":\"B\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"L\",\"mentions\":[\"B\"]}",
+      "confirmed:{\"kind\":\"voteDeclare\",\"day\":1,\"by\":\"L\",\"target\":\"B\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"K\",\"mentions\":[\"G\"]}",
+      "confirmed:{\"kind\":\"voteDeclare\",\"day\":1,\"by\":\"K\",\"target\":\"G\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"H\",\"mentions\":[\"I\"]}",
+      "confirmed:{\"kind\":\"voteDeclare\",\"day\":1,\"by\":\"H\",\"target\":\"I\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"F\",\"mentions\":[\"G\"]}",
+      "confirmed:{\"kind\":\"voteDeclare\",\"day\":1,\"by\":\"F\",\"target\":\"G\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"I\",\"mentions\":[\"G\"]}",
+      "confirmed:{\"kind\":\"voteDeclare\",\"day\":1,\"by\":\"I\",\"target\":\"G\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"C\",\"mentions\":[\"B\"]}",
+      "confirmed:{\"kind\":\"voteDeclare\",\"day\":1,\"by\":\"C\",\"target\":\"B\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"G\",\"mentions\":[\"A\"]}",
+      "confirmed:{\"kind\":\"voteDeclare\",\"day\":1,\"by\":\"G\",\"target\":\"A\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"B\",\"mentions\":[\"D\"]}",
+      "confirmed:{\"kind\":\"voteDeclare\",\"day\":1,\"by\":\"B\",\"target\":\"D\"}",
       "confirmed:{\"kind\":\"phase\",\"day\":1,\"phase\":\"vote\"}",
       "confirmed:{\"kind\":\"vote\",\"day\":1,\"by\":\"A\",\"target\":\"B\",\"runoff\":false}",
       "confirmed:{\"kind\":\"vote\",\"day\":1,\"by\":\"B\",\"target\":\"D\",\"runoff\":false}",
-      "confirmed:{\"kind\":\"vote\",\"day\":1,\"by\":\"C\",\"target\":\"I\",\"runoff\":false}",
-      "confirmed:{\"kind\":\"vote\",\"day\":1,\"by\":\"D\",\"target\":\"I\",\"runoff\":false}",
-      "confirmed:{\"kind\":\"vote\",\"day\":1,\"by\":\"E\",\"target\":\"I\",\"runoff\":false}",
-      "confirmed:{\"kind\":\"vote\",\"day\":1,\"by\":\"F\",\"target\":\"M\",\"runoff\":false}",
+      "confirmed:{\"kind\":\"vote\",\"day\":1,\"by\":\"C\",\"target\":\"B\",\"runoff\":false}",
+      "confirmed:{\"kind\":\"vote\",\"day\":1,\"by\":\"D\",\"target\":\"M\",\"runoff\":false}",
+      "confirmed:{\"kind\":\"vote\",\"day\":1,\"by\":\"E\",\"target\":\"B\",\"runoff\":false}",
+      "confirmed:{\"kind\":\"vote\",\"day\":1,\"by\":\"F\",\"target\":\"G\",\"runoff\":false}",
       "confirmed:{\"kind\":\"vote\",\"day\":1,\"by\":\"G\",\"target\":\"A\",\"runoff\":false}",
       "confirmed:{\"kind\":\"vote\",\"day\":1,\"by\":\"H\",\"target\":\"I\",\"runoff\":false}",
-      "confirmed:{\"kind\":\"vote\",\"day\":1,\"by\":\"I\",\"target\":\"M\",\"runoff\":false}",
-      "confirmed:{\"kind\":\"vote\",\"day\":1,\"by\":\"J\",\"target\":\"A\",\"runoff\":false}",
-      "confirmed:{\"kind\":\"vote\",\"day\":1,\"by\":\"K\",\"target\":\"A\",\"runoff\":false}",
-      "confirmed:{\"kind\":\"vote\",\"day\":1,\"by\":\"L\",\"target\":\"A\",\"runoff\":false}",
+      "confirmed:{\"kind\":\"vote\",\"day\":1,\"by\":\"I\",\"target\":\"G\",\"runoff\":false}",
+      "confirmed:{\"kind\":\"vote\",\"day\":1,\"by\":\"J\",\"target\":\"B\",\"runoff\":false}",
+      "confirmed:{\"kind\":\"vote\",\"day\":1,\"by\":\"K\",\"target\":\"G\",\"runoff\":false}",
+      "confirmed:{\"kind\":\"vote\",\"day\":1,\"by\":\"L\",\"target\":\"B\",\"runoff\":false}",
       "confirmed:{\"kind\":\"vote\",\"day\":1,\"by\":\"M\",\"target\":\"A\",\"runoff\":false}",
-      "confirmed:{\"kind\":\"execute\",\"day\":1,\"target\":\"A\"}",
+      "confirmed:{\"kind\":\"execute\",\"day\":1,\"target\":\"B\"}",
       "confirmed:{\"kind\":\"phase\",\"day\":1,\"phase\":\"execution\"}",
       "confirmed:{\"kind\":\"phase\",\"day\":1,\"phase\":\"night\"}",
       "confirmed:{\"kind\":\"phase\",\"day\":2,\"phase\":\"morning\"}",
+      "confirmed:{\"kind\":\"attack\",\"day\":2,\"target\":\"C\"}",
       "confirmed:{\"kind\":\"phase\",\"day\":2,\"phase\":\"day\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"L\",\"mentions\":[\"C\"]}",
+      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"L\",\"mentions\":[\"M\",\"D\"]}",
+      "confirmed:{\"kind\":\"divine\",\"day\":2,\"by\":\"L\",\"target\":\"M\",\"result\":\"white\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"D\",\"mentions\":[]}",
       "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"J\",\"mentions\":[\"A\"]}",
-      "confirmed:{\"kind\":\"co\",\"day\":2,\"by\":\"J\",\"role\":\"medium\"}",
-      "confirmed:{\"kind\":\"medium\",\"day\":2,\"by\":\"J\",\"target\":\"A\",\"result\":\"black\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"L\",\"mentions\":[\"J\",\"D\"]}",
-      "confirmed:{\"kind\":\"divine\",\"day\":2,\"by\":\"L\",\"target\":\"J\",\"result\":\"white\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"B\",\"mentions\":[\"E\"]}",
-      "confirmed:{\"kind\":\"relation\",\"day\":2,\"from\":\"B\",\"to\":\"E\",\"type\":\"suspect\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"C\",\"mentions\":[\"I\"]}",
-      "confirmed:{\"kind\":\"relation\",\"day\":2,\"from\":\"C\",\"to\":\"I\",\"type\":\"question\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"G\",\"mentions\":[\"D\"]}",
-      "confirmed:{\"kind\":\"relation\",\"day\":2,\"from\":\"G\",\"to\":\"D\",\"type\":\"question\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"H\",\"mentions\":[\"D\"]}",
-      "confirmed:{\"kind\":\"relation\",\"day\":2,\"from\":\"H\",\"to\":\"D\",\"type\":\"question\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"I\",\"mentions\":[\"D\"]}",
-      "confirmed:{\"kind\":\"relation\",\"day\":2,\"from\":\"I\",\"to\":\"D\",\"type\":\"question\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"K\",\"mentions\":[\"I\"]}",
-      "confirmed:{\"kind\":\"relation\",\"day\":2,\"from\":\"K\",\"to\":\"I\",\"type\":\"question\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"F\",\"mentions\":[\"B\"]}",
-      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"M\",\"mentions\":[]}",
-      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"D\",\"mentions\":[]}",
-      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"E\",\"mentions\":[]}",
-      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"I\",\"mentions\":[\"E\"]}",
-      "confirmed:{\"kind\":\"relation\",\"day\":2,\"from\":\"I\",\"to\":\"E\",\"type\":\"answer\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"B\",\"mentions\":[\"J\"]}",
-      "confirmed:{\"kind\":\"relation\",\"day\":2,\"from\":\"B\",\"to\":\"J\",\"type\":\"question\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"H\",\"mentions\":[\"E\"]}",
-      "confirmed:{\"kind\":\"relation\",\"day\":2,\"from\":\"H\",\"to\":\"E\",\"type\":\"suspect\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"C\",\"mentions\":[\"A\"]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":2,\"from\":\"J\",\"to\":\"A\",\"type\":\"suspect\"}",
       "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"F\",\"mentions\":[\"A\"]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":2,\"from\":\"F\",\"to\":\"A\",\"type\":\"defend\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"H\",\"mentions\":[\"A\"]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":2,\"from\":\"H\",\"to\":\"A\",\"type\":\"suspect\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"L\",\"mentions\":[\"A\"]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":2,\"from\":\"L\",\"to\":\"H\",\"type\":\"agree\"}",
+      "confirmed:{\"kind\":\"relation\",\"day\":2,\"from\":\"L\",\"to\":\"A\",\"type\":\"suspect\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"G\",\"mentions\":[\"A\"]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":2,\"from\":\"G\",\"to\":\"A\",\"type\":\"question\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"F\",\"mentions\":[\"D\"]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":2,\"from\":\"F\",\"to\":\"D\",\"type\":\"question\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"D\",\"mentions\":[\"I\"]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":2,\"from\":\"D\",\"to\":\"F\",\"type\":\"answer\"}",
+      "confirmed:{\"kind\":\"relation\",\"day\":2,\"from\":\"D\",\"to\":\"I\",\"type\":\"suspect\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"I\",\"mentions\":[]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":2,\"from\":\"I\",\"to\":\"D\",\"type\":\"object\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"D\",\"mentions\":[\"I\",\"F\"]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":2,\"from\":\"D\",\"to\":\"I\",\"type\":\"suspect\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"I\",\"mentions\":[]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":2,\"from\":\"I\",\"to\":\"D\",\"type\":\"object\"}",
       "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"D\",\"mentions\":[]}",
-      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"E\",\"mentions\":[]}",
-      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"I\",\"mentions\":[\"E\"]}",
-      "confirmed:{\"kind\":\"relation\",\"day\":2,\"from\":\"I\",\"to\":\"E\",\"type\":\"answer\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"J\",\"mentions\":[]}",
-      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"H\",\"mentions\":[\"E\"]}",
-      "confirmed:{\"kind\":\"relation\",\"day\":2,\"from\":\"H\",\"to\":\"E\",\"type\":\"agree\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"C\",\"mentions\":[]}",
-      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"F\",\"mentions\":[]}",
-      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"K\",\"mentions\":[\"C\",\"E\"]}",
-      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"M\",\"mentions\":[\"C\",\"E\"]}",
-      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"D\",\"mentions\":[]}",
-      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"B\",\"mentions\":[\"D\"]}",
-      "confirmed:{\"kind\":\"voteDeclare\",\"day\":2,\"by\":\"B\",\"target\":\"D\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"F\",\"mentions\":[\"H\"]}",
-      "confirmed:{\"kind\":\"voteDeclare\",\"day\":2,\"by\":\"F\",\"target\":\"H\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"G\",\"mentions\":[\"H\"]}",
-      "confirmed:{\"kind\":\"voteDeclare\",\"day\":2,\"by\":\"G\",\"target\":\"H\"}",
+      "confirmed:{\"kind\":\"relation\",\"day\":2,\"from\":\"D\",\"to\":\"I\",\"type\":\"answer\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"J\",\"mentions\":[\"M\"]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":2,\"from\":\"J\",\"to\":\"M\",\"type\":\"question\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"M\",\"mentions\":[\"A\"]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":2,\"from\":\"M\",\"to\":\"J\",\"type\":\"answer\"}",
+      "confirmed:{\"kind\":\"relation\",\"day\":2,\"from\":\"M\",\"to\":\"A\",\"type\":\"suspect\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"F\",\"mentions\":[\"K\"]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":2,\"from\":\"F\",\"to\":\"K\",\"type\":\"suspect\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"K\",\"mentions\":[]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":2,\"from\":\"K\",\"to\":\"F\",\"type\":\"object\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"H\",\"mentions\":[\"K\"]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":2,\"from\":\"H\",\"to\":\"K\",\"type\":\"question\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"K\",\"mentions\":[\"G\"]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":2,\"from\":\"K\",\"to\":\"H\",\"type\":\"answer\"}",
+      "confirmed:{\"kind\":\"relation\",\"day\":2,\"from\":\"K\",\"to\":\"G\",\"type\":\"suspect\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"G\",\"mentions\":[]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":2,\"from\":\"G\",\"to\":\"K\",\"type\":\"object\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"K\",\"mentions\":[\"G\"]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":2,\"from\":\"K\",\"to\":\"G\",\"type\":\"suspect\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"G\",\"mentions\":[\"A\"]}",
+      "confirmed:{\"kind\":\"voteDeclare\",\"day\":2,\"by\":\"G\",\"target\":\"A\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"L\",\"mentions\":[\"A\"]}",
+      "confirmed:{\"kind\":\"voteDeclare\",\"day\":2,\"by\":\"L\",\"target\":\"A\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"J\",\"mentions\":[\"I\"]}",
+      "confirmed:{\"kind\":\"voteDeclare\",\"day\":2,\"by\":\"J\",\"target\":\"I\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"I\",\"mentions\":[\"A\"]}",
+      "confirmed:{\"kind\":\"voteDeclare\",\"day\":2,\"by\":\"I\",\"target\":\"A\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"M\",\"mentions\":[\"A\"]}",
+      "confirmed:{\"kind\":\"voteDeclare\",\"day\":2,\"by\":\"M\",\"target\":\"A\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"K\",\"mentions\":[\"E\"]}",
+      "confirmed:{\"kind\":\"voteDeclare\",\"day\":2,\"by\":\"K\",\"target\":\"E\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"D\",\"mentions\":[\"E\"]}",
+      "confirmed:{\"kind\":\"voteDeclare\",\"day\":2,\"by\":\"D\",\"target\":\"E\"}",
       "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"H\",\"mentions\":[\"E\"]}",
       "confirmed:{\"kind\":\"voteDeclare\",\"day\":2,\"by\":\"H\",\"target\":\"E\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"I\",\"mentions\":[\"H\"]}",
-      "confirmed:{\"kind\":\"voteDeclare\",\"day\":2,\"by\":\"I\",\"target\":\"H\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"J\",\"mentions\":[\"E\"]}",
-      "confirmed:{\"kind\":\"voteDeclare\",\"day\":2,\"by\":\"J\",\"target\":\"E\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":2,\"by\":\"F\",\"mentions\":[\"A\"]}",
+      "confirmed:{\"kind\":\"voteDeclare\",\"day\":2,\"by\":\"F\",\"target\":\"A\"}",
       "confirmed:{\"kind\":\"phase\",\"day\":2,\"phase\":\"vote\"}",
-      "confirmed:{\"kind\":\"vote\",\"day\":2,\"by\":\"B\",\"target\":\"D\",\"runoff\":false}",
-      "confirmed:{\"kind\":\"vote\",\"day\":2,\"by\":\"C\",\"target\":\"H\",\"runoff\":false}",
-      "confirmed:{\"kind\":\"vote\",\"day\":2,\"by\":\"D\",\"target\":\"H\",\"runoff\":false}",
-      "confirmed:{\"kind\":\"vote\",\"day\":2,\"by\":\"E\",\"target\":\"H\",\"runoff\":false}",
-      "confirmed:{\"kind\":\"vote\",\"day\":2,\"by\":\"F\",\"target\":\"H\",\"runoff\":false}",
-      "confirmed:{\"kind\":\"vote\",\"day\":2,\"by\":\"G\",\"target\":\"H\",\"runoff\":false}",
+      "confirmed:{\"kind\":\"vote\",\"day\":2,\"by\":\"A\",\"target\":\"D\",\"runoff\":false}",
+      "confirmed:{\"kind\":\"vote\",\"day\":2,\"by\":\"D\",\"target\":\"E\",\"runoff\":false}",
+      "confirmed:{\"kind\":\"vote\",\"day\":2,\"by\":\"E\",\"target\":\"A\",\"runoff\":false}",
+      "confirmed:{\"kind\":\"vote\",\"day\":2,\"by\":\"F\",\"target\":\"A\",\"runoff\":false}",
+      "confirmed:{\"kind\":\"vote\",\"day\":2,\"by\":\"G\",\"target\":\"A\",\"runoff\":false}",
       "confirmed:{\"kind\":\"vote\",\"day\":2,\"by\":\"H\",\"target\":\"E\",\"runoff\":false}",
-      "confirmed:{\"kind\":\"vote\",\"day\":2,\"by\":\"I\",\"target\":\"H\",\"runoff\":false}",
-      "confirmed:{\"kind\":\"vote\",\"day\":2,\"by\":\"J\",\"target\":\"E\",\"runoff\":false}",
-      "confirmed:{\"kind\":\"vote\",\"day\":2,\"by\":\"K\",\"target\":\"H\",\"runoff\":false}",
-      "confirmed:{\"kind\":\"vote\",\"day\":2,\"by\":\"L\",\"target\":\"H\",\"runoff\":false}",
-      "confirmed:{\"kind\":\"vote\",\"day\":2,\"by\":\"M\",\"target\":\"H\",\"runoff\":false}",
-      "confirmed:{\"kind\":\"execute\",\"day\":2,\"target\":\"H\"}",
+      "confirmed:{\"kind\":\"vote\",\"day\":2,\"by\":\"I\",\"target\":\"A\",\"runoff\":false}",
+      "confirmed:{\"kind\":\"vote\",\"day\":2,\"by\":\"J\",\"target\":\"I\",\"runoff\":false}",
+      "confirmed:{\"kind\":\"vote\",\"day\":2,\"by\":\"K\",\"target\":\"E\",\"runoff\":false}",
+      "confirmed:{\"kind\":\"vote\",\"day\":2,\"by\":\"L\",\"target\":\"A\",\"runoff\":false}",
+      "confirmed:{\"kind\":\"vote\",\"day\":2,\"by\":\"M\",\"target\":\"A\",\"runoff\":false}",
+      "confirmed:{\"kind\":\"execute\",\"day\":2,\"target\":\"A\"}",
       "confirmed:{\"kind\":\"phase\",\"day\":2,\"phase\":\"execution\"}",
       "confirmed:{\"kind\":\"phase\",\"day\":2,\"phase\":\"night\"}",
       "confirmed:{\"kind\":\"phase\",\"day\":3,\"phase\":\"morning\"}",
       "confirmed:{\"kind\":\"attack\",\"day\":3,\"target\":\"L\"}",
       "confirmed:{\"kind\":\"phase\",\"day\":3,\"phase\":\"day\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":3,\"by\":\"J\",\"mentions\":[\"H\"]}",
-      "confirmed:{\"kind\":\"medium\",\"day\":3,\"by\":\"J\",\"target\":\"H\",\"result\":\"white\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":3,\"by\":\"B\",\"mentions\":[\"E\"]}",
-      "confirmed:{\"kind\":\"relation\",\"day\":3,\"from\":\"B\",\"to\":\"E\",\"type\":\"suspect\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":3,\"by\":\"D\",\"mentions\":[\"E\"]}",
-      "confirmed:{\"kind\":\"relation\",\"day\":3,\"from\":\"D\",\"to\":\"E\",\"type\":\"question\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":3,\"by\":\"E\",\"mentions\":[\"J\"]}",
-      "confirmed:{\"kind\":\"relation\",\"day\":3,\"from\":\"E\",\"to\":\"J\",\"type\":\"question\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":3,\"by\":\"F\",\"mentions\":[\"J\"]}",
-      "confirmed:{\"kind\":\"relation\",\"day\":3,\"from\":\"F\",\"to\":\"J\",\"type\":\"question\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":3,\"by\":\"C\",\"mentions\":[\"D\",\"A\"]}",
-      "confirmed:{\"kind\":\"talk\",\"day\":3,\"by\":\"E\",\"mentions\":[]}",
+      "confirmed:{\"kind\":\"talk\",\"day\":3,\"by\":\"I\",\"mentions\":[\"L\"]}",
+      "confirmed:{\"kind\":\"talk\",\"day\":3,\"by\":\"J\",\"mentions\":[\"B\"]}",
+      "confirmed:{\"kind\":\"co\",\"day\":3,\"by\":\"J\",\"role\":\"medium\"}",
+      "confirmed:{\"kind\":\"medium\",\"day\":3,\"by\":\"J\",\"target\":\"B\",\"result\":\"white\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":3,\"by\":\"J\",\"mentions\":[\"A\"]}",
+      "confirmed:{\"kind\":\"medium\",\"day\":3,\"by\":\"J\",\"target\":\"A\",\"result\":\"black\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":3,\"by\":\"D\",\"mentions\":[]}",
+      "confirmed:{\"kind\":\"talk\",\"day\":3,\"by\":\"H\",\"mentions\":[\"E\",\"L\"]}",
+      "confirmed:{\"kind\":\"talk\",\"day\":3,\"by\":\"G\",\"mentions\":[]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":3,\"from\":\"G\",\"to\":\"H\",\"type\":\"agree\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":3,\"by\":\"F\",\"mentions\":[]}",
+      "confirmed:{\"kind\":\"talk\",\"day\":3,\"by\":\"K\",\"mentions\":[\"J\"]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":3,\"from\":\"K\",\"to\":\"J\",\"type\":\"suspect\"}",
       "confirmed:{\"kind\":\"talk\",\"day\":3,\"by\":\"J\",\"mentions\":[]}",
-      "confirmed:{\"kind\":\"talk\",\"day\":3,\"by\":\"B\",\"mentions\":[\"E\"]}",
-      "confirmed:{\"kind\":\"relation\",\"day\":3,\"from\":\"B\",\"to\":\"E\",\"type\":\"suspect\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":3,\"by\":\"F\",\"mentions\":[\"M\"]}",
-      "confirmed:{\"kind\":\"relation\",\"day\":3,\"from\":\"F\",\"to\":\"M\",\"type\":\"suspect\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":3,\"by\":\"I\",\"mentions\":[\"E\"]}",
-      "confirmed:{\"kind\":\"relation\",\"day\":3,\"from\":\"I\",\"to\":\"E\",\"type\":\"question\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":3,\"by\":\"C\",\"mentions\":[\"H\"]}",
-      "confirmed:{\"kind\":\"talk\",\"day\":3,\"by\":\"E\",\"mentions\":[]}",
-      "confirmed:{\"kind\":\"talk\",\"day\":3,\"by\":\"J\",\"mentions\":[]}",
-      "confirmed:{\"kind\":\"talk\",\"day\":3,\"by\":\"M\",\"mentions\":[]}",
-      "confirmed:{\"kind\":\"talk\",\"day\":3,\"by\":\"F\",\"mentions\":[\"E\"]}",
-      "confirmed:{\"kind\":\"relation\",\"day\":3,\"from\":\"F\",\"to\":\"E\",\"type\":\"question\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":3,\"by\":\"I\",\"mentions\":[\"J\"]}",
-      "confirmed:{\"kind\":\"relation\",\"day\":3,\"from\":\"I\",\"to\":\"J\",\"type\":\"question\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":3,\"by\":\"G\",\"mentions\":[\"H\"]}",
-      "confirmed:{\"kind\":\"talk\",\"day\":3,\"by\":\"B\",\"mentions\":[\"C\",\"E\"]}",
-      "confirmed:{\"kind\":\"talk\",\"day\":3,\"by\":\"D\",\"mentions\":[\"C\",\"E\"]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":3,\"from\":\"J\",\"to\":\"K\",\"type\":\"object\"}",
       "confirmed:{\"kind\":\"talk\",\"day\":3,\"by\":\"K\",\"mentions\":[]}",
-      "confirmed:{\"kind\":\"talk\",\"day\":3,\"by\":\"E\",\"mentions\":[]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":3,\"from\":\"K\",\"to\":\"J\",\"type\":\"answer\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":3,\"by\":\"E\",\"mentions\":[\"D\",\"H\"]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":3,\"from\":\"E\",\"to\":\"D\",\"type\":\"question\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":3,\"by\":\"D\",\"mentions\":[]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":3,\"from\":\"D\",\"to\":\"E\",\"type\":\"answer\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":3,\"by\":\"F\",\"mentions\":[\"J\"]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":3,\"from\":\"F\",\"to\":\"J\",\"type\":\"suspect\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":3,\"by\":\"G\",\"mentions\":[\"J\"]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":3,\"from\":\"G\",\"to\":\"F\",\"type\":\"agree\"}",
+      "confirmed:{\"kind\":\"relation\",\"day\":3,\"from\":\"G\",\"to\":\"J\",\"type\":\"suspect\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":3,\"by\":\"H\",\"mentions\":[\"J\"]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":3,\"from\":\"H\",\"to\":\"J\",\"type\":\"suspect\"}",
       "confirmed:{\"kind\":\"talk\",\"day\":3,\"by\":\"J\",\"mentions\":[]}",
-      "confirmed:{\"kind\":\"talk\",\"day\":3,\"by\":\"B\",\"mentions\":[\"D\"]}",
-      "confirmed:{\"kind\":\"voteDeclare\",\"day\":3,\"by\":\"B\",\"target\":\"D\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":3,\"by\":\"F\",\"mentions\":[\"M\"]}",
-      "confirmed:{\"kind\":\"voteDeclare\",\"day\":3,\"by\":\"F\",\"target\":\"M\"}",
+      "confirmed:{\"kind\":\"relation\",\"day\":3,\"from\":\"J\",\"to\":\"H\",\"type\":\"object\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":3,\"by\":\"H\",\"mentions\":[]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":3,\"from\":\"H\",\"to\":\"J\",\"type\":\"answer\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":3,\"by\":\"I\",\"mentions\":[\"M\"]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":3,\"from\":\"I\",\"to\":\"M\",\"type\":\"question\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":3,\"by\":\"M\",\"mentions\":[\"J\"]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":3,\"from\":\"M\",\"to\":\"I\",\"type\":\"answer\"}",
+      "confirmed:{\"kind\":\"relation\",\"day\":3,\"from\":\"M\",\"to\":\"J\",\"type\":\"suspect\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":3,\"by\":\"F\",\"mentions\":[\"J\"]}",
+      "confirmed:{\"kind\":\"voteDeclare\",\"day\":3,\"by\":\"F\",\"target\":\"J\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":3,\"by\":\"I\",\"mentions\":[\"J\"]}",
+      "confirmed:{\"kind\":\"voteDeclare\",\"day\":3,\"by\":\"I\",\"target\":\"J\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":3,\"by\":\"D\",\"mentions\":[\"J\"]}",
+      "confirmed:{\"kind\":\"voteDeclare\",\"day\":3,\"by\":\"D\",\"target\":\"J\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":3,\"by\":\"M\",\"mentions\":[\"J\"]}",
+      "confirmed:{\"kind\":\"voteDeclare\",\"day\":3,\"by\":\"M\",\"target\":\"J\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":3,\"by\":\"H\",\"mentions\":[\"J\"]}",
+      "confirmed:{\"kind\":\"voteDeclare\",\"day\":3,\"by\":\"H\",\"target\":\"J\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":3,\"by\":\"K\",\"mentions\":[\"J\"]}",
+      "confirmed:{\"kind\":\"voteDeclare\",\"day\":3,\"by\":\"K\",\"target\":\"J\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":3,\"by\":\"E\",\"mentions\":[\"J\"]}",
+      "confirmed:{\"kind\":\"voteDeclare\",\"day\":3,\"by\":\"E\",\"target\":\"J\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":3,\"by\":\"G\",\"mentions\":[\"J\"]}",
+      "confirmed:{\"kind\":\"voteDeclare\",\"day\":3,\"by\":\"G\",\"target\":\"J\"}",
       "confirmed:{\"kind\":\"phase\",\"day\":3,\"phase\":\"vote\"}",
-      "confirmed:{\"kind\":\"vote\",\"day\":3,\"by\":\"B\",\"target\":\"D\",\"runoff\":false}",
-      "confirmed:{\"kind\":\"vote\",\"day\":3,\"by\":\"C\",\"target\":\"E\",\"runoff\":false}",
-      "confirmed:{\"kind\":\"vote\",\"day\":3,\"by\":\"D\",\"target\":\"E\",\"runoff\":false}",
-      "confirmed:{\"kind\":\"vote\",\"day\":3,\"by\":\"E\",\"target\":\"M\",\"runoff\":false}",
-      "confirmed:{\"kind\":\"vote\",\"day\":3,\"by\":\"F\",\"target\":\"M\",\"runoff\":false}",
-      "confirmed:{\"kind\":\"vote\",\"day\":3,\"by\":\"G\",\"target\":\"E\",\"runoff\":false}",
-      "confirmed:{\"kind\":\"vote\",\"day\":3,\"by\":\"I\",\"target\":\"E\",\"runoff\":false}",
+      "confirmed:{\"kind\":\"vote\",\"day\":3,\"by\":\"D\",\"target\":\"J\",\"runoff\":false}",
+      "confirmed:{\"kind\":\"vote\",\"day\":3,\"by\":\"E\",\"target\":\"J\",\"runoff\":false}",
+      "confirmed:{\"kind\":\"vote\",\"day\":3,\"by\":\"F\",\"target\":\"J\",\"runoff\":false}",
+      "confirmed:{\"kind\":\"vote\",\"day\":3,\"by\":\"G\",\"target\":\"J\",\"runoff\":false}",
+      "confirmed:{\"kind\":\"vote\",\"day\":3,\"by\":\"H\",\"target\":\"J\",\"runoff\":false}",
+      "confirmed:{\"kind\":\"vote\",\"day\":3,\"by\":\"I\",\"target\":\"J\",\"runoff\":false}",
       "confirmed:{\"kind\":\"vote\",\"day\":3,\"by\":\"J\",\"target\":\"E\",\"runoff\":false}",
-      "confirmed:{\"kind\":\"vote\",\"day\":3,\"by\":\"K\",\"target\":\"E\",\"runoff\":false}",
-      "confirmed:{\"kind\":\"vote\",\"day\":3,\"by\":\"M\",\"target\":\"E\",\"runoff\":false}",
-      "confirmed:{\"kind\":\"execute\",\"day\":3,\"target\":\"E\"}",
+      "confirmed:{\"kind\":\"vote\",\"day\":3,\"by\":\"K\",\"target\":\"J\",\"runoff\":false}",
+      "confirmed:{\"kind\":\"vote\",\"day\":3,\"by\":\"M\",\"target\":\"J\",\"runoff\":false}",
+      "confirmed:{\"kind\":\"execute\",\"day\":3,\"target\":\"J\"}",
       "confirmed:{\"kind\":\"phase\",\"day\":3,\"phase\":\"execution\"}",
       "confirmed:{\"kind\":\"phase\",\"day\":3,\"phase\":\"night\"}",
       "confirmed:{\"kind\":\"phase\",\"day\":4,\"phase\":\"morning\"}",
-      "confirmed:{\"kind\":\"attack\",\"day\":4,\"target\":\"B\"}",
       "confirmed:{\"kind\":\"phase\",\"day\":4,\"phase\":\"day\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":4,\"by\":\"J\",\"mentions\":[\"E\"]}",
-      "confirmed:{\"kind\":\"medium\",\"day\":4,\"by\":\"J\",\"target\":\"E\",\"result\":\"black\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":4,\"by\":\"F\",\"mentions\":[\"M\"]}",
-      "confirmed:{\"kind\":\"relation\",\"day\":4,\"from\":\"F\",\"to\":\"M\",\"type\":\"suspect\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":4,\"by\":\"D\",\"mentions\":[]}",
+      "confirmed:{\"kind\":\"talk\",\"day\":4,\"by\":\"G\",\"mentions\":[]}",
+      "confirmed:{\"kind\":\"talk\",\"day\":4,\"by\":\"H\",\"mentions\":[\"E\"]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":4,\"from\":\"H\",\"to\":\"E\",\"type\":\"suspect\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":4,\"by\":\"E\",\"mentions\":[]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":4,\"from\":\"E\",\"to\":\"H\",\"type\":\"object\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":4,\"by\":\"H\",\"mentions\":[]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":4,\"from\":\"H\",\"to\":\"E\",\"type\":\"answer\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":4,\"by\":\"F\",\"mentions\":[\"E\"]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":4,\"from\":\"F\",\"to\":\"E\",\"type\":\"defend\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":4,\"by\":\"E\",\"mentions\":[]}",
+      "confirmed:{\"kind\":\"talk\",\"day\":4,\"by\":\"I\",\"mentions\":[]}",
       "confirmed:{\"kind\":\"talk\",\"day\":4,\"by\":\"G\",\"mentions\":[\"M\"]}",
       "confirmed:{\"kind\":\"relation\",\"day\":4,\"from\":\"G\",\"to\":\"M\",\"type\":\"question\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":4,\"by\":\"D\",\"mentions\":[\"J\",\"A\"]}",
-      "confirmed:{\"kind\":\"talk\",\"day\":4,\"by\":\"C\",\"mentions\":[\"G\",\"K\"]}",
-      "confirmed:{\"kind\":\"talk\",\"day\":4,\"by\":\"K\",\"mentions\":[\"M\",\"I\"]}",
-      "confirmed:{\"kind\":\"talk\",\"day\":4,\"by\":\"M\",\"mentions\":[]}",
-      "confirmed:{\"kind\":\"talk\",\"day\":4,\"by\":\"M\",\"mentions\":[\"F\"]}",
-      "confirmed:{\"kind\":\"relation\",\"day\":4,\"from\":\"M\",\"to\":\"F\",\"type\":\"answer\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":4,\"by\":\"F\",\"mentions\":[\"M\"]}",
-      "confirmed:{\"kind\":\"relation\",\"day\":4,\"from\":\"F\",\"to\":\"M\",\"type\":\"question\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":4,\"by\":\"J\",\"mentions\":[]}",
-      "confirmed:{\"kind\":\"talk\",\"day\":4,\"by\":\"K\",\"mentions\":[]}",
-      "confirmed:{\"kind\":\"talk\",\"day\":4,\"by\":\"M\",\"mentions\":[\"F\"]}",
-      "confirmed:{\"kind\":\"relation\",\"day\":4,\"from\":\"M\",\"to\":\"F\",\"type\":\"answer\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":4,\"by\":\"J\",\"mentions\":[\"M\"]}",
-      "confirmed:{\"kind\":\"relation\",\"day\":4,\"from\":\"J\",\"to\":\"M\",\"type\":\"question\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":4,\"by\":\"I\",\"mentions\":[\"G\",\"K\"]}",
-      "confirmed:{\"kind\":\"talk\",\"day\":4,\"by\":\"M\",\"mentions\":[\"F\"]}",
-      "confirmed:{\"kind\":\"relation\",\"day\":4,\"from\":\"M\",\"to\":\"F\",\"type\":\"answer\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":4,\"by\":\"C\",\"mentions\":[\"M\"]}",
-      "confirmed:{\"kind\":\"voteDeclare\",\"day\":4,\"by\":\"C\",\"target\":\"M\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":4,\"by\":\"D\",\"mentions\":[\"M\"]}",
-      "confirmed:{\"kind\":\"voteDeclare\",\"day\":4,\"by\":\"D\",\"target\":\"M\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":4,\"by\":\"F\",\"mentions\":[\"M\"]}",
-      "confirmed:{\"kind\":\"voteDeclare\",\"day\":4,\"by\":\"F\",\"target\":\"M\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":4,\"by\":\"G\",\"mentions\":[\"M\"]}",
-      "confirmed:{\"kind\":\"voteDeclare\",\"day\":4,\"by\":\"G\",\"target\":\"M\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":4,\"by\":\"I\",\"mentions\":[\"M\"]}",
-      "confirmed:{\"kind\":\"voteDeclare\",\"day\":4,\"by\":\"I\",\"target\":\"M\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":4,\"by\":\"J\",\"mentions\":[\"C\"]}",
-      "confirmed:{\"kind\":\"voteDeclare\",\"day\":4,\"by\":\"J\",\"target\":\"C\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":4,\"by\":\"K\",\"mentions\":[\"M\"]}",
-      "confirmed:{\"kind\":\"voteDeclare\",\"day\":4,\"by\":\"K\",\"target\":\"M\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":4,\"by\":\"M\",\"mentions\":[\"E\"]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":4,\"from\":\"M\",\"to\":\"G\",\"type\":\"answer\"}",
+      "confirmed:{\"kind\":\"relation\",\"day\":4,\"from\":\"M\",\"to\":\"E\",\"type\":\"suspect\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":4,\"by\":\"E\",\"mentions\":[]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":4,\"from\":\"E\",\"to\":\"M\",\"type\":\"object\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":4,\"by\":\"M\",\"mentions\":[\"E\",\"F\"]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":4,\"from\":\"M\",\"to\":\"E\",\"type\":\"suspect\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":4,\"by\":\"F\",\"mentions\":[]}",
+      "confirmed:{\"kind\":\"talk\",\"day\":4,\"by\":\"D\",\"mentions\":[]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":4,\"from\":\"D\",\"to\":\"F\",\"type\":\"agree\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":4,\"by\":\"K\",\"mentions\":[\"I\",\"E\"]}",
+      "confirmed:{\"kind\":\"talk\",\"day\":4,\"by\":\"H\",\"mentions\":[]}",
+      "confirmed:{\"kind\":\"talk\",\"day\":4,\"by\":\"I\",\"mentions\":[\"E\",\"K\"]}",
+      "confirmed:{\"kind\":\"talk\",\"day\":4,\"by\":\"F\",\"mentions\":[\"E\"]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":4,\"from\":\"F\",\"to\":\"E\",\"type\":\"question\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":4,\"by\":\"E\",\"mentions\":[\"G\"]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":4,\"from\":\"E\",\"to\":\"F\",\"type\":\"answer\"}",
+      "confirmed:{\"kind\":\"relation\",\"day\":4,\"from\":\"E\",\"to\":\"G\",\"type\":\"suspect\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":4,\"by\":\"G\",\"mentions\":[]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":4,\"from\":\"G\",\"to\":\"E\",\"type\":\"object\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":4,\"by\":\"E\",\"mentions\":[\"G\",\"M\"]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":4,\"from\":\"E\",\"to\":\"G\",\"type\":\"suspect\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":4,\"by\":\"F\",\"mentions\":[\"K\"]}",
+      "confirmed:{\"kind\":\"voteDeclare\",\"day\":4,\"by\":\"F\",\"target\":\"K\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":4,\"by\":\"E\",\"mentions\":[\"G\"]}",
+      "confirmed:{\"kind\":\"voteDeclare\",\"day\":4,\"by\":\"E\",\"target\":\"G\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":4,\"by\":\"K\",\"mentions\":[\"E\"]}",
+      "confirmed:{\"kind\":\"voteDeclare\",\"day\":4,\"by\":\"K\",\"target\":\"E\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":4,\"by\":\"G\",\"mentions\":[\"H\"]}",
+      "confirmed:{\"kind\":\"voteDeclare\",\"day\":4,\"by\":\"G\",\"target\":\"H\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":4,\"by\":\"M\",\"mentions\":[\"K\"]}",
+      "confirmed:{\"kind\":\"voteDeclare\",\"day\":4,\"by\":\"M\",\"target\":\"K\"}",
       "confirmed:{\"kind\":\"phase\",\"day\":4,\"phase\":\"vote\"}",
-      "confirmed:{\"kind\":\"vote\",\"day\":4,\"by\":\"C\",\"target\":\"M\",\"runoff\":false}",
-      "confirmed:{\"kind\":\"vote\",\"day\":4,\"by\":\"D\",\"target\":\"M\",\"runoff\":false}",
-      "confirmed:{\"kind\":\"vote\",\"day\":4,\"by\":\"F\",\"target\":\"M\",\"runoff\":false}",
-      "confirmed:{\"kind\":\"vote\",\"day\":4,\"by\":\"G\",\"target\":\"M\",\"runoff\":false}",
-      "confirmed:{\"kind\":\"vote\",\"day\":4,\"by\":\"I\",\"target\":\"M\",\"runoff\":false}",
-      "confirmed:{\"kind\":\"vote\",\"day\":4,\"by\":\"J\",\"target\":\"C\",\"runoff\":false}",
-      "confirmed:{\"kind\":\"vote\",\"day\":4,\"by\":\"K\",\"target\":\"M\",\"runoff\":false}",
-      "confirmed:{\"kind\":\"vote\",\"day\":4,\"by\":\"M\",\"target\":\"I\",\"runoff\":false}",
-      "confirmed:{\"kind\":\"execute\",\"day\":4,\"target\":\"M\"}",
+      "confirmed:{\"kind\":\"vote\",\"day\":4,\"by\":\"D\",\"target\":\"I\",\"runoff\":false}",
+      "confirmed:{\"kind\":\"vote\",\"day\":4,\"by\":\"E\",\"target\":\"G\",\"runoff\":false}",
+      "confirmed:{\"kind\":\"vote\",\"day\":4,\"by\":\"F\",\"target\":\"K\",\"runoff\":false}",
+      "confirmed:{\"kind\":\"vote\",\"day\":4,\"by\":\"G\",\"target\":\"H\",\"runoff\":false}",
+      "confirmed:{\"kind\":\"vote\",\"day\":4,\"by\":\"H\",\"target\":\"I\",\"runoff\":false}",
+      "confirmed:{\"kind\":\"vote\",\"day\":4,\"by\":\"I\",\"target\":\"H\",\"runoff\":false}",
+      "confirmed:{\"kind\":\"vote\",\"day\":4,\"by\":\"K\",\"target\":\"E\",\"runoff\":false}",
+      "confirmed:{\"kind\":\"vote\",\"day\":4,\"by\":\"M\",\"target\":\"K\",\"runoff\":false}",
+      "confirmed:{\"kind\":\"phase\",\"day\":4,\"phase\":\"runoff\"}",
+      "confirmed:{\"kind\":\"vote\",\"day\":4,\"by\":\"D\",\"target\":\"I\",\"runoff\":true}",
+      "confirmed:{\"kind\":\"vote\",\"day\":4,\"by\":\"E\",\"target\":\"I\",\"runoff\":true}",
+      "confirmed:{\"kind\":\"vote\",\"day\":4,\"by\":\"F\",\"target\":\"K\",\"runoff\":true}",
+      "confirmed:{\"kind\":\"vote\",\"day\":4,\"by\":\"G\",\"target\":\"H\",\"runoff\":true}",
+      "confirmed:{\"kind\":\"vote\",\"day\":4,\"by\":\"H\",\"target\":\"I\",\"runoff\":true}",
+      "confirmed:{\"kind\":\"vote\",\"day\":4,\"by\":\"I\",\"target\":\"H\",\"runoff\":true}",
+      "confirmed:{\"kind\":\"vote\",\"day\":4,\"by\":\"K\",\"target\":\"I\",\"runoff\":true}",
+      "confirmed:{\"kind\":\"vote\",\"day\":4,\"by\":\"M\",\"target\":\"K\",\"runoff\":true}",
+      "confirmed:{\"kind\":\"execute\",\"day\":4,\"target\":\"I\"}",
       "confirmed:{\"kind\":\"phase\",\"day\":4,\"phase\":\"execution\"}",
       "confirmed:{\"kind\":\"phase\",\"day\":4,\"phase\":\"night\"}",
       "confirmed:{\"kind\":\"phase\",\"day\":5,\"phase\":\"morning\"}",
+      "confirmed:{\"kind\":\"attack\",\"day\":5,\"target\":\"M\"}",
       "confirmed:{\"kind\":\"phase\",\"day\":5,\"phase\":\"day\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":5,\"by\":\"J\",\"mentions\":[\"M\"]}",
-      "confirmed:{\"kind\":\"medium\",\"day\":5,\"by\":\"J\",\"target\":\"M\",\"result\":\"white\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":5,\"by\":\"F\",\"mentions\":[\"G\"]}",
-      "confirmed:{\"kind\":\"relation\",\"day\":5,\"from\":\"F\",\"to\":\"G\",\"type\":\"question\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":5,\"by\":\"G\",\"mentions\":[\"C\",\"I\"]}",
-      "confirmed:{\"kind\":\"talk\",\"day\":5,\"by\":\"G\",\"mentions\":[\"K\"]}",
-      "confirmed:{\"kind\":\"relation\",\"day\":5,\"from\":\"G\",\"to\":\"K\",\"type\":\"answer\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":5,\"by\":\"K\",\"mentions\":[\"D\"]}",
-      "confirmed:{\"kind\":\"relation\",\"day\":5,\"from\":\"K\",\"to\":\"D\",\"type\":\"question\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":5,\"by\":\"F\",\"mentions\":[\"M\"]}",
-      "confirmed:{\"kind\":\"talk\",\"day\":5,\"by\":\"D\",\"mentions\":[]}",
-      "confirmed:{\"kind\":\"talk\",\"day\":5,\"by\":\"I\",\"mentions\":[\"D\"]}",
-      "confirmed:{\"kind\":\"relation\",\"day\":5,\"from\":\"I\",\"to\":\"D\",\"type\":\"question\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":5,\"by\":\"K\",\"mentions\":[\"J\"]}",
-      "confirmed:{\"kind\":\"relation\",\"day\":5,\"from\":\"K\",\"to\":\"J\",\"type\":\"question\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":5,\"by\":\"F\",\"mentions\":[\"C\",\"D\"]}",
+      "confirmed:{\"kind\":\"talk\",\"day\":5,\"by\":\"E\",\"mentions\":[]}",
+      "confirmed:{\"kind\":\"talk\",\"day\":5,\"by\":\"H\",\"mentions\":[\"M\"]}",
+      "confirmed:{\"kind\":\"talk\",\"day\":5,\"by\":\"F\",\"mentions\":[\"E\"]}",
+      "confirmed:{\"kind\":\"talk\",\"day\":5,\"by\":\"K\",\"mentions\":[]}",
+      "confirmed:{\"kind\":\"talk\",\"day\":5,\"by\":\"D\",\"mentions\":[\"G\"]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":5,\"from\":\"D\",\"to\":\"G\",\"type\":\"suspect\"}",
       "confirmed:{\"kind\":\"talk\",\"day\":5,\"by\":\"G\",\"mentions\":[]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":5,\"from\":\"G\",\"to\":\"D\",\"type\":\"object\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":5,\"by\":\"D\",\"mentions\":[\"G\"]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":5,\"from\":\"D\",\"to\":\"G\",\"type\":\"suspect\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":5,\"by\":\"G\",\"mentions\":[]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":5,\"from\":\"G\",\"to\":\"D\",\"type\":\"object\"}",
       "confirmed:{\"kind\":\"talk\",\"day\":5,\"by\":\"D\",\"mentions\":[]}",
-      "confirmed:{\"kind\":\"talk\",\"day\":5,\"by\":\"J\",\"mentions\":[]}",
-      "confirmed:{\"kind\":\"talk\",\"day\":5,\"by\":\"C\",\"mentions\":[\"F\"]}",
-      "confirmed:{\"kind\":\"voteDeclare\",\"day\":5,\"by\":\"C\",\"target\":\"F\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":5,\"by\":\"F\",\"mentions\":[\"C\"]}",
-      "confirmed:{\"kind\":\"voteDeclare\",\"day\":5,\"by\":\"F\",\"target\":\"C\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":5,\"by\":\"G\",\"mentions\":[\"F\"]}",
-      "confirmed:{\"kind\":\"voteDeclare\",\"day\":5,\"by\":\"G\",\"target\":\"F\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":5,\"by\":\"I\",\"mentions\":[\"K\"]}",
-      "confirmed:{\"kind\":\"voteDeclare\",\"day\":5,\"by\":\"I\",\"target\":\"K\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":5,\"by\":\"K\",\"mentions\":[\"F\"]}",
-      "confirmed:{\"kind\":\"voteDeclare\",\"day\":5,\"by\":\"K\",\"target\":\"F\"}",
+      "confirmed:{\"kind\":\"relation\",\"day\":5,\"from\":\"D\",\"to\":\"G\",\"type\":\"answer\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":5,\"by\":\"H\",\"mentions\":[\"G\",\"E\"]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":5,\"from\":\"H\",\"to\":\"G\",\"type\":\"suspect\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":5,\"by\":\"F\",\"mentions\":[\"G\"]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":5,\"from\":\"F\",\"to\":\"H\",\"type\":\"agree\"}",
+      "confirmed:{\"kind\":\"relation\",\"day\":5,\"from\":\"F\",\"to\":\"G\",\"type\":\"suspect\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":5,\"by\":\"G\",\"mentions\":[]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":5,\"from\":\"G\",\"to\":\"F\",\"type\":\"object\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":5,\"by\":\"K\",\"mentions\":[\"G\"]}",
+      "confirmed:{\"kind\":\"voteDeclare\",\"day\":5,\"by\":\"K\",\"target\":\"G\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":5,\"by\":\"H\",\"mentions\":[\"G\"]}",
+      "confirmed:{\"kind\":\"voteDeclare\",\"day\":5,\"by\":\"H\",\"target\":\"G\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":5,\"by\":\"E\",\"mentions\":[\"G\"]}",
+      "confirmed:{\"kind\":\"voteDeclare\",\"day\":5,\"by\":\"E\",\"target\":\"G\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":5,\"by\":\"F\",\"mentions\":[\"G\"]}",
+      "confirmed:{\"kind\":\"voteDeclare\",\"day\":5,\"by\":\"F\",\"target\":\"G\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":5,\"by\":\"D\",\"mentions\":[\"G\"]}",
+      "confirmed:{\"kind\":\"voteDeclare\",\"day\":5,\"by\":\"D\",\"target\":\"G\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":5,\"by\":\"G\",\"mentions\":[\"K\"]}",
+      "confirmed:{\"kind\":\"voteDeclare\",\"day\":5,\"by\":\"G\",\"target\":\"K\"}",
       "confirmed:{\"kind\":\"phase\",\"day\":5,\"phase\":\"vote\"}",
-      "confirmed:{\"kind\":\"vote\",\"day\":5,\"by\":\"C\",\"target\":\"F\",\"runoff\":false}",
       "confirmed:{\"kind\":\"vote\",\"day\":5,\"by\":\"D\",\"target\":\"G\",\"runoff\":false}",
+      "confirmed:{\"kind\":\"vote\",\"day\":5,\"by\":\"E\",\"target\":\"G\",\"runoff\":false}",
       "confirmed:{\"kind\":\"vote\",\"day\":5,\"by\":\"F\",\"target\":\"G\",\"runoff\":false}",
-      "confirmed:{\"kind\":\"vote\",\"day\":5,\"by\":\"G\",\"target\":\"C\",\"runoff\":false}",
-      "confirmed:{\"kind\":\"vote\",\"day\":5,\"by\":\"I\",\"target\":\"F\",\"runoff\":false}",
-      "confirmed:{\"kind\":\"vote\",\"day\":5,\"by\":\"J\",\"target\":\"C\",\"runoff\":false}",
-      "confirmed:{\"kind\":\"vote\",\"day\":5,\"by\":\"K\",\"target\":\"F\",\"runoff\":false}",
-      "confirmed:{\"kind\":\"execute\",\"day\":5,\"target\":\"F\"}",
+      "confirmed:{\"kind\":\"vote\",\"day\":5,\"by\":\"G\",\"target\":\"K\",\"runoff\":false}",
+      "confirmed:{\"kind\":\"vote\",\"day\":5,\"by\":\"H\",\"target\":\"G\",\"runoff\":false}",
+      "confirmed:{\"kind\":\"vote\",\"day\":5,\"by\":\"K\",\"target\":\"G\",\"runoff\":false}",
+      "confirmed:{\"kind\":\"execute\",\"day\":5,\"target\":\"G\"}",
       "confirmed:{\"kind\":\"phase\",\"day\":5,\"phase\":\"execution\"}",
-      "confirmed:{\"kind\":\"phase\",\"day\":5,\"phase\":\"ended\"}"
+      "confirmed:{\"kind\":\"phase\",\"day\":5,\"phase\":\"night\"}",
+      "confirmed:{\"kind\":\"phase\",\"day\":6,\"phase\":\"morning\"}",
+      "confirmed:{\"kind\":\"attack\",\"day\":6,\"target\":\"H\"}",
+      "confirmed:{\"kind\":\"phase\",\"day\":6,\"phase\":\"ended\"}"
     ],
     "lines": [
+      "d1r1 D L-001 さあ始めましょう。人狼は今日中に見つけ出してみせるわ",
       "d1r1 L L-015 占い師よ。Dは白。",
-      "d1r1 G L-145 Aさん、役職はお持ちですか",
-      "d1r1 E L-243 初日は情報が少ないので、慎重に見ていきます",
-      "d1r1 F L-243 初日だし、まずは様子見だね！",
-      "d1r1 I L-259 Aさん、よろしくお願いします",
-      "d1r1 J L-243 初日だし、まずは様子見だね！",
-      "d1r1 K L-259 Aさん、よろしくお願いしますね",
-      "d1r2 B L-057 Mさん静かすぎない？なんか怪しいよ",
-      "d1r2 C L-135 Aさんのご意見も聞かせてもらえますか",
-      "d1r2 D L-057 C、さっきから全然しゃべってないわね",
-      "d1r2 F L-057 Bさん静かすぎない？なんか怪しいよ",
-      "d1r2 H L-057 M、さっきから全然しゃべってないわね",
-      "d1r2 J L-135 Aさんも何か話してよ〜",
-      "d1r2 K L-135 Aさんのご意見も聞かせてもらえますか",
-      "d1r2 L L-057 C、さっきから全然しゃべってないわね",
-      "d1r2 G L-243 初日なので、まずは様子を見ますね",
-      "d1r3 B L-124 なんとなくで吊られるのはやだよ〜",
-      "d1r3 C L-124 印象だけで決めるのは、少し危ないと思います",
-      "d1r3 M L-111 発言が少なかったのは、情報を整理していたからです",
-      "d1r3 F L-135 Aさんも何か話してよ〜",
-      "d1r3 G L-135 Aさんのご意見も聞かせてもらえますか",
-      "d1r3 H L-079 A、あなたが怪しいわ",
-      "d1r3 K L-243 初日なので、まずは様子を見ますね",
-      "d1r4 C L-110 わたしは村人です。疑われる理由を教えてもらえますか",
-      "d1r4 M L-111 発言が少なかったのは、情報を整理していたからです",
-      "d1r4 B L-048 うーん、悩むけど…Dさんかなぁ",
+      "d1r1 K L-245 えっ、そうなんですか",
+      "d1r1 B L-173 今日はグレランにしよう！",
+      "d1r1 F L-102 いいね、それでいこう！",
+      "d1r1 J L-135 Aさんも何か話してよ〜",
+      "d1r1 C L-135 Eさんのご意見も聞かせてもらえますか",
+      "d1r1 E L-154 最も疑っているのはGさんです",
+      "d1r2 G L-110 わたしは村人です。疑われる理由を教えてもらえますか",
+      "d1r2 E L-063 根拠は弱いのですが、Gさんの話し方に違和感があります",
+      "d1r2 G L-124 印象だけで決めるのは、少し危ないと思います",
+      "d1r2 E L-169 ご指摘のとおりです。訂正します",
+      "d1r2 F L-196 静かなAさん、占ってみて！",
+      "d1r2 I L-108 私もAさんの占いを希望します",
+      "d1r2 J L-181 AさんかHさんにしぼろ！",
+      "d1r2 B L-177 順番に話そ！",
+      "d1r3 H L-181 MかAよ。どっちかにして",
+      "d1r3 D L-135 M、何か言いなさい",
+      "d1r3 M L-154 最も疑っているのはAさんです",
+      "d1r3 C L-126 Kさんは、今いちばん誰が気になっていますか",
+      "d1r3 K L-154 いちばん気になっているのはAさんです",
+      "d1r3 F L-145 Aさんって役職あるの？",
+      "d1r3 L L-280 A、質問に答えなさい",
+      "d1r3 J L-139 グレランにする？指定にする？",
       "d1r4 D L-048 迷ってる暇はないわ。Mよ",
-      "d1r4 E L-048 決めきれませんが、現時点ではMさんに投票する予定です",
-      "d1r4 F L-048 うーん、悩むけど…Mさんかなぁ",
-      "d1r4 H L-048 迷ってる暇はないわ。Mよ",
-      "d1r4 J L-048 うーん、悩むけど…Eさんかなぁ",
-      "d1r4 L L-048 迷ってる暇はないわ。Mよ",
-      "d2r1 J L-019 霊能者です！Aさんは黒だったよ！",
-      "d2r1 L L-035 白はJとD。残りのグレーから選びなさい",
-      "d2r1 B L-060 Eさん、投票先こっそり変えてたでしょ！",
-      "d2r1 C L-135 Iさんのご意見も聞かせてもらえますか",
-      "d2r1 G L-136 Dさん、投票先を変えたのはなぜですか",
-      "d2r1 H L-136 D、どうして票を変えたの",
-      "d2r1 I L-136 Dさんが宣言と違う相手に投票した理由を教えてください",
-      "d2r1 K L-135 Iさんのご意見も聞かせてもらえますか",
-      "d2r1 F L-232 今の話でBさんの見え方変わった！",
-      "d2r1 M L-239 現時点では全員が同程度に疑わしいです",
-      "d2r2 D L-164 直前で気が変わった",
-      "d2r2 E L-116 直前の発言で判断を変えました。説明しますね",
-      "d2r2 I L-154 最も疑っているのはEさんです",
-      "d2r2 B L-131 Jさん、なんで今さらCOしたの？",
-      "d2r2 H L-060 E、宣言と違うところに入れたわね",
-      "d2r2 C L-191 昨日はAさんが処刑されて、黒でしたね",
-      "d2r2 F L-191 昨日はAさんで、黒だったね",
-      "d2r3 D L-164 直前で気が変わった",
-      "d2r3 E L-111 発言が少なかったのは、情報を整理していたからです",
-      "d2r3 I L-154 最も疑っているのはEさんです",
-      "d2r3 J L-161 狙われたくなかったんだよ〜",
-      "d2r3 H L-101 私もEが怪しいと思ってたわ",
-      "d2r3 C L-221 人狼は、あと2人残っているはずです",
-      "d2r3 F L-245 えー！まじで！？",
-      "d2r3 K L-213 CさんとEさん、仲間の可能性がありますね",
-      "d2r3 M L-213 CさんとEさんにはラインがある可能性があります",
-      "d2r4 D L-164 直前で気が変わった",
-      "d2r4 B L-048 うーん、悩むけど…Dさんかなぁ",
-      "d2r4 F L-048 うーん、悩むけど…Hさんかなぁ",
-      "d2r4 G L-048 迷っていますが、今はHさんに入れるつもりです",
-      "d2r4 H L-048 迷ってる暇はないわ。Eよ",
-      "d2r4 I L-048 決めきれませんが、現時点ではHさんに投票する予定です",
-      "d2r4 J L-048 うーん、悩むけど…Eさんかなぁ",
-      "d3r1 J L-041 Hさん、白だった…人間だったよ",
-      "d3r1 B L-060 Eさん、投票先こっそり変えてたでしょ！",
-      "d3r1 D L-136 E、どうして票を変えたの",
-      "d3r1 E L-131 Jさん、COのタイミングが遅れた理由を聞かせてください",
-      "d3r1 F L-131 Jさん、なんで今さらCOしたの？",
-      "d3r1 C L-186 今のところ、白はDさん、黒はAさんです",
-      "d3r2 E L-164 直前の発言で判断を修正しました",
-      "d3r2 J L-161 狙われたくなかったんだよ〜",
-      "d3r2 B L-082 Eさん、質問スルーしてるよね？",
-      "d3r2 F L-057 Mさん静かすぎない？なんか怪しいよ",
-      "d3r2 I L-136 Eさんが宣言と違う相手に投票した理由を教えてください",
-      "d3r2 C L-191 昨日はHさんが処刑されて、白でしたね",
-      "d3r3 E L-164 直前の発言で判断を修正しました",
-      "d3r3 J L-161 狙われたくなかったんだよ〜",
-      "d3r3 M L-111 発言が少なかったのは、情報を整理していたからです",
-      "d3r3 F L-136 Eさん、なんで投票先変えたの？",
-      "d3r3 I L-131 Jさん、COのタイミングが遅れた理由を聞かせてください",
-      "d3r3 G L-191 昨日はHさんが処刑されて、白でしたね",
-      "d3r3 B L-213 CさんとEさん、仲間っぽくない？",
-      "d3r3 D L-213 CとEはつながってる",
-      "d3r3 K L-245 えっ、そうなんですか",
-      "d3r4 E L-164 直前の発言で判断を修正しました",
-      "d3r4 J L-161 狙われたくなかったんだよ〜",
-      "d3r4 B L-048 うーん、悩むけど…Dさんかなぁ",
-      "d3r4 F L-048 うーん、悩むけど…Mさんかなぁ",
-      "d4r1 J L-042 Eさん黒だったよ！やったね！",
-      "d4r1 F L-057 Mさん静かすぎない？なんか怪しいよ",
-      "d4r1 G L-135 Mさんのご意見も聞かせてもらえますか",
-      "d4r1 D L-186 白はJ、黒はA",
-      "d4r1 C L-213 GさんとKさん、仲間の可能性がありますね",
-      "d4r1 K L-241 MさんとIさんで迷っています",
-      "d4r1 M L-221 計算上、人狼は残り2人です",
-      "d4r2 M L-154 最も疑っているのはFさんです",
-      "d4r2 F L-151 白確定のMさん、だれ怪しいと思う？",
-      "d4r2 J L-221 人狼、あと1人いるよね！",
-      "d4r2 K L-239 今はまだ、みなさん同じくらいに見えます",
-      "d4r3 M L-154 最も疑っているのはFさんです",
-      "d4r3 J L-135 Mさんも何か話してよ〜",
-      "d4r3 I L-213 GさんとKさんにはラインがある可能性があります",
-      "d4r4 M L-154 最も疑っているのはFさんです",
-      "d4r4 C L-048 迷っていますが、今はMさんに入れるつもりです",
-      "d4r4 D L-048 迷ってる暇はないわ。Mよ",
-      "d4r4 F L-048 うーん、悩むけど…Mさんかなぁ",
-      "d4r4 G L-048 迷っていますが、今はMさんに入れるつもりです",
-      "d4r4 I L-048 決めきれませんが、現時点ではMさんに投票する予定です",
-      "d4r4 J L-048 うーん、悩むけど…Cさんかなぁ",
-      "d4r4 K L-048 迷っていますが、今はMさんに入れるつもりです",
-      "d5r1 J L-041 Mさん、白だった…人間だったよ",
-      "d5r1 F L-135 Gさんも何か話してよ〜",
-      "d5r1 G L-213 CさんとIさん、仲間の可能性がありますね",
-      "d5r2 G L-154 いちばん気になっているのはKさんです",
-      "d5r2 K L-136 Dさん、投票先を変えたのはなぜですか",
-      "d5r2 F L-191 昨日はMさんで、白だったね",
-      "d5r3 D L-164 直前で気が変わった",
-      "d5r3 I L-136 Dさんが宣言と違う相手に投票した理由を教えてください",
-      "d5r3 K L-131 Jさん、今になって名乗ったのはなぜですか",
-      "d5r3 F L-216 CさんとDさん、投票ずっと一緒だね",
-      "d5r3 G L-239 今はまだ、みなさん同じくらいに見えます",
-      "d5r4 D L-164 直前で気が変わった",
-      "d5r4 J L-161 狙われたくなかったんだよ〜",
-      "d5r4 C L-048 迷っていますが、今はFさんに入れるつもりです",
-      "d5r4 F L-048 うーん、悩むけど…Cさんかなぁ",
-      "d5r4 G L-048 迷っていますが、今はFさんに入れるつもりです",
-      "d5r4 I L-048 決めきれませんが、現時点ではKさんに投票する予定です",
-      "d5r4 K L-048 迷っていますが、今はFさんに入れるつもりです"
+      "d1r4 M L-054 グレーの中ではAさんが最も疑わしいので投票します",
+      "d1r4 E L-047 今日はBさんに投票します。理由は先ほど話したとおりです",
+      "d1r4 J L-048 うーん、悩むけど…Bさんかなぁ",
+      "d1r4 L L-050 票をまとめるわよ。Bね",
+      "d1r4 K L-048 迷っていますが、今はGさんに入れるつもりです",
+      "d1r4 H L-054 グレーならI一択ね",
+      "d1r4 F L-048 うーん、悩むけど…Gさんかなぁ",
+      "d1r4 I L-050 票が割れると不利なので、Gさんにまとめます",
+      "d1r4 C L-050 票が割れないように、Bさんに合わせますね",
+      "d1r4 G L-048 迷っていますが、今はAさんに入れるつもりです",
+      "d1r4 B L-048 うーん、悩むけど…Dさんかなぁ",
+      "d2r1 L L-004 Cがやられたのね。人狼め",
+      "d2r1 L L-035 白はMとD。残りのグレーから選びなさい",
+      "d2r1 D L-245 なんですって",
+      "d2r1 J L-079 ねえAさん、ちょっと怪しくない？",
+      "d2r1 F L-096 Aさんより、もっと怪しい人いない？",
+      "d2r1 H L-057 A、さっきから全然しゃべってないわね",
+      "d2r1 L L-101 私もAが怪しいと思ってたわ",
+      "d2r2 G L-135 Aさんのご意見も聞かせてもらえますか",
+      "d2r2 F L-134 白のDさん、誰が怪しいと思う？",
+      "d2r2 D L-154 Iね",
+      "d2r2 I L-110 私は村側です。疑われる根拠を具体的に教えてください",
+      "d2r2 D L-065 IとFはグルでしょ",
+      "d2r2 I L-124 印象ではなく、確定情報で判断しましょう",
+      "d2r2 D L-170 それでも私の意見は変わらないわ",
+      "d2r3 J L-135 Mさんも何か話してよ〜",
+      "d2r3 M L-154 最も疑っているのはAさんです",
+      "d2r3 F L-057 Kさん静かすぎない？なんか怪しいよ",
+      "d2r3 K L-111 話すのが遅くてごめんなさい。考えていたんです",
+      "d2r3 H L-135 K、何か言いなさい",
+      "d2r3 K L-154 いちばん気になっているのはGさんです",
+      "d2r3 G L-110 わたしは村人です。疑われる理由を教えてもらえますか",
+      "d2r4 K L-084 Gさん自身のお考えを、まだ聞けていない気がします",
+      "d2r4 G L-054 グレーの中ではAさんに入れますね",
+      "d2r4 L L-048 迷ってる暇はないわ。Aよ",
+      "d2r4 J L-047 あたしはIさんに入れるよ！",
+      "d2r4 I L-050 票が割れると不利なので、Aさんにまとめます",
+      "d2r4 M L-050 票が割れると不利なので、Aさんにまとめます",
+      "d2r4 K L-048 迷っていますが、今はEさんに入れるつもりです",
+      "d2r4 D L-054 グレーならE一択ね",
+      "d2r4 H L-050 票をまとめるわよ。Eね",
+      "d2r4 F L-050 みんなに合わせてAさんにするね！",
+      "d3r1 I L-005 占い師のLさんが襲撃されたので、本物だった可能性が高いと思います",
+      "d3r1 J L-019 霊能者です！Bさんは白だったよ！",
+      "d3r1 J L-042 Aさん黒だったよ！やったね！",
+      "d3r1 D L-245 なんですって",
+      "d3r1 H L-216 EとL、票が完全に一致してる",
+      "d3r1 G L-105 そうかもしれませんね",
+      "d3r2 F L-236 新しい結果きた！考え直すね",
+      "d3r2 K L-081 Jさんの結果は、少し都合が良すぎる気がします",
+      "d3r2 J L-119 本物の霊能者はあたしだよ！",
+      "d3r2 K L-170 そうかもしれませんが、わたしは考えを変えません",
+      "d3r2 E L-137 DさんはHさんのことをどう見ていますか",
+      "d3r2 D L-157 まだわからないわ",
+      "d3r3 F L-078 ぜったいJさんが人狼だって！",
+      "d3r3 G L-101 わたしもJさんが気になっていました",
+      "d3r3 H L-063 勘だけど、Jがあやしいわ",
+      "d3r3 J L-124 なんとなくで吊られるのはやだよ〜",
+      "d3r3 H L-170 それでも私の意見は変わらないわ",
+      "d3r3 I L-135 Mさん、まだ発言が少ないので考えを聞かせてください",
+      "d3r4 M L-154 最も疑っているのはJさんです",
+      "d3r4 F L-048 うーん、悩むけど…Jさんかなぁ",
+      "d3r4 I L-047 今日はJさんに投票します。理由は先ほど話したとおりです",
+      "d3r4 D L-050 票をまとめるわよ。Jね",
+      "d3r4 M L-050 票が割れると不利なので、Jさんにまとめます",
+      "d3r4 H L-050 票をまとめるわよ。Jね",
+      "d3r4 K L-050 票が割れないように、Jさんに合わせますね",
+      "d3r4 E L-048 決めきれませんが、現時点ではJさんに投票する予定です",
+      "d3r4 G L-050 票が割れないように、Jさんに合わせますね",
+      "d4r1 D L-003 平和な朝ね。騎士がいい仕事をしたわ",
+      "d4r1 G L-009 霊能者さんの結果を聞かせてもらえますか",
+      "d4r1 H L-057 E、さっきから全然しゃべってないわね",
+      "d4r1 E L-111 発言が少なかったのは、情報を整理していたからです",
+      "d4r1 H L-170 それでも私の意見は変わらないわ",
+      "d4r1 F L-096 Eさんより、もっと怪しい人いない？",
+      "d4r2 E L-250 ありがとうございます、参考になります",
+      "d4r2 I L-239 現時点では全員が同程度に疑わしいです",
+      "d4r2 G L-135 Mさんのご意見も聞かせてもらえますか",
+      "d4r2 M L-154 最も疑っているのはEさんです",
+      "d4r2 E L-110 私は村側です。疑われる根拠を具体的に教えてください",
+      "d4r2 M L-065 EさんとFさんの関係が気になります。投票もそろっています",
+      "d4r3 F L-173 今日はグレランにしよう！",
+      "d4r3 D L-102 それでいこう",
+      "d4r3 K L-181 候補をIさんとEさんに絞りませんか",
+      "d4r3 H L-140 霊能、結果を出しなさい",
+      "d4r3 I L-181 投票候補をEさんとKさんの二人に絞りましょう",
+      "d4r3 F L-135 Eさんも何か話してよ〜",
+      "d4r4 E L-154 最も疑っているのはGさんです",
+      "d4r4 G L-110 わたしは村人です。疑われる理由を教えてもらえますか",
+      "d4r4 E L-072 GさんとMさんの投票先は、これまで毎回一致しています",
+      "d4r4 F L-048 うーん、悩むけど…Kさんかなぁ",
+      "d4r4 E L-054 グレーの中ではGさんが最も疑わしいので投票します",
+      "d4r4 K L-047 今日はEさんに投票しますね",
+      "d4r4 G L-048 迷っていますが、今はHさんに入れるつもりです",
+      "d4r4 M L-048 決めきれませんが、現時点ではKさんに投票する予定です",
+      "d5r1 E L-008 最終日です。間違えると負けなので、確定情報から順に確認しましょう",
+      "d5r1 H L-006 白のMを消しにきたのね。わかりやすいわ",
+      "d5r1 F L-232 今の話でEさんの見え方変わった！",
+      "d5r1 K L-143 最後の人狼は誰だと思いますか",
+      "d5r2 D L-075 最後の人狼はGよ",
+      "d5r2 G L-110 わたしは村人です。疑われる理由を教えてもらえますか",
+      "d5r2 D L-057 G、さっきから全然しゃべってないわね",
+      "d5r2 G L-111 話すのが遅くてごめんなさい。考えていたんです",
+      "d5r3 D L-170 それでも私の意見は変わらないわ",
+      "d5r3 H L-087 GかE、どっちかが狼よ",
+      "d5r3 F L-101 あたしもGさん怪しいと思ってた！",
+      "d5r3 G L-122 みんなに疑われると悲しいです。でも、わたしは村です",
+      "d5r4 K L-053 最後はGさんに投票します。信じています",
+      "d5r4 H L-053 最後はGよ。これで終わらせるわ",
+      "d5r4 E L-050 票が割れると不利なので、Gさんにまとめます",
+      "d5r4 F L-053 最後はGさん！お願い、当たって！",
+      "d5r4 D L-053 最後はGよ。これで終わらせるわ",
+      "d5r4 G L-053 最後はKさんに投票します。信じています"
     ],
     "inference": {
       "A": 1,

@@ -1,5 +1,5 @@
 import type { Board } from '../../board';
-import type { CpuLineSet } from '../../content';
+import type { CpuLineCategory, CpuLineSet, UtteranceCategory } from '../../content';
 import type { Winner } from '../../rules/victory';
 import type { Color, PlayerId, Role } from '../../types';
 import type { CpuIntent } from '../intent';
@@ -25,6 +25,22 @@ export interface SituationEvents {
   readonly youSpoke?: boolean;
 }
 
+/** 直前の発言（次に話す人は、これを聞いてから決める。UX-12）。 */
+export interface Cue {
+  readonly speaker: PlayerId;
+  /** 何をした発言か。 */
+  readonly act: UtteranceCategory;
+  /** 話しかけた相手。 */
+  readonly to?: PlayerId;
+  /** 話題にした人（疑った人・庇った人・結果の人・信じた占い師など）。 */
+  readonly about?: PlayerId;
+  readonly color?: Color;
+  /** CPU のセリフのセット（あなたの発言にはない）。 */
+  readonly setId?: string;
+  /** みんなへの問いかけなら、答えになる発言のカテゴリ。 */
+  readonly asks?: CpuLineCategory;
+}
+
 export interface SituationInput {
   readonly board: Board;
   readonly view: CpuView;
@@ -32,6 +48,7 @@ export interface SituationInput {
   readonly events: SituationEvents;
   /** あなた（ユーザー）。 */
   readonly you?: PlayerId;
+  readonly cue?: Cue;
 }
 
 /** 当てはまったときの強さ（0〜1）と、差し込み欄の追加の対象。 */

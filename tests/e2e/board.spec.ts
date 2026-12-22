@@ -104,6 +104,7 @@ test('ソロの対戦モードの進行中は人狼度と矛盾を出さず、�
         characters: ['taku', 'ren', 'gaku', 'sou', 'kei', 'yuma', 'haru', 'hina'],
         seed: 7,
         lineIntervalMs: 0,
+        autoTalk: false,
       },
     },
   ]);

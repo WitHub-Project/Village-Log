@@ -52,6 +52,8 @@ export interface ChatLine {
   readonly name: string;
   readonly text: string;
   readonly you: boolean;
+  /** だれに言ったか（「〇〇さん」か「あなた」。みんなに向けた発言ならなし）。 */
+  readonly to?: string;
   readonly day: number;
   readonly personality?: SoloPlayer['personality'];
 }
@@ -86,6 +88,10 @@ export interface SoloScreen {
   readonly players: readonly SoloPlayer[];
   readonly awaiting: Awaiting;
   readonly busy: boolean;
+  /** 議論が自動で進む設定か（「話を止める」で止まる）。 */
+  readonly flowing: boolean;
+  /** 議論の発言がすべて終わり、次は投票。 */
+  readonly talkOver: boolean;
   readonly chat: readonly ChatLine[];
   /** まだ言っていないあなたの占い・霊能の結果。 */
   readonly unreported: readonly { readonly target: string; readonly result: 'white' | 'black' }[];
@@ -148,7 +154,10 @@ export interface SoloPlay {
   voiceTarget(target: string | null): void;
   voiceRelease(): Promise<void>;
   confirm(id: string, yes: boolean): Promise<void>;
-  next(): Promise<void>;
+  /** 議論を自動で進める・止める。 */
+  setFlowing(on: boolean): void;
+  /** 画面の都合で待ってもらう（入力の途中・シートを開いている間・画面を離れた間）。 */
+  hold(on: boolean): void;
   toVote(): Promise<void>;
   vote(target: string): Promise<void>;
   night(target: string): Promise<void>;
@@ -174,6 +183,17 @@ const RELATION_LABEL = {
   object: '反論',
   answer: '回答',
 } as const;
+
+/** CPU の発言の間の基準（ミリ秒）。 */
+const LINE_INTERVAL_MS = 1500;
+/** 読み上げが終わるのを待つ上限（終わりを知らせない端末がある）。 */
+const SPEAKING_LIMIT_MS = 15_000;
+
+/** 次の人が話し始めるまでの間。長い発言は読む時間を取り、あなたへの問いかけには答える時間を取る。 */
+export function pauseAfter(line: { readonly text: string; readonly toYou: boolean }, base: number): number {
+  const read = Math.min(2.2, 0.7 + [...line.text].length / 25);
+  return base * read * (line.toYou ? 2.5 : 1);
+}
 
 const opening = new Map<string, Promise<OpenResult>>();
 
@@ -276,7 +296,7 @@ async function openNow(id: string): Promise<OpenResult> {
       aiCore: WITCORE_VERSION,
     },
     now: () => Date.now(),
-    lineIntervalMs: setup.lineIntervalMs ?? 1500,
+    lineIntervalMs: setup.lineIntervalMs ?? LINE_INTERVAL_MS,
     understand: async (req: Parameters<BrainApi['understand']>[0]) =>
       (await brainClient.api.understand(req)).value,
   };
@@ -353,9 +373,15 @@ async function loadChat(db: VillageLogDb, id: GameId, v: SoloView): Promise<Chat
       name: v.players.find((p) => p.id === u.speaker)?.name ?? '',
       text: u.text ?? '',
       you: u.speaker === v.you,
+      ...addresseeOf(v, u.to),
       day: u.day,
     }));
 }
+
+const addresseeOf = (v: SoloView, to: string | undefined): { to?: string } =>
+  to === undefined
+    ? {}
+    : { to: to === v.you ? 'あなた' : `${v.players.find((p) => p.id === to)?.name ?? ''}さん` };
 
 function createPlay(opts: {
   db: VillageLogDb;
@@ -416,7 +442,7 @@ function createPlay(opts: {
   let seenKnowledge = JSON.stringify(view.value.yourKnowledge);
   let mine = 0;
   let inferring = Promise.resolve();
-  // 画面の操作は1つずつ（自由入力の分類中に「次へ」を押しても重ならないように）
+  // 画面の操作は1つずつ（自由入力の分類中に議論が進んでも重ならないように）
   const acting = signal(false);
   let queue: Promise<unknown> = Promise.resolve();
   const act =
@@ -434,6 +460,60 @@ function createPlay(opts: {
       return run;
     };
 
+  // ---- 議論の流れ（ADR 0021）。CPU は自分たちで話し続け、あなたはいつでも割り込める ----
+  const base = setup.lineIntervalMs ?? LINE_INTERVAL_MS;
+  const flowing = signal(setup.autoTalk ?? true);
+  /** 画面が出るまでは待つ。 */
+  const held = signal(true);
+  const visible = signal(document.visibilityState !== 'hidden');
+  /** 自動で1つ進めている途中（ボタンは使えるままにする。押した操作はこのあとに並ぶ）。 */
+  const stepping = signal(false);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let nextAt = 0;
+  let shownAt = 0;
+  const pause = (ms: number) => {
+    shownAt = Date.now();
+    nextAt = shownAt + ms;
+  };
+  const talkOver = (v: SoloView) => v.awaiting.kind === 'talk' && v.round >= v.rounds;
+  const canFlow = () =>
+    flowing.value &&
+    !held.value &&
+    visible.value &&
+    view.value.awaiting.kind === 'talk' &&
+    !acting.value &&
+    !voice.value.recording &&
+    pending.value.length === 0;
+  const step = () => {
+    if (opts.speaker?.speaking() && Date.now() - shownAt < SPEAKING_LIMIT_MS) {
+      timer = setTimeout(step, 250);
+      return;
+    }
+    queue = queue.then(async () => {
+      if (!canFlow()) return;
+      const over = talkOver(view.value);
+      stepping.value = true;
+      try {
+        lastMine.value = undefined;
+        await session.nextLine();
+        // 議論が終わったら、投票の前に話す時間を取る
+        if (!over && talkOver(view.value)) pause(base * 4);
+      } catch {
+        flowing.value = false;
+      } finally {
+        stepping.value = false;
+      }
+    });
+  };
+  const stopFlow = effect(() => {
+    clearTimeout(timer);
+    if (canFlow() && !stepping.value) timer = setTimeout(step, Math.max(base * 0.3, nextAt - Date.now()));
+  });
+  const onVisibility = () => {
+    visible.value = document.visibilityState !== 'hidden';
+  };
+  document.addEventListener('visibilitychange', onVisibility);
+
   const stopChat = effect(() => {
     const v = view.value;
     if (v.utterances.length <= seenCpu) return;
@@ -443,11 +523,14 @@ function createPlay(opts: {
       name: v.players.find((p) => p.id === u.speaker)?.name ?? '',
       text: u.text,
       you: false,
+      ...addresseeOf(v, u.to),
       day: u.day,
       ...withPersonality(personalityOf(u.speaker)),
     }));
     seenCpu = v.utterances.length;
-    chat.value = [...chat.value, ...fresh];
+    chat.value = [...chat.peek(), ...fresh];
+    const last = v.utterances[v.utterances.length - 1]!;
+    pause(pauseAfter({ text: last.text, toYou: last.to === v.you }, base));
     for (const line of fresh) opts.speaker?.speak(line.text, opts.voices?.[line.speaker] ?? {});
   });
 
@@ -547,7 +630,9 @@ function createPlay(opts: {
           : {}),
       })),
       awaiting: v.awaiting,
-      busy: v.busy || acting.value,
+      busy: acting.value || (v.busy && !stepping.value),
+      flowing: flowing.value,
+      talkOver: talkOver(v),
       chat: chat.value,
       unreported,
       mates: (v.yourKnowledge.wolfMates ?? []).map(nameOf),
@@ -593,6 +678,8 @@ function createPlay(opts: {
       day: day(),
     };
     chat.value = [...chat.value, line];
+    // 訂正できるように、少し待ってから返事が来る
+    pause(base * 2);
     await db.utterances.put({
       id: `${view.value.gameId}:${line.id}`,
       gameId: view.value.gameId,
@@ -612,7 +699,7 @@ function createPlay(opts: {
     const ids = await session.say([...facts, talk].map((fact): SaidFact => ({ fact })));
     lastMine.value = { chatId, ids, text, free: false };
   };
-  /** 進める操作（次へ・投票へ・投票・夜の行動）。訂正はもうできない。 */
+  /** 進める操作（投票へ・投票・夜の行動）。訂正はもうできない。 */
   const moving =
     <A extends unknown[]>(fn: (...args: A) => Promise<void>) =>
     (...args: A): Promise<void> => {
@@ -668,6 +755,7 @@ function createPlay(opts: {
             { kind: 'relation', day: day(), from: you(), to: t as PlayerId, type: 'question' },
             { kind: 'talk', day: day(), by: you(), mentions: [t as PlayerId] },
           ];
+      // 答えのあとの間は、答えの長さから決まる
       await session.ask(
         facts.map((fact): SaidFact => ({ fact })),
         to,
@@ -764,7 +852,12 @@ function createPlay(opts: {
         if (m) lastMine.value = { ...m, ids: [...m.ids, ...ids] };
       }
     }),
-    next: moving(act(() => session.nextRound())),
+    setFlowing(on) {
+      flowing.value = on;
+    },
+    hold(on) {
+      held.value = on;
+    },
     toVote: moving(
       act(async () => {
         pending.value = [];
@@ -774,6 +867,9 @@ function createPlay(opts: {
     vote: moving(act((t: string) => session.vote(t as PlayerId))),
     night: moving(act((t: string) => session.night(t as PlayerId))),
     close() {
+      stopFlow();
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
       stopChat();
       stopInfer();
       stopWishes();

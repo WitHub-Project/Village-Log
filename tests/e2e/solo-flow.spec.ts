@@ -26,6 +26,7 @@ async function start(page: Page, id: string, patch: Record<string, unknown> = {}
         characters: ['taku', 'ren', 'gaku', 'sou', 'kei', 'yuma', 'haru', 'hina'],
         seed: 7,
         lineIntervalMs: 0,
+        autoTalk: false,
         ...patch,
       },
     },
@@ -154,13 +155,14 @@ test('議論は発言ごとの吹き出しで、あなたの発言は右・CPU �
 }) => {
   test.setTimeout(60_000);
   await page.setViewportSize({ width: 390, height: 760 });
-  await start(page, 'flow-bubbles');
+  await start(page, 'flow-bubbles', { lineIntervalMs: 300 });
   await page.getByRole('button', { name: '疑う', exact: true }).click();
   await page.getByRole('dialog', { name: '誰を疑う？' }).getByRole('button', { name: 'レン' }).click();
   await expect(items(page).last()).toContainText('レンさんが怪しいと思います');
   const before = await items(page).count();
   await page.getByRole('button', { name: 'みんなの話を聞く' }).click();
   await expect.poll(() => items(page).count()).toBeGreaterThan(before + 3);
+  await page.getByRole('button', { name: '話を止める' }).click();
   await expect(page.getByRole('button', { name: 'みんなの話を聞く' })).toBeEnabled();
 
   // あなたの吹き出しは右、CPU の吹き出しは左に寄る

@@ -711,6 +711,30 @@ const SCENES: SituationCase[] = [
 
   // ユーザーへの反応・雑談・パワープレイ（CPU-11）
   ...reactionScenes(),
+
+  // 直前の発言への反応・占って知っていること（UX-12）
+  { self: G, intent: { category: 'agree', target: H }, cue: { speaker: H, act: 'proposeProgress' } },
+  { self: G, intent: { category: 'agree', target: H }, cue: { speaker: H, act: 'summarize' } },
+  { self: G, facts: [rel(H, G, 'suspect')], intent: { category: 'question', target: H } },
+  { self: G, facts: [rel(H, G, 'suspect')], intent: { category: 'object', target: H } },
+  {
+    self: A,
+    facts: [co(A, 'seer'), divine(A, E, 'black'), { kind: 'execute', day: 1, target: E }],
+    knowledge: { privateResults: [{ kind: 'divine', day: 1, by: A, target: E, result: 'black' }] },
+    intent: { category: 'morningReaction' },
+    events: { executed: E },
+  },
+  {
+    self: G,
+    facts: [
+      co(A, 'seer'),
+      co(B, 'medium'),
+      divine(A, E, 'black'),
+      { kind: 'execute', day: 1, target: E },
+      { kind: 'medium', day: 2, by: B, target: E, result: 'black' },
+    ],
+    intent: { category: 'truthAnalysis' },
+  },
 ];
 
 describe('当てはまったセットを文にできる', () => {

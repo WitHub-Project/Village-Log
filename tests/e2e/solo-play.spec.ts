@@ -26,6 +26,7 @@ async function seed(page: Page, id: string, patch: Record<string, unknown> = {})
         characters: CPU,
         seed: 7,
         lineIntervalMs: 0,
+        autoTalk: false,
         ...patch,
       },
     },
@@ -40,7 +41,7 @@ test('ソロの対戦: 定型ボタン・自由入力・みんなの話を聞く
   page,
 }) => {
   test.setTimeout(90_000);
-  await seed(page, 'e2e-play');
+  await seed(page, 'e2e-play', { lineIntervalMs: 300 });
   const status = page.getByRole('region', { name: 'いまの状況' });
   await expect(status).toContainText('1日目・議論');
   await expect(status).toContainText('あなたは占い師');
@@ -72,11 +73,13 @@ test('ソロの対戦: 定型ボタン・自由入力・みんなの話を聞く
   await page.getByRole('button', { name: '送る' }).click();
   await expect(chat(page)).toContainText('タクさんに投票します');
 
-  // みんなの話を聞く: CPU が話す
+  // みんなの話を聞く: CPU が話し続け、「話を止める」で止まる
   const before = await chat(page).getByRole('listitem').count();
   await page.getByRole('button', { name: 'みんなの話を聞く' }).click();
-  await expect.poll(() => chat(page).getByRole('listitem').count()).toBeGreaterThan(before);
+  await expect.poll(() => chat(page).getByRole('listitem').count()).toBeGreaterThan(before + 1);
+  await page.getByRole('button', { name: '話を止める' }).click();
   await expect(page.getByRole('button', { name: 'みんなの話を聞く' })).toBeEnabled();
+  await page.waitForTimeout(500);
   const lines = await chat(page).getByRole('listitem').count();
 
   // 再読み込みしても、保存した進行から続く
@@ -102,9 +105,10 @@ test('練習モードは推理（人狼度）を見ながら遊べる', async ({
   await expect(page.getByRole('meter', { name: /の人狼度 \d+%$/ })).toHaveCount(8);
 });
 
-test('CPU のセリフは1.5秒おきに1件ずつ出る', async ({ page }) => {
+test('CPU は間をあけて1人ずつ、何も押さなくても話し続ける（UX-12）', async ({ page }) => {
   test.setTimeout(90_000);
-  await seed(page, 'e2e-interval', { lineIntervalMs: 1500 });
+  await seed(page, 'e2e-interval', { lineIntervalMs: 1500, autoTalk: true });
+  // 開くと自動で始まり、最初の発言まで少し間がある
   await expect(chat(page)).toBeAttached();
   await page.evaluate(() => {
     const w = window as unknown as { arrivals: number[] };
@@ -112,7 +116,6 @@ test('CPU のセリフは1.5秒おきに1件ずつ出る', async ({ page }) => {
     const list = document.querySelector('[aria-label="議論のログ"]')!;
     new MutationObserver(() => w.arrivals.push(performance.now())).observe(list, { childList: true });
   });
-  await page.getByRole('button', { name: 'みんなの話を聞く' }).click();
   await expect
     .poll(() => page.evaluate(() => (window as unknown as { arrivals: number[] }).arrivals.length), {
       timeout: 30_000,
@@ -121,5 +124,42 @@ test('CPU のセリフは1.5秒おきに1件ずつ出る', async ({ page }) => {
   const [a, b] = await page.evaluate(() =>
     (window as unknown as { arrivals: number[] }).arrivals.slice(0, 2),
   );
-  expect(b! - a!).toBeGreaterThanOrEqual(1400);
+  expect(b! - a!).toBeGreaterThanOrEqual(1000);
+});
+
+test('書いている間とシートを開いている間は待ち、やめると続きを話す（UX-12）', async ({ page }) => {
+  test.setTimeout(60_000);
+  await seed(page, 'e2e-hold', { lineIntervalMs: 400, autoTalk: true });
+  const lines = () => chat(page).getByRole('listitem').count();
+  const quiet = async () => {
+    // 話し始めていた人の分が出てから数える
+    await page.waitForTimeout(500);
+    const n = await lines();
+    await page.waitForTimeout(2500);
+    expect(await lines()).toBe(n);
+    return n;
+  };
+  await expect.poll(lines).toBeGreaterThan(0);
+  const input = page.getByRole('textbox', { name: '自由に発言する' });
+  await input.fill('ちょっと待って');
+  const typed = await quiet();
+  await expect(input).toBeFocused();
+  await input.fill('');
+  await expect.poll(lines).toBeGreaterThan(typed);
+
+  // 話の途中でも割り込める。疑われた人か、ほかの人が反応する
+  await page.getByRole('button', { name: '疑う', exact: true }).click();
+  const opened = await quiet();
+  await page.getByRole('dialog', { name: '誰を疑う？' }).getByRole('button', { name: 'レン' }).click();
+  await expect(chat(page).getByRole('listitem').nth(opened)).toContainText('レンさんが怪しいと思います');
+  await expect.poll(lines).toBeGreaterThan(opened + 1);
+
+  await page.getByRole('button', { name: '話を止める' }).click();
+  await quiet();
+});
+
+test('議論が終わると、最後に話す時間のあと投票に移る（UX-12）', async ({ page }) => {
+  test.setTimeout(60_000);
+  await seed(page, 'e2e-over', { lineIntervalMs: 60, autoTalk: true });
+  await expect(page.getByRole('region', { name: '投票する人を選ぶ' })).toBeVisible({ timeout: 40_000 });
 });

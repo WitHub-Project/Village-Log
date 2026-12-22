@@ -120,7 +120,8 @@ test('読み上げ: 設定で種類と日本語の声を選び、リアルは通
         yourRole: 'villager',
         characters: ['taku', 'ren', 'gaku', 'sou', 'kei', 'yuma', 'haru', 'hina'],
         seed: 7,
-        lineIntervalMs: 0,
+        lineIntervalMs: 300,
+        autoTalk: false,
       },
     },
   ]);

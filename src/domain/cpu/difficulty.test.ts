@@ -10,7 +10,7 @@ import {
 } from '../test-support/rules';
 import type { Fact, Knowledge, PlayerId, Role } from '../types';
 import { blunder, DIFFICULTY_PROFILES, lineExtras, profileOf } from './difficulty';
-import { decideIntent, type CpuIntent } from './intent';
+import { openIntent, type CpuIntent } from './intent';
 import { chooseVote, fakeDivine, planFakeClaims, type PolicyContext } from './policy';
 import { cpuView } from './view';
 
@@ -102,9 +102,7 @@ describe('見立て', () => {
 describe('初級の人狼のわざとの矛盾', () => {
   const base: CpuIntent = {
     self: D,
-    speak: true,
     mustSpeak: false,
-    priority: 2,
     category: 'suspect',
     utterance: 'suspect',
     target: G,
@@ -170,7 +168,7 @@ describe('パワープレイと騙り', () => {
     new Set(
       Array.from(
         { length: 30 },
-        (_, s) => decideIntent(ctx(self, [], difficulty, s), { round: 2, powerPlay: true }).category,
+        (_, s) => openIntent(ctx(self, [], difficulty, s), { round: 2, powerPlay: true })!.category,
       ),
     );
   it('人狼は上級だけが自分から持ちかけ、村人はどの難易度でも止めにかかる', () => {

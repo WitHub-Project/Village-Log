@@ -1,5 +1,6 @@
 import { activeCos } from '../../board';
 import { topLines } from '../../inference/lines';
+import type { CpuLineCategory } from '../../content';
 import type { PlayerId } from '../../types';
 import type { QuestionTopic } from '../intent';
 import {
@@ -32,7 +33,7 @@ export const QUESTION_TOPICS: Readonly<Record<string, QuestionTopic>> = {
   'L-130': 'divineReason',
   'L-131': 'lateCo',
   'L-132': 'defendReason',
-  'L-133': 'reason',
+  'L-133': 'black',
   'L-134': 'suspect',
   'L-135': 'suspect',
   'L-136': 'voteChange',
@@ -42,7 +43,16 @@ export const QUESTION_TOPICS: Readonly<Record<string, QuestionTopic>> = {
   'L-146': 'reason',
   'L-147': 'truth',
   'L-151': 'suspect',
-  'L-152': 'line',
+};
+
+/** 相手を決めない問いかけ → 答えになる発言のカテゴリ（だれかが答える。UX-12）。 */
+export const OPEN_QUESTIONS: Readonly<Record<string, CpuLineCategory>> = {
+  'L-138': 'proposeProgress',
+  'L-139': 'proposeProgress',
+  'L-142': 'breakdownAnalysis',
+  'L-143': 'suspect',
+  'L-148': 'requestTarget',
+  'L-152': 'lineAnalysis',
 };
 
 const target = (s: SituationInput) => s.intent.target;
@@ -81,7 +91,11 @@ export const QUESTION_JUDGES: Readonly<Record<string, Judge>> = {
   },
   'L-131': (s) => {
     const t = target(s);
-    return t !== undefined && activeCos(s.board).some((c) => c.by === t && c.day >= 2) ? yes(0.75) : null;
+    // 名乗ったその日だけ聞く
+    return t !== undefined &&
+      activeCos(s.board).some((c) => c.by === t && c.day >= 2 && c.day === s.board.day)
+      ? yes(0.75)
+      : null;
   },
   'L-132': (s) => {
     const t = target(s);
@@ -93,7 +107,9 @@ export const QUESTION_JUDGES: Readonly<Record<string, Judge>> = {
   },
   'L-133': (s) => {
     const t = target(s);
-    return t !== undefined && s.board.results.some((r) => r.target === t && r.result === 'black')
+    return t !== undefined &&
+      s.board.results.some((r) => r.target === t && r.result === 'black') &&
+      !relationsToday(s, 'object').some((r) => r.from === t)
       ? yes(0.85)
       : null;
   },
@@ -158,11 +174,14 @@ export const QUESTION_JUDGES: Readonly<Record<string, Judge>> = {
   'L-147': (s) =>
     target(s) !== undefined && target(s) === s.you && claimantsOf(s, 'seer').length >= 2 ? yes(0.6) : null,
   'L-148': (s) => (claimedRole(s) === 'seer' ? yes(0.4) : null),
-  'L-149': (s) => (relationsToday(s, 'suspect').some((r) => r.to === me(s)) ? yes(0.6) : null),
+  // 自分を疑った本人に聞く
+  'L-149': (s) =>
+    relationsToday(s, 'suspect').some((r) => r.to === me(s) && r.from === target(s)) ? yes(0.6) : null,
   'L-150': (s) => (s.events.attacked !== undefined && roleOf(s) !== 'knight' ? yes(0.3) : null),
   'L-151': (s) => {
     const t = target(s);
-    return t !== undefined && s.view.truth.result.count > 0 && (s.view.truth.result.wolf[t] ?? 1) <= 1e-9
+    // 人狼は、自分だけが知っていることで「白確定」と言わない
+    return t !== undefined && seen(s).result.count > 0 && (seen(s).result.wolf[t] ?? 1) <= 1e-9
       ? yes(0.7)
       : null;
   },
@@ -192,16 +211,18 @@ export const ANSWER_JUDGES: Readonly<Record<string, Judge>> = {
   'L-156': (s) => (topicIs(s, 'reason') ? yes(0.8) : null),
   'L-157': (s) => {
     const [top] = suspects(s);
-    return top === undefined || wolfSeen(s, top) < 0.3 ? yes(0.35) : null;
+    return yes(top === undefined || wolfSeen(s, top) < 0.3 ? 0.35 : 0.2);
   },
   'L-158': (s) =>
-    topicIs(s, 'role') &&
+    (topicIs(s, 'role') || topicIs(s, 'result')) &&
     claimedRole(s) === undefined &&
     ['villager', 'werewolf', 'madman'].includes(roleOf(s))
       ? yes(0.9)
       : null,
   'L-159': (s) =>
-    topicIs(s, 'role') && claimedRole(s) === undefined && ['seer', 'medium', 'knight'].includes(roleOf(s))
+    (topicIs(s, 'role') || topicIs(s, 'result')) &&
+    claimedRole(s) === undefined &&
+    ['seer', 'medium', 'knight'].includes(roleOf(s))
       ? yes(0.9)
       : null,
   'L-160': (s) => (topicIs(s, 'divineReason') && claimedRole(s) === 'seer' ? yes(0.9) : null),
@@ -218,8 +239,9 @@ export const ANSWER_JUDGES: Readonly<Record<string, Judge>> = {
     const partner = myLinePartner(s);
     return topicIs(s, 'line') && partner !== undefined ? yes(0.9, { target2: partner }) : null;
   },
-  'L-166': (s) => (target(s) !== undefined && target(s) === s.you ? yes(0.45) : null),
-  'L-167': (s) => (target(s) !== undefined && target(s) === s.you ? yes(0.4) : null),
+  // 「わたしの考えはこうです」だけでは答えにならないので弱め
+  'L-166': (s) => (target(s) !== undefined && target(s) === s.you ? yes(0.15) : null),
+  'L-167': (s) => (target(s) !== undefined && target(s) === s.you ? yes(0.25) : null),
   'L-168': (s) => {
     const t = target(s);
     return t !== undefined &&
@@ -249,7 +271,7 @@ export const ANSWER_JUDGES: Readonly<Record<string, Judge>> = {
 };
 
 export const OBJECT_JUDGES: Readonly<Record<string, Judge>> = {
-  'L-110': () => yes(0.3),
+  'L-110': (s) => (claimedRole(s) === undefined ? yes(0.3) : null),
   'L-111': (s) => (evidenceOf(s, me(s), 'quiet') ? yes(0.7) : null),
   'L-112': (s) => ((s.board.stats[me(s)]?.opinionChanges ?? 0) >= 1 ? yes(0.7) : null),
   'L-113': (s) => {
@@ -271,6 +293,7 @@ export const OBJECT_JUDGES: Readonly<Record<string, Judge>> = {
   'L-120': (s) => (claimedRole(s) === 'knight' ? yes(0.85) : null),
   'L-121': (s) => (target(s) !== undefined && target(s) === s.you ? yes(0.75) : null),
   'L-122': (s) =>
+    claimedRole(s) === undefined &&
     new Set(
       relationsToday(s, 'suspect')
         .filter((r) => r.to === me(s))

@@ -188,6 +188,20 @@ function Board({ play, id }: { readonly play: Play; readonly id: string }) {
   useSwipe(() => navigate(board));
   useEffect(() => play.screen.subscribe(setScreen), [play]);
   useNoBottomBounce();
+  const newDay = screen.day > seenDay && screen.awaiting.kind !== 'ended';
+  // 書いている途中・シートや朝の知らせを開いている間は、みんなに待ってもらう。画面を離れたときも止める
+  const waiting =
+    newDay ||
+    text.trim() !== '' ||
+    picker !== undefined ||
+    asking !== undefined ||
+    person !== undefined ||
+    about ||
+    reading;
+  useEffect(() => {
+    play.hold(waiting);
+    return () => play.hold(true);
+  }, [play, waiting]);
   const w = screen.awaiting;
   const talk = w.kind === 'talk' && screen.youAlive;
   const choosing = w.kind === 'vote' || w.kind === 'night';
@@ -269,7 +283,9 @@ function Board({ play, id }: { readonly play: Play; readonly id: string }) {
           {screen.day}日目・{PHASE[screen.phase] ?? screen.phase}
           {screen.mode === 'practice' && <small> 練習</small>}
         </strong>
-        {w.kind === 'talk' && <RoundDots round={screen.round + 1} rounds={screen.rounds} />}
+        {w.kind === 'talk' && (
+          <RoundDots round={Math.min(screen.round + 1, screen.rounds)} rounds={screen.rounds} />
+        )}
         <span class={s['role']}>あなたは{screen.yourRoleLabel}</span>
         {screen.mates.length > 0 && <span class={g['muted']}>仲間: {screen.mates.join('・')} </span>}
       </GameHead>
@@ -309,6 +325,11 @@ function Board({ play, id }: { readonly play: Play; readonly id: string }) {
                   訂正
                 </Button>
               </div>
+            )}
+            {screen.talkOver && (
+              <p class={g['muted']} role="status">
+                議論はここまでです。言い残したことがなければ、投票に移ります。
+              </p>
             )}
             {w.kind === 'ended' && screen.lastVote && <VoteResult vote={screen.lastVote} />}
           </ChatFrame>
@@ -447,9 +468,13 @@ function Board({ play, id }: { readonly play: Play; readonly id: string }) {
             <Button disabled={busy} onClick={() => run(() => play.toVote())}>
               投票へ
             </Button>
-            <Button variant="primary" disabled={busy} onClick={() => run(() => play.next())}>
-              {busy ? 'みんなが話しています…' : 'みんなの話を聞く'}
-            </Button>
+            {screen.flowing ? (
+              <Button onClick={() => play.setFlowing(false)}>話を止める</Button>
+            ) : (
+              <Button variant="primary" onClick={() => play.setFlowing(true)}>
+                みんなの話を聞く
+              </Button>
+            )}
           </div>
         </div>
       )}
@@ -479,9 +504,7 @@ function Board({ play, id }: { readonly play: Play; readonly id: string }) {
         </>
       )}
 
-      {screen.day > seenDay && w.kind !== 'ended' && (
-        <Morning screen={screen} onClose={() => setSeenDay(screen.day)} />
-      )}
+      {newDay && <Morning screen={screen} onClose={() => setSeenDay(screen.day)} />}
 
       <Sheet open={shown !== undefined} title={shown?.name ?? ''} onClose={() => setPerson(undefined)}>
         {shown && (

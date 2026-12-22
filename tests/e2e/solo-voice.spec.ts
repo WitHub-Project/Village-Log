@@ -36,6 +36,7 @@ test('ソロで声で話す: スワイプした席の CPU への質問、スワ�
         characters: ['taku', 'ren', 'gaku', 'sou', 'kei', 'yuma', 'haru', 'hina'],
         seed: 7,
         lineIntervalMs: 0,
+        autoTalk: false,
       },
     },
     { key: 'e2eSpeechScript', value: [say('あなたはどう思いますか'), say('みんなはどう思う？')] },

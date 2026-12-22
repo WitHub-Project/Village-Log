@@ -66,6 +66,29 @@ describe('投票（役職×場面）', () => {
   it('占い師: 自分の黒先', () => {
     expect(chooseVote(ctx(A, [], { privateResults: [divineD] }))).toBe(D);
   });
+  it('見立てが変わらなければ、宣言した人に入れる（同点のたびに選び直さない）', () => {
+    for (let s = 0; s < 20; s++) {
+      expect(chooseVote(ctx(G, [], {}, s), [{ by: G, target: H }])).toBe(H);
+      // 黒が出たら、宣言より見立てに従う
+      expect(chooseVote(ctx(G, seerCo, {}, s), [{ by: G, target: H }])).toBe(D);
+    }
+  });
+  it('対抗のいない騎士 CO には、名乗った日と翌日は入れない。黒か対抗が出ていれば見立てどおり', () => {
+    const co = (by: PlayerId, day = 2): Fact => ({ kind: 'co', day, by, role: 'knight' });
+    const wanted = [{ by: G, target: C }];
+    const vote = (facts: Fact[]) => chooseVote(ctx(G, facts), wanted);
+    expect(vote([])).toBe(C);
+    expect(vote([co(C)])).not.toBe(C);
+    const black: Fact[] = [
+      { kind: 'co', day: 1, by: A, role: 'seer' },
+      { kind: 'divine', day: 2, by: A, target: C, result: 'black' },
+    ];
+    expect(vote([co(C), ...black])).toBe(C);
+    const day4: Fact = { kind: 'phase', day: 4, phase: 'day' };
+    expect(vote([co(C), day4])).toBe(C);
+    // ほかに入れる人がいなければ入れる（決選投票）
+    expect(chooseVote(ctx(G, [co(C)]), [], [C])).toBe(C);
+  });
   it('人狼: 仲間以外で村人から見て人狼度が高い人', () => {
     const v = chooseVote(ctx(E, seerCo));
     expect(v).not.toBe(D);
@@ -142,6 +165,8 @@ describe('CO（役職×場面）', () => {
   it('騎士は吊られそうなときだけ', () => {
     expect(chooseCo(ctx(C, []))).toBeNull();
     expect(chooseCo(ctx(C, []), { threatened: true })).toBe('knight');
+    // ほかの人が騎士を名乗ったら、対抗する
+    expect(chooseCo(ctx(C, [{ kind: 'co', day: 2, by: D, role: 'knight' }]))).toBe('knight');
   });
   it('人狼・狂人は騙りの方針どおり。村人は CO しない', () => {
     expect(chooseCo(ctx(D, []), { fakeAs: 'seer' })).toBe('seer');

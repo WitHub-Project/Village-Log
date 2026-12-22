@@ -27,6 +27,7 @@ async function start(page: Page, id: string) {
         characters: ['taku', 'ren', 'gaku', 'sou', 'kei', 'yuma', 'haru', 'hina'],
         seed: 7,
         lineIntervalMs: 0,
+        autoTalk: false,
       },
     },
     { key: 'e2eSpeechScript', value: [{ segments: [seg('よろしく')], final: seg('よろしく') }] },

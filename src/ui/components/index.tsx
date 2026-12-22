@@ -283,6 +283,8 @@ export interface ChatItem {
   readonly id: string;
   readonly speaker: string;
   readonly text: string;
+  /** だれに言ったか（文に名前が出ているときは添えない。UX-12）。 */
+  readonly to?: string | undefined;
   readonly personality?: Personality | undefined;
   /** 話した人の肖像（吹き出しのときに左へ添える。UX-11）。 */
   readonly portrait?: string | undefined;
@@ -320,7 +322,12 @@ export function ChatLog({
         >
           {bubbles && m.portrait && <Avatar src={m.portrait} name="" personality={m.personality} size={36} />}
           <div class={bubbles ? s['bubbleBody'] : undefined}>
-            <div class={s['chatSpeaker']}>{m.speaker}</div>
+            <div class={s['chatSpeaker']}>
+              {m.speaker}
+              {m.to && !m.text.includes(m.to.replace(/さん$/, '')) && (
+                <span class={s['chatTo']}> {m.to}へ</span>
+              )}
+            </div>
             <div class={bubbles ? s['bubbleText'] : undefined}>{m.text}</div>
           </div>
         </li>

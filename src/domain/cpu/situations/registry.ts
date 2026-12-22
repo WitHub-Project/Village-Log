@@ -52,7 +52,7 @@ export const DEFAULT_SETS: Readonly<Record<CpuLineCategory, readonly string[]>> 
   agree: ['L-100'],
   object: ['L-110'],
   question: ['L-128'],
-  answer: ['L-156'],
+  answer: ['L-157'],
   proposeProgress: ['L-173'],
   summarize: ['L-190'],
   requestTarget: ['L-195'],

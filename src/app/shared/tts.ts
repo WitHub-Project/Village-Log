@@ -29,6 +29,7 @@ interface VoiceLike {
   readonly voiceURI: string;
 }
 interface SynthLike {
+  readonly speaking?: boolean;
   getVoices(): readonly VoiceLike[];
   speak(u: unknown): void;
   cancel(): void;
@@ -65,6 +66,8 @@ export interface Speaker {
   speak(text: string, opts?: { readonly pitch?: number; readonly rate?: number }): void;
   /** 同じ内容をその日に読んでいなければ読む。 */
   speakOnce(day: number, text: string): boolean;
+  /** 読み上げの途中か。 */
+  speaking(): boolean;
   stop(): void;
 }
 
@@ -92,6 +95,7 @@ export function createSpeaker(voiceId: string | undefined, deps: TtsDeps = defau
       speak(text);
       return true;
     },
+    speaking: () => synth?.speaking ?? false,
     stop: () => synth?.cancel(),
   };
 }

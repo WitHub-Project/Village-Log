@@ -25,6 +25,7 @@ async function start(page: Page, id: string, yourRole: string, seed = 7) {
         characters: ['taku', 'ren', 'gaku', 'sou', 'kei', 'yuma', 'haru', 'hina'],
         seed,
         lineIntervalMs: 0,
+        autoTalk: false,
       },
     },
   ]);

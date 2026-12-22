@@ -12,8 +12,8 @@ test('cpu Worker: メインスレッドと同じ進行・先読みと破棄・�
   expect(r['ended']).toBe(true);
   expect(r['utterances']).toBe(r['localUtterances']);
   expect(r['prefetchUsed']).toBeGreaterThan(0);
-  expect(r['prefetchUsed']).toBeLessThan(r['rounds'] as number);
-  // 仕様 10: CPU の1ラウンドは0.5秒以内、夜の行動は1秒以内（12人村・上級）
-  expect(r['maxRoundMs']).toBeLessThan(500);
+  expect(r['prefetchUsed']).toBeLessThan(r['lines'] as number);
+  // 仕様 10: CPU の発言は0.5秒以内（仕様は1ラウンドの時間）、夜の行動は1秒以内（12人村・上級）
+  expect(r['maxLineMs']).toBeLessThan(500);
   expect(r['maxNightMs']).toBeLessThan(1000);
 });

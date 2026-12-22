@@ -57,6 +57,35 @@ function myBlacks(ctx: PolicyContext): PlayerId[] {
 
 // ---- 投票 ----
 
+/** 騎士 CO に票を入れないのは、名乗った日とその翌日まで。 */
+const SPARE_DAYS = 1;
+
+/** 対抗がなく、黒も出ていない騎士 CO（吊られそうになって名乗った人）。ほかに入れる人がいれば、票を入れない。 */
+function sparedKnight(board: Board): PlayerId | undefined {
+  const cos = activeCos(board, 'knight');
+  // 襲われないまま何日も残る騎士は、また見立てどおりに見る（騙りが吊られないままにならないように）
+  const by = cos.length === 1 && board.day <= cos[0]!.day + SPARE_DAYS ? cos[0]!.by : undefined;
+  return board.results.some((r) => r.target === by && r.result === 'black') ? undefined : by;
+}
+
+/** 宣言した人との差がこれ以内なら、見立ては変わっていないとみなす。 */
+const KEEP_DECLARED = 0.05;
+
+/** いちばん怪しい人。きょう自分が宣言した人と差がなければ、宣言どおりにする（同点のたびに選び直さない）。 */
+function keepDeclared(
+  ctx: PolicyContext,
+  ballots: readonly Ballot[],
+  pool: readonly PlayerId[],
+  score: (p: PlayerId) => number,
+): PlayerId | undefined {
+  const declared = ballots.find((b) => b.by === ctx.view.self)?.target;
+  if (declared !== undefined && pool.includes(declared)) {
+    const top = Math.max(...pool.map(score));
+    if (score(declared) >= top - KEEP_DECLARED) return declared;
+  }
+  return argmax(pool, score, ctx.rng);
+}
+
 /**
  * 投票先（仕様 6.4）。村人陣営は人狼度が最も高い人（占い師は自分の黒先を優先）。
  * 人狼は仲間以外で村人から見て人狼度が高い人。ただし仲間が吊られる流れなら多数派に合わせる。狂人は村人らしい人。
@@ -67,13 +96,16 @@ export function chooseVote(
   ballots: readonly Ballot[] = [],
   candidates?: readonly PlayerId[],
 ): PlayerId | undefined {
-  const pool = others(ctx).filter((p) => !candidates || candidates.includes(p));
+  const all = others(ctx).filter((p) => !candidates || candidates.includes(p));
+  const spared = sparedKnight(ctx.board);
+  const pool = all.length > 1 ? all.filter((p) => p !== spared) : all;
   const role = roleOf(ctx);
   const truth = ctx.view.truth.result.wolf;
   const cover = ctx.view.cover.result.wolf;
   const profile = profileOf(ctx.difficulty);
   // 初級の人狼は仲間を守らず、村人のふりの見立てのまま入れる
-  if (role === 'werewolf' && !profile.wolvesProtectMates) return argmax(pool, (p) => cover[p] ?? 0, ctx.rng);
+  if (role === 'werewolf' && !profile.wolvesProtectMates)
+    return keepDeclared(ctx, ballots, pool, (p) => cover[p] ?? 0);
   if (role === 'werewolf') {
     const m = mates(ctx);
     const { top, max } = tally(ballots);
@@ -98,10 +130,11 @@ export function chooseVote(
     // 上級は自分の宣言どおりに入れる（宣言と違う投票は目立つ）
     const declared = ballots.find((b) => b.by === ctx.view.self)?.target;
     if (cap > 0 && declared !== undefined && choices.includes(declared)) return declared;
-    return argmax(choices, (p) => cover[p] ?? 0, ctx.rng);
+    return keepDeclared(ctx, ballots, choices, (p) => cover[p] ?? 0);
   }
   // 初級の狂人は白い人を狙わず、村人と同じ見立てで入れる
-  if (role === 'madman' && profile.madmanTargetsWhites) return argmax(pool, (p) => -(truth[p] ?? 0), ctx.rng);
+  if (role === 'madman' && profile.madmanTargetsWhites)
+    return keepDeclared(ctx, ballots, pool, (p) => -(truth[p] ?? 0));
   const blacks = myBlacks(ctx).filter((p) => pool.includes(p));
   if (role === 'seer' && blacks.length) return argmax(blacks, (p) => truth[p] ?? 0, ctx.rng);
   // 上級は吊り数を数え、余裕があれば偽らしい占い師 CO から吊る
@@ -119,7 +152,7 @@ export function chooseVote(
     profile.followCrowd > 0 && ballots.length
       ? (profile.followCrowd * ballots.filter((b) => b.target === p).length) / ballots.length
       : 0;
-  return argmax(pool, (p) => (truth[p] ?? 0) + crowd(p), ctx.rng);
+  return keepDeclared(ctx, ballots, pool, (p) => (truth[p] ?? 0) + crowd(p));
 }
 
 // ---- 夜の行動 ----
@@ -261,7 +294,9 @@ export function chooseCo(ctx: PolicyContext, situation: CoSituation = {}): Claim
     const black = ctx.view.knowledge.privateResults.some((r) => r.kind === 'medium' && r.result === 'black');
     return rival || black ? 'medium' : null;
   }
-  if (role === 'knight') return situation.threatened ? 'knight' : null;
+  // 騎士は吊られそうなときと、ほかの人が騎士を名乗ったときだけ名乗る
+  if (role === 'knight')
+    return situation.threatened || activeCos(ctx.board, 'knight').length > 0 ? 'knight' : null;
   if ((role === 'werewolf' || role === 'madman') && situation.fakeAs)
     return day >= 1 ? situation.fakeAs : null;
   return null;

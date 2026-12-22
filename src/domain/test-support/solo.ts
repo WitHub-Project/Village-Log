@@ -54,7 +54,7 @@ export function scriptedCommand(state: SoloState): SoloCommand | undefined {
     case 'auto':
       return { type: 'advance' };
     case 'talk':
-      return { type: 'nextRound' };
+      return { type: 'nextLine' };
     case 'vote':
       return { type: 'vote', target: w.candidates[0]! };
     case 'night':

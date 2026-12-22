@@ -42,7 +42,9 @@ test('ソロ1戦: 設定 → 対戦 → 投票 → 夜 → 決着 → 振り返�
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Village Log');
   await expectNoA11yViolations(page);
-  await putRecords(page, 'settings', [{ key: 'e2eSoloOverrides', value: { seed: 11, lineIntervalMs: 0 } }]);
+  await putRecords(page, 'settings', [
+    { key: 'e2eSoloOverrides', value: { seed: 11, lineIntervalMs: 0, autoTalk: false } },
+  ]);
 
   // 設定
   await page.getByRole('link', { name: /一人で遊ぶ/ }).click();
@@ -54,7 +56,7 @@ test('ソロ1戦: 設定 → 対戦 → 投票 → 夜 → 決着 → 振り返�
   await expectNoA11yViolations(page);
   await page.getByRole('button', { name: '9人村で始める' }).click();
 
-  // 対戦: CO と結果報告、次へ
+  // 対戦: CO と結果報告（議論は「みんなの話を聞く」で進み始める）
   await expect(status(page)).toContainText('1日目・議論');
   await expect(status(page)).toContainText('あなたは占い師');
   await page.getByRole('button', { name: 'CO', exact: true }).click();

@@ -106,6 +106,7 @@ test('モデルを取って読み込み、押して話した声が発言のロ�
         characters: ['taku', 'ren', 'gaku', 'sou', 'kei', 'yuma', 'haru', 'hina'],
         seed: 7,
         lineIntervalMs: 0,
+        autoTalk: false,
       },
     },
   ]);

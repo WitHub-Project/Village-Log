@@ -15,8 +15,8 @@ import type { CpuApi, SoloStateData } from '@workers/cpu.worker';
 
 /**
  * cpu Worker の確認（WRK-03。tests/e2e/cpu-worker.spec.ts が読む）。
- * 同じシードのゲームを、メインスレッドと Worker で進めて一致を確かめ、1ラウンドと夜の時間を測る。
- * Worker 側は議論のたびに先読みし、ときどきあなたが話して先読みを捨てる。
+ * 同じシードのゲームを、メインスレッドと Worker で進めて一致を確かめ、1発言と夜の時間を測る。
+ * Worker 側は発言のたびに先読みし、ときどきあなたが話して先読みを捨てる。
  */
 const regulation = regulationOf(
   { werewolf: 3, seer: 1, medium: 1, knight: 1, madman: 1, villager: 5 },
@@ -37,9 +37,9 @@ function profilesFor(players: readonly PlayerId[], seed: number): Record<PlayerI
   return out;
 }
 
-/** あなたが話すか（ラウンド1のときに一言。先読みを捨てる場面を作る）。 */
+/** あなたが話すか（ラウンド1の始めに一言。先読みを捨てる場面を作る）。 */
 const youSpeak = (s: SoloState): SoloCommand | undefined =>
-  awaiting(s).kind === 'talk' && s.round === 1 && s.secrets.roles[s.you] !== undefined
+  awaiting(s).kind === 'talk' && s.round === 1 && s.spoken === 0 && s.secrets.roles[s.you] !== undefined
     ? { type: 'say', facts: [{ fact: { kind: 'talk', day: s.clock.day, by: s.you, mentions: [] } }] }
     : undefined;
 
@@ -69,7 +69,7 @@ async function run() {
   await client.api.init({ profiles, sets, view: VIEW, difficulty: 'hard', names });
   const { rng: _rng, ...data0 } = startSolo(setup);
   let b: SoloStateData = data0;
-  const roundMs: number[] = [];
+  const lineMs: number[] = [];
   const nightMs: number[] = [];
   let prefetchUsed = 0;
   let utterances = 0;
@@ -84,8 +84,8 @@ async function run() {
     const r = await client.api.step(b, c);
     b = r.state;
     utterances += r.utterances.length;
-    if (c.type === 'nextRound') {
-      roundMs.push(r.ms);
+    if (c.type === 'nextLine') {
+      lineMs.push(r.ms);
       if (r.prefetched) prefetchUsed++;
     }
     if (phase === 'night' && c.type === 'advance') nightMs.push(r.ms);
@@ -93,7 +93,7 @@ async function run() {
       const r2 = await client.api.step(b, scriptedCommand(asState(b))!);
       b = r2.state;
       utterances += r2.utterances.length;
-      roundMs.push(r2.ms);
+      lineMs.push(r2.ms);
     }
   }
   client.terminate();
@@ -105,8 +105,8 @@ async function run() {
     utterances,
     localUtterances: local.utterances.length,
     prefetchUsed,
-    rounds: roundMs.length,
-    maxRoundMs: Math.max(...roundMs),
+    lines: lineMs.length,
+    maxLineMs: Math.max(...lineMs),
     maxNightMs: Math.max(0, ...nightMs),
   });
   out.setAttribute('data-done', 'true');

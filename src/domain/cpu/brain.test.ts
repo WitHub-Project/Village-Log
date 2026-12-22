@@ -3,6 +3,7 @@ import { alivePlayers } from '../board/board';
 import { apply, awaiting, boardOf, runToInput } from '../gm/engine';
 import { regulationOf } from '../test-support/builders';
 import { playSolo, scriptedCommand, soloGame } from '../test-support/solo';
+import type { Fact } from '../types';
 
 const nine = regulationOf(
   { werewolf: 2, seer: 1, medium: 1, knight: 1, madman: 1, villager: 3 },
@@ -72,7 +73,7 @@ describe('CPU の判断をつないだソロ', () => {
 });
 
 describe('先読みの破棄（checkpoint）', () => {
-  it('先に1ラウンド話させて戻しても、戻さずに進めたときと同じゲームになる', () => {
+  it('先に1つ話させて戻しても、戻さずに進めたときと同じゲームになる', () => {
     const plain = soloGame({ regulation: nine, seed: 5 });
     const end = playSolo(plain.state, plain.brain).state;
 
@@ -83,9 +84,9 @@ describe('先読みの破棄（checkpoint）', () => {
       const c = scriptedCommand(s);
       if (!c) break;
       if (awaiting(s).kind === 'talk') {
-        // 次のラウンドを先読みして、捨てる
+        // 次の発言を先読みして、捨てる
         const restore = spec.brain.checkpoint();
-        apply(s, { type: 'nextRound' }, spec.brain);
+        apply(s, { type: 'nextLine' }, spec.brain);
         restore();
         speculated++;
       }
@@ -98,7 +99,7 @@ describe('先読みの破棄（checkpoint）', () => {
 });
 
 describe('あなたの質問への受け答え（UX-08）', () => {
-  it('質問した CPU がすぐ答え、次のラウンドで同じ質問に答え直さない', () => {
+  it('質問した CPU がすぐ答え、そのあと同じ質問に答え直さない', () => {
     const { state, brain } = soloGame({ regulation: nine, seed: 4, yourRole: 'villager' });
     let s = runToInput(state, brain);
     const you = s.you;
@@ -142,5 +143,44 @@ describe('あなたの質問への受け答え（UX-08）', () => {
       brain,
     );
     expect(brain.utterances.slice(before).map((u) => u.speaker)).toEqual(cpus);
+  });
+});
+
+describe('途中からの再開と取り消し（UX-12）', () => {
+  const talk = (yourRole: 'villager', seed: number) => {
+    const game = soloGame({ regulation: nine, seed, yourRole });
+    return { ...game, state: runToInput(game.state, game.brain) };
+  };
+  it('保存した記録だけから作り直した CPU も、質問に答え、最後まで進める', () => {
+    const { state, brain } = talk('villager', 4);
+    let s = state;
+    for (let i = 0; i < 5; i++) s = apply(s, { type: 'nextLine' }, brain);
+    const to = s.players[1]!;
+    const question: Fact = { kind: 'relation', day: s.clock.day, from: s.you, to, type: 'question' };
+    s = apply(s, { type: 'say', facts: [{ fact: question }] }, brain);
+    // 別の CPU（再読み込みのあと）は、保存した記録を聞き直す
+    const again = soloGame({ regulation: nine, seed: 4, yourRole: 'villager' }).brain;
+    const next = apply(s, { type: 'nextLine' }, again);
+    expect(again.utterances[0]).toMatchObject({ speaker: to, to: s.you, intent: { category: 'answer' } });
+    expect(playSolo(next, again).state.clock.phase).toBe('ended');
+    expect(again.failures).toEqual([]);
+  });
+  it('あなたが取り消した発言には、だれも返事をしない', () => {
+    for (let seed = 1; seed <= 8; seed++) {
+      const { state, brain } = talk('villager', seed);
+      const to = state.players[1]!;
+      const question: Fact = {
+        kind: 'relation',
+        day: state.clock.day,
+        from: state.you,
+        to,
+        type: 'question',
+      };
+      let s = apply(state, { type: 'say', facts: [{ fact: question }] }, brain);
+      s = apply(s, { type: 'retract', ids: [s.log.at(-1)!.id] }, brain);
+      const from = brain.utterances.length;
+      for (let i = 0; i < 4; i++) s = apply(s, { type: 'nextLine' }, brain);
+      expect(brain.utterances.slice(from).some((u) => u.to === state.you && u.intent.reply)).toBe(false);
+    }
   });
 });

@@ -111,7 +111,7 @@ export const TRUTH_JUDGES: Readonly<Record<string, Judge>> = {
       for (const d of s.board.results.filter(
         (r) => r.kind === 'divine' && r.target === m.target && r.result === m.result,
       ))
-        if (d.by !== me(s)) return yes(0.8, { target: d.by });
+        if (d.by !== me(s) && seerTruth(s, d.by) >= 0.5) return yes(0.8, { target: d.by });
     return null;
   },
   'L-206': (s) => {

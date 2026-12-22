@@ -32,7 +32,7 @@ const known = initialKnowledge(players, roles);
 function candidates(
   self: PlayerId,
   facts: Fact[],
-  intent: Omit<CpuIntent, 'self' | 'speak' | 'mustSpeak' | 'priority'>,
+  intent: Omit<CpuIntent, 'self' | 'mustSpeak'>,
   opts: {
     knowledge?: Partial<Knowledge>;
     events?: SituationEvents;
@@ -46,7 +46,7 @@ function candidates(
     {
       board,
       view,
-      intent: { self, speak: true, mustSpeak: true, priority: 4, ...intent },
+      intent: { self, mustSpeak: true, ...intent },
       events: opts.events ?? {},
     },
     sets,

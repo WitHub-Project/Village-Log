@@ -111,11 +111,10 @@ export function blunder(
     (m) => alive(m) && board.relations.some((r) => r.to === m && r.type === 'suspect'),
   );
   if (suspectedMate !== undefined)
-    return { ...intent, category: 'defend', utterance: 'defend', target: suspectedMate, speak: true };
+    return { ...intent, category: 'defend', utterance: 'defend', target: suspectedMate };
   const defended = board.relations
     .filter((r) => r.from === self && r.type === 'defend' && alive(r.to))
     .at(-1);
-  if (defended)
-    return { ...intent, category: 'suspect', utterance: 'suspect', target: defended.to, speak: true };
+  if (defended) return { ...intent, category: 'suspect', utterance: 'suspect', target: defended.to };
   return intent;
 }

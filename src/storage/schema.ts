@@ -77,6 +77,8 @@ export interface UtteranceRecord {
   readonly day: number;
   readonly at: number;
   readonly speaker?: PlayerId;
+  /** 話しかけた相手（ソロの CPU の発言。みんなに向けた発言ならなし）。 */
+  readonly to?: PlayerId;
   readonly speakerStatus: SpeakerStatus;
   /** 文字起こしか入力した文（音声は保存しない）。 */
   readonly text?: string;

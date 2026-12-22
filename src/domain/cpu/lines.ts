@@ -14,8 +14,10 @@ export interface LineChoiceInput {
   readonly candidates: readonly SituationCandidate[];
   readonly personality: Personality;
   readonly gender: Gender;
-  /** 最近使ったセット（セット ID → 使ってからのラウンド数。0 が直前）。 */
-  readonly recentSets?: ReadonlyMap<string, number>;
+  /** 最近使ったセットの減点（recencyPenalty から作る）。 */
+  readonly penaltyOf?: (setId: string) => number;
+  /** 使わない文（きょうもう言われた文など）。 */
+  readonly skip?: (setId: string, mentions: readonly PlayerId[]) => boolean;
   readonly rng: Rng;
   /** 表示名（敬称は本文に含むので名前だけ）。 */
   readonly nameOf: (p: PlayerId) => string;
@@ -31,10 +33,18 @@ export interface ChosenLine {
   readonly mentions: readonly PlayerId[];
 }
 
-/** 最近使ったセットの減点（直前 0.5、そこから1ラウンドごとに半分）。 */
-export function recencyPenalty(roundsAgo: number | undefined): number {
-  if (roundsAgo === undefined) return 0;
-  return 0.5 * 0.5 ** Math.max(0, roundsAgo);
+/** 同じ人が使った直後の減点と、半分になるまでの発言の数。 */
+export const OWN_PENALTY = { base: 0.6, half: 10 } as const;
+/** ほかの人が使った直後の減点（同じ言い回しが続かないように）。 */
+export const OTHERS_PENALTY = { base: 0.3, half: 6 } as const;
+
+/** 最近使ったセットの減点（使った直後が base、half 件の発言ごとに半分）。 */
+export function recencyPenalty(
+  linesAgo: number | undefined,
+  p: { readonly base: number; readonly half: number } = OWN_PENALTY,
+): number {
+  if (linesAgo === undefined) return 0;
+  return p.base * 0.5 ** (Math.max(0, linesAgo) / p.half);
 }
 
 const SLOT_NAMES: Readonly<Record<CpuSlot, string>> = {
@@ -101,8 +111,8 @@ export function chooseLine(input: LineChoiceInput): ChosenLine | undefined {
     const line = lineFor(c.set.lines, input.personality, input.gender);
     if (!line) return [];
     const filled = fill(line.slots, input.intent, c, input.nameOf);
-    if (!filled) return [];
-    return [{ c, line, filled, score: c.match.strength - recencyPenalty(input.recentSets?.get(c.set.id)) }];
+    if (!filled || input.skip?.(c.set.id, filled.mentions)) return [];
+    return [{ c, line, filled, score: c.match.strength - (input.penaltyOf?.(c.set.id) ?? 0) }];
   });
   if (usable.length === 0) return undefined;
   const best = Math.max(...usable.map((u) => u.score));

@@ -1,7 +1,7 @@
 {
   "name": "5人村（初日占いあり・初日襲撃あり）・あなたは占い師",
   "versions": {
-    "engine": 1,
+    "engine": 2,
     "cpuLines": "a799156a76e88d18",
     "advices": "5a97275fca7de6e5",
     "aiCore": "0.2.0"
@@ -27,13 +27,34 @@
       "target": "B"
     },
     {
-      "type": "nextRound"
+      "type": "nextLine"
     },
     {
-      "type": "nextRound"
+      "type": "nextLine"
     },
     {
-      "type": "nextRound"
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
+    },
+    {
+      "type": "nextLine"
     },
     {
       "type": "vote",
@@ -42,58 +63,62 @@
   ],
   "expected": {
     "advice": [
-      "beginner A-0085 ask 「それぞれ、最後の人狼は誰だと思うか理由と一緒に言ってください」と聞きましょう [最終日・吊り間違えると負け/矛盾]",
-      "beginner A-0083 organize 「これまでのCO・結果・投票を順に振り返ろう」と提案しましょう [最終日・吊り間違えると負け/矛盾]",
-      "beginner A-0088 assert 「これまでの投票の流れから、人狼はCさんだと思います」と結論を言いましょう [最終日・吊り間違えると負け/矛盾]",
-      "intermediate A-0083 organize 「これまでのCO・結果・投票を順に振り返ろう」と提案しましょう [最終日・吊り間違えると負け/矛盾]",
-      "intermediate A-0090 assert 「確実な情報だけで考えると、Cさんしか残りません」と言い切りましょう [最終日・吊り間違えると負け/矛盾]",
-      "intermediate A-0086 ask 「過去の投票で、ずっと同じ人を避けていた人はいませんか？」と聞きましょう [最終日・吊り間違えると負け/矛盾]"
+      "beginner A-0284 ask 「次に占ってほしい人がいれば、理由と一緒に教えてください」と聞きましょう [占い師のCO/まだしていない行動]",
+      "beginner A-0280 organize 「占い師COします。初日の結果はBさん白です」と伝えましょう [占い師のCO/まだしていない行動]",
+      "beginner A-0287 assert 「騎士の人は、できれば自分を守ってほしい」と短く伝えましょう [占い師のCO/まだしていない行動]",
+      "intermediate A-0287 assert 「騎士の人は、できれば自分を守ってほしい」と短く伝えましょう [占い師のCO/まだしていない行動]",
+      "intermediate A-0282 organize 「対抗が出たら、自分の結果と比べて考えてください」と伝えましょう [占い師のCO/まだしていない行動]",
+      "intermediate A-0284 ask 「次に占ってほしい人がいれば、理由と一緒に教えてください」と聞きましょう [占い師のCO/まだしていない行動]"
     ],
-    "winner": "wolf",
-    "days": 2,
+    "winner": "village",
+    "days": 1,
     "facts": [
       "confirmed:{\"kind\":\"phase\",\"day\":0,\"phase\":\"night0\"}",
       "confirmed:{\"kind\":\"phase\",\"day\":1,\"phase\":\"morning\"}",
       "confirmed:{\"kind\":\"attack\",\"day\":1,\"target\":\"E\"}",
       "confirmed:{\"kind\":\"phase\",\"day\":1,\"phase\":\"day\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"D\",\"mentions\":[\"A\"]}",
-      "confirmed:{\"kind\":\"co\",\"day\":1,\"by\":\"D\",\"role\":\"seer\"}",
-      "confirmed:{\"kind\":\"divine\",\"day\":1,\"by\":\"D\",\"target\":\"A\",\"result\":\"black\"}",
-      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"B\",\"mentions\":[]}",
-      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"C\",\"mentions\":[\"A\"]}",
-      "confirmed:{\"kind\":\"relation\",\"day\":1,\"from\":\"C\",\"to\":\"A\",\"type\":\"suspect\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"C\",\"mentions\":[]}",
       "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"D\",\"mentions\":[\"C\"]}",
-      "confirmed:{\"kind\":\"relation\",\"day\":1,\"from\":\"D\",\"to\":\"C\",\"type\":\"suspect\"}",
+      "confirmed:{\"kind\":\"co\",\"day\":1,\"by\":\"D\",\"role\":\"seer\"}",
+      "confirmed:{\"kind\":\"divine\",\"day\":1,\"by\":\"D\",\"target\":\"C\",\"result\":\"black\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"C\",\"mentions\":[\"D\"]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":1,\"from\":\"C\",\"to\":\"D\",\"type\":\"object\"}",
       "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"B\",\"mentions\":[]}",
       "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"C\",\"mentions\":[]}",
-      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"D\",\"mentions\":[\"B\"]}",
-      "confirmed:{\"kind\":\"voteDeclare\",\"day\":1,\"by\":\"D\",\"target\":\"B\"}",
+      "confirmed:{\"kind\":\"relation\",\"day\":1,\"from\":\"C\",\"to\":\"B\",\"type\":\"agree\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"D\",\"mentions\":[\"A\"]}",
+      "confirmed:{\"kind\":\"relation\",\"day\":1,\"from\":\"D\",\"to\":\"A\",\"type\":\"suspect\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"B\",\"mentions\":[\"C\"]}",
+      "confirmed:{\"kind\":\"voteDeclare\",\"day\":1,\"by\":\"B\",\"target\":\"C\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"C\",\"mentions\":[\"D\"]}",
+      "confirmed:{\"kind\":\"voteDeclare\",\"day\":1,\"by\":\"C\",\"target\":\"D\"}",
+      "confirmed:{\"kind\":\"talk\",\"day\":1,\"by\":\"D\",\"mentions\":[\"C\"]}",
+      "confirmed:{\"kind\":\"voteDeclare\",\"day\":1,\"by\":\"D\",\"target\":\"C\"}",
       "confirmed:{\"kind\":\"phase\",\"day\":1,\"phase\":\"vote\"}",
       "confirmed:{\"kind\":\"vote\",\"day\":1,\"by\":\"A\",\"target\":\"B\",\"runoff\":false}",
-      "confirmed:{\"kind\":\"vote\",\"day\":1,\"by\":\"B\",\"target\":\"A\",\"runoff\":false}",
-      "confirmed:{\"kind\":\"vote\",\"day\":1,\"by\":\"C\",\"target\":\"A\",\"runoff\":false}",
+      "confirmed:{\"kind\":\"vote\",\"day\":1,\"by\":\"B\",\"target\":\"C\",\"runoff\":false}",
+      "confirmed:{\"kind\":\"vote\",\"day\":1,\"by\":\"C\",\"target\":\"D\",\"runoff\":false}",
       "confirmed:{\"kind\":\"vote\",\"day\":1,\"by\":\"D\",\"target\":\"C\",\"runoff\":false}",
-      "confirmed:{\"kind\":\"execute\",\"day\":1,\"target\":\"A\"}",
+      "confirmed:{\"kind\":\"execute\",\"day\":1,\"target\":\"C\"}",
       "confirmed:{\"kind\":\"phase\",\"day\":1,\"phase\":\"execution\"}",
-      "confirmed:{\"kind\":\"phase\",\"day\":1,\"phase\":\"night\"}",
-      "confirmed:{\"kind\":\"phase\",\"day\":2,\"phase\":\"morning\"}",
-      "confirmed:{\"kind\":\"attack\",\"day\":2,\"target\":\"D\"}",
-      "confirmed:{\"kind\":\"phase\",\"day\":2,\"phase\":\"ended\"}"
+      "confirmed:{\"kind\":\"phase\",\"day\":1,\"phase\":\"ended\"}"
     ],
     "lines": [
-      "d1r1 D L-016 占い師よ。Aは黒。今日はこの人を吊りなさい",
-      "d1r1 B L-300 まだ負けてないよ！みんな票まとめよ！",
-      "d1r2 C L-075 最後に残った中では、Aさんが人狼だと思います",
-      "d1r2 D L-075 最後の人狼はCよ",
+      "d1r1 C L-001 よろしくお願いします。みんなで落ち着いて話しましょうね",
+      "d1r1 D L-016 占い師よ。Cは黒。今日はこの人を吊りなさい",
+      "d1r1 C L-114 そんなはずはありません。Dさんは偽物です",
       "d1r2 B L-300 まだ負けてないよ！みんな票まとめよ！",
-      "d1r3 C L-124 印象だけで決めるのは、少し危ないと思います",
-      "d1r3 D L-053 最後はBよ。これで終わらせるわ"
+      "d1r2 C L-102 その進め方でいいと思います",
+      "d1r2 D L-075 最後の人狼はAよ",
+      "d1r3 B L-053 最後はCさん！お願い、当たって！",
+      "d1r3 C L-053 最後はDさんに投票します。信じています",
+      "d1r3 D L-049 黒のCに入れるに決まってるでしょ"
     ],
     "inference": {
       "A": 0,
       "B": 0,
-      "C": 1,
-      "D": 0,
+      "C": 0.25,
+      "D": 0.75,
       "E": 0
     }
   }

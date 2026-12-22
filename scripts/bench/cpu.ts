@@ -1,20 +1,20 @@
 /**
- * CPU のベンチマーク。9人村の8体分の見立て（CPU-01。予算200ms）と、1ラウンドの組み立て（CPU-13。予算500ms）。
+ * CPU のベンチマーク。9人村の8体分の見立て（CPU-01。予算200ms）と、次の1発言の組み立て（UX-12。予算500ms）。
  *
  *   pnpm bench:cpu
  */
 import { Bench } from 'tinybench';
 import { createRng } from '../../src/app/shared/rng';
-import { runRound } from '../../src/domain/cpu/round';
+import { nextTurn } from '../../src/domain/cpu/talk';
 import { cpuViews } from '../../src/domain/cpu/view';
-import { roundInput } from '../../src/domain/test-support/round';
+import { talkInput } from '../../src/domain/test-support/talk';
 import { deal, firstNightReveal } from '../../src/domain/gm/deal';
 import { boardOf, firstPlayers, regulationOf } from '../../src/domain/test-support/builders';
 import { SPEC_FEATURE_MULTIPLIERS } from '../../src/domain/test-support/rules';
 import type { Fact, PlayerId } from '../../src/domain/types';
 
 const BUDGET_MS = 200;
-const ROUND_BUDGET_MS = 500;
+const TURN_BUDGET_MS = 500;
 const nine = regulationOf(
   { werewolf: 2, seer: 1, medium: 1, knight: 1, madman: 1, villager: 3 },
   { firstNightSeer: 'random-white' },
@@ -54,15 +54,15 @@ const bench = new Bench({ time: 500, warmupTime: 100 });
 bench.add('9人村 8体の見立て', () => {
   cpuViews(board, nine, secrets.knowledge, cpus, { features: SPEC_FEATURE_MULTIPLIERS });
 });
-const round = roundInput(
+const turn = talkInput(
   facts.map((f) => f),
   { round: 2 },
 );
-bench.add('9人村 1ラウンド', () => {
-  runRound(round);
+bench.add('9人村 次の1発言', () => {
+  nextTurn(turn);
 });
 await bench.run();
-const budgets = [BUDGET_MS, ROUND_BUDGET_MS];
+const budgets = [BUDGET_MS, TURN_BUDGET_MS];
 let over = false;
 for (const [i, task] of bench.tasks.entries()) {
   const r = task.result;

@@ -95,6 +95,8 @@ export interface PendingSoloGame {
   readonly seed: number;
   /** CPU のセリフの間（ミリ秒。既定 1500。画面テストで縮める）。 */
   readonly lineIntervalMs?: number;
+  /** 議論を自動で進めるか（既定 true。画面テストで止めて始める）。 */
+  readonly autoTalk?: boolean;
 }
 
 export type PrepareResult =

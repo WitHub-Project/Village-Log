@@ -1,6 +1,6 @@
 import type { CpuLineSet } from '../content';
 import type { CpuIntent } from '../cpu/intent';
-import { situationCandidates, type SituationEvents } from '../cpu/situations';
+import { situationCandidates, type Cue, type SituationEvents } from '../cpu/situations';
 import { cpuView } from '../cpu/view';
 import { initialKnowledge } from '../gm/deal';
 import type { Fact, Knowledge, PlayerId, Role } from '../types';
@@ -27,13 +27,14 @@ export const SIT = {
 export interface SituationCase {
   readonly self: PlayerId;
   readonly facts?: readonly Fact[];
-  readonly intent: Omit<CpuIntent, 'self' | 'speak' | 'mustSpeak' | 'priority' | 'utterance'> &
+  readonly intent: Omit<CpuIntent, 'self' | 'mustSpeak' | 'utterance'> &
     Partial<Pick<CpuIntent, 'utterance'>>;
   readonly events?: SituationEvents;
   readonly knowledge?: Partial<Knowledge>;
   readonly day?: number;
   readonly phase?: 'day' | 'morning' | 'vote' | 'runoff' | 'execution' | 'ended';
   readonly you?: PlayerId;
+  readonly cue?: Cue;
 }
 
 /** 状況の候補（強い順）と、使った意図。 */
@@ -54,14 +55,19 @@ export function situationSetup(sets: readonly CpuLineSet[], c: SituationCase) {
   );
   const intent: CpuIntent = {
     self: c.self,
-    speak: true,
     mustSpeak: false,
-    priority: 1,
     utterance: 'chat',
     ...c.intent,
   };
   const candidates = situationCandidates(
-    { board, view, intent, events: c.events ?? {}, ...(c.you !== undefined ? { you: c.you } : {}) },
+    {
+      board,
+      view,
+      intent,
+      events: c.events ?? {},
+      ...(c.you !== undefined ? { you: c.you } : {}),
+      ...(c.cue ? { cue: c.cue } : {}),
+    },
     sets,
   );
   return { intent, candidates };

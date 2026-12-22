@@ -248,6 +248,12 @@
   margin: 0 0 2px var(--space-1);
   font-size: 12px;
 }
+.chatTo {
+  margin-left: var(--space-2);
+}
+.chatTo::before {
+  content: '→ ';
+}
 .bubbleText {
   padding: var(--space-2) var(--space-3);
   border-radius: 16px 16px 16px 4px;

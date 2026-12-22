@@ -269,7 +269,7 @@ export const DEFEND_JUDGES: Readonly<Record<string, Judge>> = {
   'L-098': (s) => {
     // 人狼でないと分かっている人（狂人はありうる）を進行役として
     const t = target(s);
-    return t !== undefined && s.view.truth.result.count > 0 && (s.view.truth.result.wolf[t] ?? 1) <= 1e-9
+    return t !== undefined && seen(s).result.count > 0 && (seen(s).result.wolf[t] ?? 1) <= 1e-9
       ? yes(0.6)
       : null;
   },
@@ -282,7 +282,8 @@ export const DEFEND_JUDGES: Readonly<Record<string, Judge>> = {
 export const AGREE_JUDGES: Readonly<Record<string, Judge>> = {
   'L-100': (s) => (target(s) !== undefined ? yes(0.4) : null),
   'L-101': (s) => (s.intent.target2 !== undefined ? yes(0.6) : null),
-  'L-102': (s) => (s.board.day >= 2 && relationsToday(s).length === 0 ? yes(0.2) : null),
+  // 直前の進行の提案に賛成する
+  'L-102': (s) => (s.cue?.act === 'proposeProgress' ? yes(0.5) : null),
   'L-103': (s) => {
     const t2 = s.intent.target2;
     return t2 !== undefined &&
@@ -291,11 +292,16 @@ export const AGREE_JUDGES: Readonly<Record<string, Judge>> = {
       : null;
   },
   'L-104': (s) => {
+    // 直前の人が信じると言った占い師（「わたしも〇〇さんを」）
+    if (s.cue?.about !== undefined)
+      return s.cue.about !== selfOf(s) && (s.view.truth.claimTruth.seer[s.cue.about] ?? 0) >= 0.5
+        ? yes(0.7, { target: s.cue.about })
+        : null;
     const t = target(s);
     return t !== undefined && (s.view.truth.claimTruth.seer[t] ?? 0) >= 0.6 ? yes(0.7) : null;
   },
   'L-105': () => yes(0.15),
-  'L-106': (s) => (s.board.day >= 2 && relationsToday(s).length >= 4 ? yes(0.25) : null),
+  'L-106': (s) => (s.cue?.act === 'summarize' ? yes(0.5) : null),
   'L-107': (s) => (target(s) !== undefined && target(s) === s.you ? yes(0.75) : null),
   'L-108': (s) => {
     const t2 = s.intent.target2;

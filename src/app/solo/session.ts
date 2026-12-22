@@ -32,7 +32,7 @@ import { recordSoloGame } from '../stats/solo-stats';
  * app/solo（APP-02。設計 5.2、DEC-06、ADR 0009）。1つのソロのゲームの進行をまとめる。
  * - GM の秘匿状態（本当の役職・CPU の知識・夜の行動・シード）の正本はこの中だけに持ち、画面には公開の状態だけを Signals で渡す
  * - 保存は事実（公開）を facts に、秘匿状態を SecretVault に。終わったら公開して戦績を更新する
- * - CPU の判断は cpu Worker（1手を進めて次の状態を返す）。議論中は次のラウンドを先読みし、あなたが話したら捨てる
+ * - CPU の判断は cpu Worker（1手を進めて次の状態を返す）。議論中は次の1発言を先読みし、あなたが話したら捨てる
  */
 export interface CpuPort {
   init(setup: CpuWorkerSetup): Promise<void>;
@@ -53,7 +53,7 @@ export interface SoloDeps {
   readonly versions: GameVersions;
   /** いまの時刻（エポックミリ秒）。 */
   readonly now: () => number;
-  /** CPU のセリフを1件ずつ出す間（既定 1.5 秒。テストでは 0）。 */
+  /** 1つの操作で CPU が続けて話すときに、1件ずつ出す間（みんなへの質問の答えなど。既定 1.5 秒。テストでは 0）。 */
   readonly wait?: (ms: number) => Promise<void>;
   readonly lineIntervalMs?: number;
   /** 自由入力の分類と抽出（brain Worker の understand）。なければ自由入力は使えない。 */
@@ -185,7 +185,12 @@ export class SoloSession {
   static async resume(deps: SoloDeps, game: NewSoloGame): Promise<SoloSession | undefined> {
     const data = await deps.vault.open<SoloStateData>(game.id, 'soloState');
     if (!data) return undefined;
-    const session = new SoloSession(deps, game, withRng(data));
+    const session = new SoloSession(
+      deps,
+      game,
+      // 発言を1つずつ進める前（エンジンの版1）の保存には、話した数がない
+      withRng({ ...data, spoken: (data as Partial<SoloStateData>).spoken ?? 0 }),
+    );
     await session.#reconcileFacts(data.log);
     const said = await deps.db.utterances.where('gameId').equals(game.id).toArray();
     session.#utterances = said
@@ -193,6 +198,7 @@ export class SoloSession {
       .sort((a, b) => a.at - b.at)
       .map((u) => ({
         speaker: u.speaker!,
+        ...(u.to !== undefined ? { to: u.to } : {}),
         setId: '',
         lineId: u.lineId!,
         text: u.text ?? '',
@@ -220,7 +226,7 @@ export class SoloSession {
       .filter((e) => actorOf(e.fact) === this.#state.you)
       .map((e) => e.id);
   }
-  /** 質問（質問された CPU がラウンドを待たずに答え、ほかの CPU が反応することがある。UX-08）。 */
+  /** 質問（質問された CPU がすぐ答える。UX-08）。 */
   ask(facts: readonly SaidFact[], to: readonly PlayerId[], topic?: QuestionTopic): Promise<void> {
     return this.#run({ type: 'ask', facts, to, ...(topic ? { topic } : {}) }, { discardPrefetch: true });
   }
@@ -251,9 +257,9 @@ export class SoloSession {
     return { understanding: u, said, pending, ids };
   }
 
-  /** CPU の発言のラウンドを1つ進める（セリフは間をあけて1件ずつ出す）。 */
-  nextRound(): Promise<void> {
-    return this.#run({ type: 'nextRound' });
+  /** CPU の発言を1つ進める。議論の終わりまで来ていれば投票へ。間を取るのは呼ぶ側（ADR 0021）。 */
+  nextLine(): Promise<void> {
+    return this.#run({ type: 'nextLine' });
   }
   toVote(): Promise<void> {
     return this.#run({ type: 'toVote' }, { discardPrefetch: true });
@@ -293,11 +299,11 @@ export class SoloSession {
       await this.#persist();
       if (before.clock.day !== this.#state.clock.day || this.#state.clock.phase === 'night')
         await this.#saveSecrets();
-      for (const u of result.utterances) {
+      for (const [i, u] of result.utterances.entries()) {
+        if (i > 0 && !opts.quiet) await (this.deps.wait ?? sleep)(this.deps.lineIntervalMs ?? 1500);
         this.#utterances.push(u);
         await this.#saveUtterance(u);
         this.#publish();
-        if (!opts.quiet) await (this.deps.wait ?? sleep)(this.deps.lineIntervalMs ?? 1500);
       }
       if (this.#state.clock.phase === 'ended') await this.#finish();
     } finally {
@@ -355,6 +361,7 @@ export class SoloSession {
       day: u.day,
       at: this.deps.now(),
       speaker: u.speaker,
+      ...(u.to !== undefined ? { to: u.to } : {}),
       speakerStatus: 'known',
       text: u.text,
       lineId: u.lineId,

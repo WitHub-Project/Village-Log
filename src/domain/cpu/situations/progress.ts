@@ -1,5 +1,5 @@
 import { topLines } from '../../inference/lines';
-import { claimantsOf, declarationsToday, grays, selfOf, suspects, wolfOf, yes } from './helpers';
+import { claimantsOf, declarationsToday, grays, seen, selfOf, suspects, wolfOf, yes } from './helpers';
 import type { Judge } from './types';
 
 /** 投票宣言・進行提案・占い先希望（28セット。CPU-07）。 */
@@ -87,8 +87,8 @@ export const PROGRESS_JUDGES: Readonly<Record<string, Judge>> = {
       (p) =>
         p !== selfOf(s) &&
         s.board.status[p]?.alive !== false &&
-        s.view.truth.result.count > 0 &&
-        wolfOf(s, p) <= 0.01,
+        seen(s).result.count > 0 &&
+        (seen(s).result.wolf[p] ?? 1) <= 0.01,
     );
     return white !== undefined ? yes(0.5, { target: white }) : null;
   },

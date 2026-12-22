@@ -5,7 +5,7 @@ import { P } from '../test-support/builders';
 import { testRng } from '../test-support/rng';
 import type { PlayerId } from '../types';
 import type { CpuIntent } from './intent';
-import { chooseLine, lineFor, recencyPenalty } from './lines';
+import { chooseLine, lineFor, OTHERS_PENALTY, recencyPenalty } from './lines';
 import type { SituationCandidate } from './situations';
 
 const sets = (cpuLines as CpuLinesContent).sets;
@@ -24,11 +24,9 @@ const cand = (
 });
 const intent = (extra: Partial<CpuIntent>): CpuIntent => ({
   self: A,
-  speak: true,
   mustSpeak: false,
   category: 'roleCo',
   utterance: 'co',
-  priority: 4,
   ...extra,
 });
 
@@ -135,12 +133,25 @@ describe('セリフの選択', () => {
         gender: 'male',
         rng: testRng(1),
         nameOf,
-        recentSets: new Map([['L-034', 0]]),
+        penaltyOf: (id) => (id === 'L-034' ? recencyPenalty(0) : 0),
       })!.setId,
     ).toBe('L-031');
     expect(recencyPenalty(undefined)).toBe(0);
-    expect(recencyPenalty(0)).toBe(0.5);
-    expect(recencyPenalty(2)).toBe(0.125);
+    expect(recencyPenalty(0)).toBe(0.6);
+    expect(recencyPenalty(10)).toBeCloseTo(0.3, 12);
+    expect(recencyPenalty(6, OTHERS_PENALTY)).toBeCloseTo(0.15, 12);
+    // 使わない文を指定すると、ほかの候補から選ぶ
+    expect(
+      chooseLine({
+        intent: white,
+        candidates: c,
+        personality: 'calm',
+        gender: 'male',
+        rng: testRng(1),
+        nameOf,
+        skip: (id, mentions) => id === 'L-034' && mentions.length > 0,
+      })!.setId,
+    ).toBe('L-031');
   });
   it('同点は乱数で決まり、同じ乱数なら同じ文', () => {
     const c = [cand('L-031', 0.5), cand('L-036', 0.5)];

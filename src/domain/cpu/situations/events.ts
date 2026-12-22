@@ -1,6 +1,15 @@
 import { teamOf } from '../../types';
-import { claimantsOf, grays, roleOf, selfOf, suspects, wolfOf, yes } from './helpers';
-import type { Judge } from './types';
+import { claimantsOf, claimedRole, grays, roleOf, selfOf, suspects, wolfOf, yes } from './helpers';
+import type { PlayerId } from '../../types';
+import type { Judge, SituationInput } from './types';
+
+/**
+ * 自分だけが知っていて、まだ言っていないことか（人狼の仲間、名乗っていない霊能者の結果）。
+ * 知っている前提の反応をすると正体が分かってしまう。
+ */
+const secret = (s: SituationInput, p: PlayerId) =>
+  !s.board.results.some((r) => r.kind === 'medium' && r.target === p) &&
+  (roleOf(s) === 'werewolf' || (roleOf(s) === 'medium' && claimedRole(s) !== 'medium'));
 
 /** 朝の反応・処刑反応・勝敗・遺言（38セット。CPU-05）。GM が渡す出来事（SituationEvents）から判定する。 */
 export const EVENT_JUDGES: Readonly<Record<string, Judge>> = {
@@ -35,7 +44,7 @@ export const EVENT_JUDGES: Readonly<Record<string, Judge>> = {
       : null,
   'L-010': (s) => {
     const e = s.events.executed;
-    if (e === undefined || wolfOf(s, e) < 0.99) return null;
+    if (e === undefined || wolfOf(s, e) < 0.99 || secret(s, e)) return null;
     const executedWolves = s.board.deaths.filter(
       (d) => d.cause === 'execute' && wolfOf(s, d.target) >= 0.99,
     ).length;
@@ -43,7 +52,7 @@ export const EVENT_JUDGES: Readonly<Record<string, Judge>> = {
   },
   'L-011': (s) => {
     const e = s.events.executed;
-    if (e === undefined || e === selfOf(s)) return null;
+    if (e === undefined || e === selfOf(s) || secret(s, e)) return null;
     if (wolfOf(s, e) <= 0.01) return yes(0.85);
     return s.board.results.some((r) => r.kind === 'medium' && r.target === e && r.result === 'white')
       ? yes(0.7)

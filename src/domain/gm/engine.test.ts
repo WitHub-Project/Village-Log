@@ -8,6 +8,7 @@ import {
   apply,
   awaiting,
   boardOf,
+  linesPerRound,
   nightCandidates,
   roleOf,
   runToInput,
@@ -19,10 +20,17 @@ import { pick } from './rng';
 
 /** ランダムに動く仮の CPU。 */
 const randomBrain: SoloBrain = {
-  talk: ({ state, board, rng }) =>
-    alivePlayers(board)
-      .filter((p) => p !== state.you)
-      .map((by): Fact => ({ kind: 'talk', day: state.clock.day, by, mentions: [pick(rng, board.players)] })),
+  talk: ({ state, board, rng }): Fact[] => [
+    {
+      kind: 'talk',
+      day: state.clock.day,
+      by: pick(
+        rng,
+        alivePlayers(board).filter((p) => p !== state.you),
+      ),
+      mentions: [pick(rng, board.players)],
+    },
+  ],
   vote: ({ rng }, _voter, candidates) => pick(rng, candidates),
   night: ({ rng }, _actor, _kind, candidates) => pick(rng, candidates),
 };
@@ -107,6 +115,34 @@ describe('進行', () => {
     expect(s.clock.phase).toBe('vote');
     const t = apply(runToInput(start(nine, 5), randomBrain), { type: 'toVote' }, randomBrain);
     expect(t.clock.phase).toBe('vote');
+  });
+  it('発言は1つずつ進み、決まった数でラウンドが終わる。議論が終わったら、次の1つで投票に進む', () => {
+    let s = runToInput(start(nine, 5), randomBrain);
+    const talks = (x: SoloState) => x.log.filter((e) => e.fact.kind === 'talk').length;
+    const quota = linesPerRound(s);
+    expect(quota).toBe(6);
+    for (let i = 1; i < quota; i++) {
+      s = apply(s, { type: 'nextLine' }, randomBrain);
+      expect([talks(s), s.round, s.spoken]).toEqual([i, 0, i]);
+    }
+    s = apply(s, { type: 'nextLine' }, randomBrain);
+    expect([talks(s), s.round, s.spoken]).toEqual([quota, 1, 0]);
+    // 最後のラウンドは全員が投票先を言えるだけ取る
+    expect(linesPerRound({ ...s, round: s.rounds - 1 })).toBe(8);
+    while (s.round < s.rounds) s = apply(s, { type: 'nextLine' }, randomBrain);
+    // 終わっても、あなたが話す時間がある
+    expect(awaiting(s)).toEqual({ kind: 'talk' });
+    const said = talks(s);
+    s = apply(s, { type: 'nextLine' }, randomBrain);
+    expect(s.clock.phase).toBe('vote');
+    expect(talks(s)).toBe(said);
+  });
+  it('だれも話すことがなければ、ラウンドを終える', () => {
+    const s = runToInput(start(nine, 5), randomBrain);
+    expect(apply(s, { type: 'nextLine' }, { ...randomBrain, talk: () => [] })).toMatchObject({
+      round: 1,
+      spoken: 0,
+    });
   });
   it('あなたの発言は事実として残る（確認待ちも）', () => {
     const s0 = runToInput(start(nine, 5), randomBrain);

@@ -71,13 +71,28 @@ describe('朝の反応（CPU-05）', () => {
         events: { executed: H },
       }),
     ).toContain('L-009');
+    // 占って黒と知っている占い師
     const wolfExecuted = top({
-      self: D,
-      facts: [{ kind: 'execute', day: 1, target: E }],
+      self: A,
+      facts: [
+        { kind: 'co', day: 1, by: A, role: 'seer' },
+        { kind: 'divine', day: 1, by: A, target: E, result: 'black' },
+        { kind: 'execute', day: 1, target: E },
+      ],
       intent: morning,
       events: { executed: E },
+      knowledge: { privateResults: [{ kind: 'divine', day: 1, by: A, target: E, result: 'black' }] },
     });
     expect(wolfExecuted).toMatchObject({ id: 'L-010', count: 1 });
+    // 仲間を知っている人狼は、知っていることを顔に出さない
+    expect(
+      ids({
+        self: D,
+        facts: [{ kind: 'execute', day: 1, target: E }],
+        intent: morning,
+        events: { executed: E },
+      }),
+    ).not.toContain('L-010');
     expect(
       ids({
         self: G,

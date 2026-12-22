@@ -113,7 +113,7 @@ describe('app/solo（APP-02）', () => {
         if (!said) {
           said = true;
           await session.say([{ fact: { kind: 'nonCo', day: v.day, by: v.you } }]);
-        } else await session.nextRound();
+        } else await session.nextLine();
       } else if (w.kind === 'vote') await session.vote(w.candidates[0]!);
       else if (w.kind === 'night') await session.night(w.candidates[0]!);
       else await session.advance();
@@ -220,7 +220,7 @@ describe('app/solo（APP-02）', () => {
     expect((await db.games.get(g.id))?.mode).toBe('practice');
     await first.advance();
     await first.say([{ fact: { kind: 'nonCo', day: first.view.value.day, by: first.view.value.you } }]);
-    await first.nextRound();
+    await first.nextLine();
     const before = first.view.value;
 
     // 別の Worker と保存したものだけから再開する
@@ -235,7 +235,7 @@ describe('app/solo（APP-02）', () => {
     for (let guard = 0; guard < 500; guard++) {
       const w = again!.view.value.awaiting;
       if (w.kind === 'ended') break;
-      if (w.kind === 'talk') await again!.nextRound();
+      if (w.kind === 'talk') await again!.nextLine();
       else if (w.kind === 'vote') await again!.vote(w.candidates[0]!);
       else if (w.kind === 'night') await again!.night(w.candidates[0]!);
       else await again!.advance();
@@ -264,7 +264,7 @@ describe('app/solo（APP-02）', () => {
     const g = game(23);
     const first = await SoloSession.create(deps(), g);
     await first.advance();
-    await first.nextRound();
+    await first.nextLine();
     const log = first.view.value.log;
     const facts = () => db.facts.where('gameId').equals(g.id).toArray();
     const last = (await facts()).at(-1)!;
@@ -276,7 +276,7 @@ describe('app/solo（APP-02）', () => {
 
     const again = (await SoloSession.resume(deps(), g))!;
     expect((await facts()).map((f) => f.id)).toEqual(log.map((e) => e.id));
-    await again.nextRound();
+    await again.nextLine();
     expect(again.view.value.log.length).toBeGreaterThan(log.length);
     expect((await facts()).map((f) => f.id)).toEqual(again.view.value.log.map((e) => e.id));
   }, 60_000);
@@ -298,7 +298,7 @@ describe('app/solo（APP-02）', () => {
         game(11),
       );
       await s.advance();
-      for (let i = 0; i < 6 && s.view.value.awaiting.kind === 'talk'; i++) await s.nextRound();
+      for (let i = 0; i < 6 && s.view.value.awaiting.kind === 'talk'; i++) await s.nextLine();
       return s.view.value.utterances.map((u) => `${u.speaker}:${u.lineId}`);
     };
     expect(await run()).toEqual(await run());

@@ -33,7 +33,7 @@ import { derive, type Rng, type RngFactory } from './rng';
  */
 
 /** エンジンの版（進行の規則を変えたら上げる。再現テストの正解ファイルに記録する）。 */
-export const ENGINE_VERSION = 1;
+export const ENGINE_VERSION = 2;
 
 export const MIN_ROUNDS = 3;
 export const MAX_ROUNDS = 8;
@@ -66,6 +66,8 @@ export interface SoloState {
   /** その日の議論で終えたラウンド数。 */
   readonly round: number;
   readonly rounds: number;
+  /** いまのラウンドで CPU が話した発言の数。 */
+  readonly spoken: number;
   /** いまの投票（決選を含む）で集めた票。 */
   readonly ballots: readonly Ballot[];
   readonly runoffCandidates?: readonly PlayerId[];
@@ -106,7 +108,9 @@ export type SoloCommand =
     }
   /** あなたの直前の発言の訂正（その事実を取り消す。UX-08）。 */
   | { readonly type: 'retract'; readonly ids: readonly FactId[] }
-  /** CPU の発言のラウンドを進める（「次へ」）。 */
+  /** CPU の発言を1つ進める。議論の終わりまで来ていれば投票へ（ADR 0021）。 */
+  | { readonly type: 'nextLine' }
+  /** CPU の発言をラウンドの終わりまで進める。最後のラウンドなら投票へ（自動対戦と再現テスト）。 */
   | { readonly type: 'nextRound' }
   /** 議論を打ち切って投票へ（「投票へ」）。 */
   | { readonly type: 'toVote' }
@@ -127,9 +131,9 @@ export interface BrainContext {
   readonly rng: Rng;
 }
 
-/** CPU の判断（CPU-13 の runRound、CPU-02 の方針などを包む）。 */
+/** CPU の判断（UX-12 の nextTurn、CPU-02 の方針などを包む）。 */
 export interface SoloBrain {
-  /** CPU の1ラウンド分の発言（公開する事実）。 */
+  /** CPU の次の1発言（公開する事実）。だれも話すことがなければ空。 */
   talk(ctx: BrainContext): readonly Fact[];
   /** あなたの質問への受け答え（公開する事実）。なければ誰も答えない。 */
   reply?(ctx: BrainContext, ask: AskInput): readonly Fact[];
@@ -272,6 +276,7 @@ export function startSolo(setup: SoloSetup): SoloState {
     log: [],
     round: 0,
     rounds,
+    spoken: 0,
     ballots: [],
     pendingNight: [],
     at: setup.at ?? 0,
@@ -348,6 +353,24 @@ function collectVotes(state: SoloState, brain: SoloBrain): SoloState {
   return outcome.kind === 'execute' ? { ...rest, executed: outcome.target } : rest;
 }
 
+/** 1ラウンドの CPU の発言の数。最後のラウンドは、全員が投票先を言えるだけ取る。 */
+export function linesPerRound(state: SoloState, round = state.round): number {
+  const others = alivePlayers(boardOf(state)).filter((p) => p !== state.you).length;
+  return round + 1 >= state.rounds ? Math.max(3, others) : Math.max(3, Math.round(others * 0.7));
+}
+
+/** CPU の1発言。決まった数だけ話すか、だれも話すことがなくなったらラウンドを終える。 */
+function nextLine(state: SoloState, brain: SoloBrain): SoloState {
+  const facts = brain.talk(brainCtx(state, rngFor(state, 'talk', state.round, state.spoken)));
+  const spoken = state.spoken + 1;
+  const next = record(state, confirmed(facts));
+  return facts.length === 0 || spoken >= linesPerRound(state)
+    ? { ...next, round: state.round + 1, spoken: 0 }
+    : { ...next, spoken };
+}
+
+const toVote = (state: SoloState) => step({ ...state, ballots: [] }, { type: 'startVote' });
+
 /** 入力を1つ受けて、次の状態を返す。受け付けない入力は例外にする。 */
 export function apply(state: SoloState, command: SoloCommand, brain: SoloBrain): SoloState {
   const wait = awaiting(state);
@@ -383,15 +406,18 @@ export function apply(state: SoloState, command: SoloCommand, brain: SoloBrain):
       }
       return { ...state, log, at };
     }
+    case 'nextLine':
+      invariant(wait.kind === 'talk', `いまは議論の段階でない（${phase}）`);
+      return state.round >= state.rounds ? toVote(state) : nextLine(state, brain);
     case 'nextRound': {
       invariant(wait.kind === 'talk', `いまは議論の段階でない（${phase}）`);
-      const facts = brain.talk(brainCtx(state, rngFor(state, 'talk', state.round)));
-      const next = { ...record(state, confirmed(facts)), round: state.round + 1 };
-      return next.round >= next.rounds ? step({ ...next, ballots: [] }, { type: 'startVote' }) : next;
+      let next = state;
+      while (next.round === state.round && next.round < next.rounds) next = nextLine(next, brain);
+      return next.round >= next.rounds ? toVote(next) : next;
     }
     case 'toVote':
       invariant(wait.kind === 'talk', `いまは議論の段階でない（${phase}）`);
-      return step({ ...state, ballots: [] }, { type: 'startVote' });
+      return toVote(state);
     case 'vote':
       invariant(wait.kind === 'vote', `いまは投票できない（${phase}）`);
       invariant(wait.candidates.includes(command.target), `投票先が候補にない（${command.target}）`);
@@ -414,7 +440,7 @@ export function apply(state: SoloState, command: SoloCommand, brain: SoloBrain):
         case 'night':
           return finishNight(state, brain);
         case 'morning':
-          return step({ ...state, round: 0 }, { type: 'endMorning', winner: winnerNow(state) });
+          return step({ ...state, round: 0, spoken: 0 }, { type: 'endMorning', winner: winnerNow(state) });
         case 'vote':
         case 'runoff':
           return collectVotes(state, brain);
