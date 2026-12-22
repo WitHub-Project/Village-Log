@@ -113,7 +113,7 @@ pnpm verify                                   # npm が使える場所
 
 - 再現テスト（`tests/replay`）は CPU の判断が変わると必ず失敗する。変わった理由が今回の直しだと確かめてから `pnpm replay:update`（なければ `$RUN scripts/replay-update.ts`）で作り直す
 - 記録を残す: `docs/tuning-log.md` に、日付・シード・直したこと・前後の表・試して使わなかったこと・次に見ること。設計の判断をしたら `docs/adr/`
-- 1コミット（`feat(CPU-17): …`）でブランチに push し、CI を1回回す。CI は1回およそ13分の実行時間を使うので、候補が決まってから回す
+- 1コミット（`feat(CPU-17): …`）でブランチに push し、CI を1回回す。CI は1回およそ13分の実行時間を使うので、候補が決まり、記録まで書き終えてから回す（通ったコミットをそのまま main に入れると、main ではテストを省ける。ADR 0026）
 
 ```
 gh api -X POST repos/WitHub-Project/Village-Log/actions/workflows/ci.yml/dispatches -f ref=<ブランチ>
@@ -146,7 +146,7 @@ gh api "repos/WitHub-Project/Village-Log/actions/runs?branch=<ブランチ>&per_
 | --- | --- | --- | --- |
 | 24,000戦（直す前と後で2回） | 手元（CPU 4つ） | 5分弱 × 2 | GitHub Actions の時間は0分 |
 | CI（候補ができた晩だけ、ブランチで1回） | GitHub Actions | 約13分 | 毎晩なら約390分 |
-| CI（main に入れた日） | GitHub Actions | 約13分 | 入れた回数 × 13分 |
+| CI（main に入れた日） | GitHub Actions | 1分（ブランチで通ったコミットそのもののとき。違えば約13分） | 入れた回数 × 1分 |
 | 自動対戦の見張り（週1回） | GitHub Actions | 約16分 | 約70分（毎晩回すと約480分） |
 
 非公開のリポジトリで無料で使えるのは、GitHub の無料プランで月2,000分、Pro で月3,000分（ほかの作業の CI と合わせて）。

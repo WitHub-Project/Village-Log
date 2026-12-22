@@ -12,9 +12,30 @@ concurrency:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
+  # main に入ったコミットが、入れる前にブランチの手動起動で全部のテストに通っていれば、同じテストをくり返さない（OPS-05・ADR 0026）。
+  # 比べるのはコミットの SHA なので、内容もこのファイルも1文字も違わない。見つからない・確かめられないときは、全部のテストを回す。
+  tested:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.find.outputs.run }}
+    steps:
+      - id: find
+        name: 同じコミットの、成功した手動起動を探す
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          url=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&event=workflow_dispatch&status=success&per_page=1" --jq '.workflow_runs[0].html_url // ""') || url=''
+          echo "run=$url" >> "$GITHUB_OUTPUT"
+          echo "${url:+$GITHUB_SHA は $url で全部のテストに通っているので省く}" >> "$GITHUB_STEP_SUMMARY"
+
   verify:
+    needs: tested
+    if: ${{ !cancelled() && !needs.tested.outputs.run }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -26,7 +47,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Playwright のブラウザ
-        run: pnpm exec playwright install --with-deps chromium webkit firefox
+        run: scripts/ci/install-browsers.sh
       - run: pnpm verify
       - name: 画面テスト（PR は Chromium、main は3エンジン）
         run: |
