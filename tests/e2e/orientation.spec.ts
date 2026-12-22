@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { putRecords } from './db';
+import { withRealSettings } from './fixtures';
 
 const NAMES = ['たく', 'あや', 'けん', 'みお', 'りく', 'ゆい', 'そう', 'はる', 'なな'];
 const seg = (text: string) => ({ text, confidence: 0.95, startMs: 0, endMs: 900 });
@@ -26,6 +27,10 @@ const mid = async (page: Page, name: RegExp | string) => {
   return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
 };
 
+const ROTATE = '方位で座席を回す（平らに置いたとき）';
+const rotate = (page: Page, on: boolean) =>
+  withRealSettings(page, (sheet) => sheet.getByRole('checkbox', { name: ROTATE }).setChecked(on));
+
 async function startVillage(page: Page) {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Village Log');
@@ -47,7 +52,7 @@ test('平らに置いたときだけ方位で座席マップを回し、押し�
   await startVillage(page);
   const map = page.locator('[data-rotation]');
   await expect(map).toHaveAttribute('data-rotation', '0');
-  await page.getByRole('checkbox', { name: '方位で座席を回す（平らに置いたとき）' }).check();
+  await rotate(page, true);
 
   await turn(page, 10); // 基準
   await turn(page, 100);
@@ -77,17 +82,19 @@ test('平らに置いたときだけ方位で座席マップを回し、押し�
   // 離したら、また回す
   await turn(page, 40);
   await expect(map).toHaveAttribute('data-rotation', '30');
-  await page.getByRole('checkbox', { name: '方位で座席を回す（平らに置いたとき）' }).uncheck();
+  await rotate(page, false);
   await expect(map).toHaveAttribute('data-rotation', '0');
 });
 
 test('iPhone で方位の利用が許可されなければ回さない', async ({ page }) => {
   await sensor(page, 'denied');
   await startVillage(page);
-  const toggle = page.getByRole('checkbox', { name: '方位で座席を回す（平らに置いたとき）' });
-  await toggle.click();
-  await expect(page.getByText('方位の利用が許可されていないため、座席は回しません。')).toBeVisible();
-  await expect(toggle).not.toBeChecked();
+  await withRealSettings(page, async (sheet) => {
+    const toggle = sheet.getByRole('checkbox', { name: ROTATE });
+    await toggle.click();
+    await expect(sheet.getByText('方位の利用が許可されていないため、座席は回しません。')).toBeVisible();
+    await expect(toggle).not.toBeChecked();
+  });
   await turn(page, 10);
   await turn(page, 100);
   await expect(page.locator('[data-rotation]')).toHaveAttribute('data-rotation', '0');

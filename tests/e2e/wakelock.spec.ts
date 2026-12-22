@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { putRecords } from './db';
+import { withRealSettings } from './fixtures';
 
 const NAMES = ['たく', 'あや', 'けん', 'みお', 'りく', 'ゆい', 'そう', 'はる', 'なな'];
 
@@ -64,9 +65,9 @@ test('聞き取り中は画面を点けたまま保ち、隠れたら外し、�
   await expect.poll(() => wake(page)).toBe('request:screen,release,request:screen');
 
   // 音声入力をオフにすると外す
-  await page.getByRole('checkbox', { name: '音声入力' }).uncheck();
+  await withRealSettings(page, (sheet) => sheet.getByRole('checkbox', { name: '音声入力' }).uncheck());
   await expect.poll(() => wake(page)).toBe('request:screen,release,request:screen,release');
-  await page.getByRole('checkbox', { name: '音声入力' }).check();
+  await withRealSettings(page, (sheet) => sheet.getByRole('checkbox', { name: '音声入力' }).check());
   await expect.poll(() => wake(page)).toMatch(/,request:screen$/);
 
   // 盤面へ移ると外す

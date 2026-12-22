@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { storedSetting } from './db';
-import { expectNoA11yViolations } from './fixtures';
+import { expectNoA11yViolations, record } from './fixtures';
 
 const NAMES = ['たく', 'あや', 'けん', 'みお', 'りく', 'ゆい', 'そう', 'はる', 'なな'];
 
@@ -33,7 +33,7 @@ test('電池が少ない端末では軽量モードを勧め、選ぶと手入�
   await expect(banner).toHaveCount(0);
 
   // 手入力は使える
-  await page.getByRole('group', { name: '手入力' }).getByRole('button', { name: '処刑' }).click();
+  await record(page, '処刑');
   const sheet = page.getByRole('dialog', { name: '処刑を記録する' });
   await sheet.getByRole('combobox', { name: '処刑された人' }).selectOption({ label: 'そう' });
   await sheet.getByRole('button', { name: '記録する' }).click();

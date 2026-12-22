@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { putRecords, storedSetting } from './db';
-import { expectNoA11yViolations } from './fixtures';
+import { expectNoA11yViolations, record } from './fixtures';
 
 const v9 = (
   JSON.parse(readFileSync(new URL('../../content/regulations.v1.json', import.meta.url), 'utf8')) as {
@@ -91,7 +91,7 @@ test('読み上げ: 設定で種類と日本語の声を選び、リアルは通
   const first = await spoken(page);
   expect(first.find((u) => u.text === head)).toMatchObject({ lang: 'ja-JP', voice: 'otoya' });
   // 同じ日に同じ内容は2回読まない
-  await page.getByRole('group', { name: '手入力' }).getByRole('button', { name: 'CO' }).click();
+  await record(page, 'CO');
   const sheet = page.getByRole('dialog', { name: 'COを記録する' });
   await sheet.getByRole('combobox', { name: 'CO した人' }).selectOption({ label: 'あや' });
   await sheet.getByRole('button', { name: '記録する' }).click();
@@ -100,6 +100,7 @@ test('読み上げ: 設定で種類と日本語の声を選び、リアルは通
 
   // ソロ: 設定で CPU のセリフを読む
   await page.goto('/#/solo/new');
+  await page.getByText('くわしい設定').click();
   await page.getByRole('checkbox', { name: /CPU のセリフを読み上げる/ }).check();
   await expect
     .poll(async () => ((await storedSetting(page, 'tts')) as { solo?: boolean } | undefined)?.solo)
@@ -125,7 +126,7 @@ test('読み上げ: 設定で種類と日本語の声を選び、リアルは通
   ]);
   await page.goto(`/#/solo/${id}`);
   await expect(page.getByRole('region', { name: 'いまの状況' })).toContainText('1日目・議論');
-  await page.getByRole('button', { name: '次へ', exact: true }).click();
+  await page.getByRole('button', { name: 'みんなの話を聞く' }).click();
   const chat = page.getByRole('list', { name: '議論のログ' });
   await expect(chat.getByRole('listitem').first()).toBeVisible();
   const line = (await chat.getByRole('listitem').first().textContent())!;

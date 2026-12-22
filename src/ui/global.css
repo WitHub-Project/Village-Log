@@ -10,6 +10,8 @@
   --color-surface: #13151f;
   --color-surface-2: #1c1f2d;
   --color-border: #30344a;
+  /* プレイ画面の上の帯と下の操作の地 */
+  --color-dock: #10121d;
   --color-text: #c9c6bf;
   --color-text-strong: #efe8da;
   --color-muted: #9d9aa6;
@@ -48,6 +50,9 @@
   --font-size-large: 20px;
   --focus-ring: 0 0 0 3px #e2c27caa;
   --shadow: 0 6px 20px #00000059;
+
+  /* ブラウザが描く選択のボタン・チェック・つまみも月の金にそろえる */
+  accent-color: var(--color-primary);
 
   background-color: var(--color-bg);
   color: var(--color-text);

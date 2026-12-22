@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { putRecords } from './db';
-import { expectNoA11yViolations } from './fixtures';
+import { choose, expectNoA11yViolations, wakeUp } from './fixtures';
 
 const v9 = (
   JSON.parse(readFileSync(new URL('../../content/regulations.v1.json', import.meta.url), 'utf8')) as {
@@ -41,7 +41,18 @@ test('投票: 生存者から選び、全員の投票先と票数・処刑を発
   const vote = page.getByRole('region', { name: '投票する人を選ぶ' });
   await expect(vote.getByRole('button')).toHaveCount(8); // 自分以外の生存者
   await expectNoA11yViolations(page);
-  await vote.getByRole('button', { name: 'レン' }).click();
+  // 選ぶ前は決められない。顔を押しただけでは投票されず、選び直せる（UX-11）
+  await expect(page.getByRole('button', { name: '相手を選んでください' })).toBeDisabled();
+  await vote.getByRole('button', { name: 'タク' }).click();
+  await expect(page.getByRole('region', { name: 'タクさんについて' })).toContainText('きょうの発言');
+  await expect(vote.getByRole('button', { name: 'タク' })).toHaveAttribute('aria-pressed', 'true');
+  await expectNoA11yViolations(page);
+  // 決める前に議論を読み返せる
+  await page.getByRole('button', { name: '議論を読み返す' }).click();
+  const back = page.getByRole('dialog', { name: 'ここまでの議論' });
+  await expect(back).toBeVisible();
+  await back.getByRole('button', { name: '閉じる' }).click();
+  await choose(page, '投票する人を選ぶ', 'レン');
 
   const result = page.getByRole('region', { name: '1日目の投票の結果' });
   await expect(result).toBeVisible();
@@ -58,14 +69,28 @@ test('投票: 生存者から選び、全員の投票先と票数・処刑を発
     await expect(result).not.toContainText('処刑されました');
     const runoff = page.getByRole('region', { name: '投票する人を選ぶ' });
     await expect(runoff.getByRole('button')).toHaveCount(tied);
-    await runoff.getByRole('button').first().click();
+    await choose(page, '投票する人を選ぶ');
     await expect(page.getByRole('region', { name: '1日目の決選投票の結果' })).toBeVisible();
   } else await expect(result).toContainText(/さんが処刑されました。/);
 
   const night = page.getByRole('region', { name: '占う人を選ぶ' });
   await expect(night).toBeVisible();
   await expectNoA11yViolations(page);
-  await night.getByRole('button').first().click();
+  await choose(page, '占う人を選ぶ');
+  // 朝の知らせ: 昨夜のできごと・残りの人数・きのうの投票（UX-11）
+  const morning = page.getByRole('dialog', { name: '朝が来ました' });
+  await expect(morning).toContainText(/襲われました|襲われませんでした/);
+  await expect(morning).toContainText(/残り \d 人/);
+  await expect(morning).toContainText('処刑: ');
+  await morning.getByText('きのうの投票を見る').click();
+  await expect(morning.getByRole('list', { name: '全員の投票先' })).toBeVisible();
+  await expectNoA11yViolations(page);
+  await wakeUp(page);
+  // 議論に戻ったら、いちばん新しい発言が見える
+  const chat = page.getByRole('region', { name: '議論', exact: true });
+  await expect
+    .poll(() => chat.evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight))
+    .toBeLessThan(4);
   await expect(page.getByRole('region', { name: 'いまの状況' })).toContainText('2日目');
 });
 
@@ -77,16 +102,12 @@ test('人狼のときは、仲間の CPU の襲撃の希望を見ながら襲撃
   await page.getByRole('button', { name: '投票へ' }).click();
   const vote = page.getByRole('region', { name: '投票する人を選ぶ' });
   // 仲間でない人に入れる
-  await vote.getByRole('button').filter({ hasNotText: mate }).first().click();
+  const other = await vote.getByRole('button').filter({ hasNotText: mate }).first().textContent();
+  await choose(page, '投票する人を選ぶ', other!);
 
   const attack = page.getByRole('region', { name: '襲撃する人を選ぶ' });
   await expect(attack).toBeVisible();
-  const mateDead = await page
-    .getByRole('list', { name: 'プレイヤー' })
-    .getByRole('listitem')
-    .filter({ hasText: mate })
-    .filter({ hasText: '（死亡）' })
-    .count();
+  const mateDead = await page.getByText(`${mate}さんが処刑されました。`).count();
   const wishes = attack.getByRole('list', { name: '仲間の希望' }).getByRole('listitem');
   if (mateDead) await expect(wishes).toHaveCount(0);
   else {
@@ -97,6 +118,6 @@ test('人狼のときは、仲間の CPU の襲撃の希望を見ながら襲撃
     await expect(attack.getByRole('button', { name: target })).toBeVisible();
   }
   await expectNoA11yViolations(page);
-  await attack.getByRole('button').first().click();
+  await choose(page, '襲撃する人を選ぶ');
   await expect(status).toContainText(/2日目|終了/);
 });

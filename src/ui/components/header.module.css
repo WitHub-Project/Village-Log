@@ -37,6 +37,21 @@
   width: auto;
   height: 34px;
 }
+/* プレイ画面では、ついてこずにページの先頭に残す（枠を画面いっぱいに使う。UX-11） */
+:global(body:has([data-game])) .header {
+  position: static;
+}
+/* ホームでは村の絵の上に透かして重ねる（UX-11） */
+:global(body:has([data-hero])) .header {
+  position: absolute;
+  width: 100%;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-bottom: none;
+  box-shadow: none;
+  transform: none;
+}
 /* リアルの最低輝度モードでは、ヘッダーも通知以外と同じく暗くする（仕様 8.1） */
 :global(body:has([data-dim])) .header {
   filter: brightness(0.45);

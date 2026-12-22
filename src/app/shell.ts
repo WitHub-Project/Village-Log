@@ -16,6 +16,8 @@ export interface HomeGame {
   readonly id: string;
   readonly pillar: GameRecord['pillar'];
   readonly startedAt: number;
+  /** 構成の名前（9人村など）。 */
+  readonly regulation: string;
   readonly winner?: GameRecord['winner'];
 }
 
@@ -30,6 +32,7 @@ const toHome = (g: GameRecord): HomeGame => ({
   id: g.id,
   pillar: g.pillar,
   startedAt: g.startedAt,
+  regulation: g.regulation.name,
   ...(g.winner ? { winner: g.winner } : {}),
 });
 

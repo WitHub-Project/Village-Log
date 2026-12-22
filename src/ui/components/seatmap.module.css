@@ -1,6 +1,6 @@
 .map {
   position: relative;
-  width: min(92vw, 420px);
+  width: min(92vw, 420px, var(--map-size, 100vw));
   aspect-ratio: 1;
   margin: 0 auto;
   touch-action: none;
@@ -85,13 +85,15 @@
   border-color: var(--color-danger);
   color: var(--color-on-primary);
 }
-/* 直前の発言カードはマップの下（手前の自分の席に重ねない） */
+/* 直前の発言カードはマップの上（席にも、画面の下の操作にも重ねない。UX-11） */
 .card {
   position: absolute;
   left: 50%;
-  top: calc(100% + 4px);
+  bottom: calc(100% - 6px);
   transform: translateX(-50%);
-  max-width: 80%;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 100%;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-small);
   background: var(--color-surface-2);

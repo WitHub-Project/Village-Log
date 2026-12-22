@@ -230,26 +230,42 @@
 }
 .bubble {
   align-self: flex-start;
-  max-width: 82%;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-left: 4px solid var(--speaker-color, var(--color-border));
-  border-radius: 4px var(--radius) var(--radius) var(--radius);
-  background: var(--color-surface-2);
-  color: var(--color-text-strong);
+  max-width: 88%;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
   animation: bubble-in 320ms ease-out both;
 }
+.bubble .avatar {
+  flex: none;
+  border-width: 2px;
+  box-sizing: border-box;
+}
+.bubbleBody {
+  min-width: 0;
+}
 .bubble .chatSpeaker {
-  margin-bottom: 2px;
+  margin: 0 0 2px var(--space-1);
+  font-size: 12px;
+}
+.bubbleText {
+  padding: var(--space-2) var(--space-3);
+  border-radius: 16px 16px 16px 4px;
+  background: var(--color-surface-2);
+  color: var(--color-text-strong);
+  overflow-wrap: anywhere;
 }
 .bubbleYou {
   align-self: flex-end;
-  border-left-width: 1px;
-  border-right: 4px solid var(--color-primary);
-  border-radius: var(--radius) 4px var(--radius) var(--radius);
-  background: #2a2618;
+  max-width: 80%;
+}
+.bubbleYou .bubbleText {
+  border-radius: 16px 16px 4px 16px;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
 }
 .bubbleYou .chatSpeaker {
+  margin-right: var(--space-1);
   text-align: right;
 }
 @keyframes bubble-in {
@@ -279,4 +295,70 @@
   display: block;
   width: 100%;
   margin-top: var(--space-2);
+}
+
+/* 横に並べた選択（UX-11） */
+.segment {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+.segment legend {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  color: var(--color-text-strong);
+  font-weight: 700;
+}
+.segment legend small {
+  font-weight: 400;
+}
+.segment legend small,
+.segment > p {
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+}
+.segment > p {
+  margin: var(--space-1) var(--space-1) 0;
+}
+.segmentRow {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  padding: 4px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+}
+.segmentRow label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-min);
+  border-radius: 10px;
+  color: var(--color-text-strong);
+}
+.segmentRow input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.segmentRow label:has(:checked) {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-weight: 700;
+}
+.segmentRow label:has(:focus-visible) {
+  box-shadow: var(--focus-ring);
 }

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { putRecords } from './db';
-import { expectNoA11yViolations } from './fixtures';
+import { expectNoA11yViolations, record, withRealSettings } from './fixtures';
 
 const NAMES = ['たく', 'あや', 'けん', 'みお', 'りく', 'ゆい', 'そう', 'はる', 'なな'];
 const seg = (text: string, confidence = 0.95) => ({ text, confidence, startMs: 0, endMs: 900 });
@@ -85,7 +85,7 @@ test('リアルのプレイ画面: 録音から記録・確認待ち・聞き取
   expect(await notices.locator('p').count()).toBeLessThanOrEqual(4);
 
   // 4. 手入力（F-06）: 占い結果と処刑
-  await page.getByRole('group', { name: '手入力' }).getByRole('button', { name: '占い結果' }).click();
+  await record(page, '占い結果');
   const sheet = page.getByRole('dialog', { name: '占い結果を記録する' });
   await sheet.getByRole('combobox', { name: '結果を出した人' }).selectOption({ label: 'あや' });
   await sheet.getByRole('combobox', { name: '対象' }).selectOption({ label: 'そう' });
@@ -98,7 +98,7 @@ test('リアルのプレイ画面: 録音から記録・確認待ち・聞き取
   // 5. 段階と生死（F-07）
   await page.getByRole('button', { name: '投票へ' }).click();
   await expect(status).toContainText('1日目・投票');
-  await page.getByRole('group', { name: '手入力' }).getByRole('button', { name: '処刑' }).click();
+  await record(page, '処刑');
   const ex = page.getByRole('dialog', { name: '処刑を記録する' });
   await ex.getByRole('combobox', { name: '処刑された人' }).selectOption({ label: 'そう' });
   await ex.getByRole('button', { name: '記録する' }).click();
@@ -110,7 +110,7 @@ test('リアルのプレイ画面: 録音から記録・確認待ち・聞き取
   await expect(status).toContainText('2日目・議論');
 
   // 6. 音声入力をオフにすると中央ボタンは止まり、手入力だけで使える
-  await page.getByRole('checkbox', { name: '音声入力' }).uncheck();
+  await withRealSettings(page, (sheet) => sheet.getByRole('checkbox', { name: '音声入力' }).uncheck());
   await expect(page.getByRole('button', { name: '音声入力はオフ' })).toBeDisabled();
 
   // 保存が終わるのを待つ
@@ -137,7 +137,9 @@ test('リアルのプレイ画面: 録音から記録・確認待ち・聞き取
   await expect(status).toContainText('2日目・議論');
   await expect(seat(page, 'そう')).toBeDisabled();
   await expect(log).toContainText('占い: そう 黒');
-  await expect(page.getByRole('checkbox', { name: '音声入力' })).not.toBeChecked();
+  await withRealSettings(page, async (sheet) => {
+    await expect(sheet.getByRole('checkbox', { name: '音声入力' })).not.toBeChecked();
+  });
   await expectNoA11yViolations(page);
 
   // 8. 設定画面: 音声入力のオン・オフと、自動で選んだ方式

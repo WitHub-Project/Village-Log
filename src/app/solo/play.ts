@@ -27,6 +27,7 @@ import { openSpeech, type SpeechInput, type SpeechState } from '../real/speech';
 import type { ScriptedUtterance } from '@domain/ports/fakes';
 import { appDb } from '../shell';
 import { soloSetupKey } from './pending';
+import { summarize, type Claim, type MorningNews } from './summary';
 import { SoloSession, type CpuPort, type NewSoloGame, type SoloView } from './session';
 import type { PendingSoloGame } from './setup';
 
@@ -92,6 +93,10 @@ export interface SoloScreen {
   readonly mates: readonly string[];
   /** いちばん新しい投票の発表（全員の投票先と票数、処刑された人）。 */
   readonly lastVote?: VoteAnnouncement;
+  /** いま名乗っている人と、その人が言った結果（UX-11）。 */
+  readonly claims: readonly Claim[];
+  /** 今朝の知らせ（昨夜襲われた人と、前の日に処刑された人。UX-11）。 */
+  readonly morning: MorningNews;
   /** あなたが人狼で襲撃先を選ぶときの、仲間の希望。 */
   readonly wishes: readonly { readonly mate: string; readonly target: string }[];
   /** 練習モードの発言アドバイス（3件まで。ADV-08）。 */
@@ -562,6 +567,12 @@ function createPlay(opts: {
           }
         : {}),
       ...lastVoteOf(v, nameOf),
+      ...summarize(
+        v.players.map((p) => p.id),
+        v.log,
+        v.day,
+        nameOf,
+      ),
       ...(wolf.value ? { wolf: wolf.value } : {}),
       pending: pending.value.map(({ id, label }) => ({ id, label })),
       ...(v.winner ? { winner: v.winner } : {}),

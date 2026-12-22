@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import type { ComponentChildren } from 'preact';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { Link, useLocation, useParams } from 'wouter-preact';
 import {
   ASK_ALL,
@@ -10,11 +11,16 @@ import {
 } from '@app/solo/play';
 import { ADVICE_TYPE_LABELS } from '@app/advice/advise';
 import { roleLabel, SOLO_ROLES } from '@app/solo/setup';
-import { Avatar, Button, Card, ChatLog, ScreenSwitch, Sheet, Tag } from '../components';
+import { Button, Card, ChatLog, IconButton, LinkButton, Sheet } from '../components';
+import { GameFrame, GameHead, RoundDots } from '../components/GameFrame';
+import { Icon } from '../components/Icon';
+import { VillageScene } from '../components/Scene';
 import { SeatMap } from '../components/SeatMap';
 import { SpeechSetup } from '../components/SpeechSetup';
 import { useSwipe } from '../components/swipe';
+import g from '../components/game.module.css';
 import { Page } from './Page';
+import { Choose, Face, Morning, People, Said, VoteResult } from './SoloStages';
 import s from './play.module.css';
 
 const PHASE: Record<string, string> = {
@@ -28,7 +34,6 @@ const PHASE: Record<string, string> = {
   night: '夜',
   ended: '終了',
 };
-const NIGHT_ACTION = { attack: '襲撃する人', divine: '占う人', guard: '守る人' } as const;
 const COLOR = { white: '白', black: '黒' } as const;
 /** 質問の例（押すと質問の内容に入る。書き換えてよい）。 */
 const QUESTION_EXAMPLES = [
@@ -77,8 +82,6 @@ export function SoloPlay() {
   return <Board play={open.play} id={id} />;
 }
 
-type ChatPlace = 'board' | 'text' | 'voice';
-
 /**
  * iPhone の Safari は、ページの下端で跳ね返る（ゴムのように伸びる）と下のアドレスバーを広げ直す。
  * ソロの対戦の間だけ、ページ全体の跳ね返りを止める（UX-10。バーそのものはブラウザが決めるので、止められるのは跳ね返りだけ）。
@@ -105,38 +108,63 @@ const PICKER_TITLE = {
 const FOLLOW_PX = 64;
 
 /**
- * 議論の枠を、新しい発言が出るたびに下へ送る（UX-09）。発言は枠の下に順に足されるので、
+ * 議論の枠。新しい発言が出るたびに下へ送る（UX-09）。発言は枠の下に順に足されるので、
  * 読み返しているとき（下端から離れているとき）は動かさない。あなたの発言のときは必ず送る。
+ * 投票や夜から戻ったときは作り直されるので、必ず下端から始まる。
  */
-function useFollowChat(chat: SoloScreen['chat'], place: string) {
+function ChatFrame({
+  chat,
+  children,
+}: {
+  readonly chat: SoloScreen['chat'];
+  readonly children: ComponentChildren;
+}) {
   const box = useRef<HTMLElement>(null);
   const follow = useRef(true);
-  const count = chat.length;
-  const lastIsYou = chat[count - 1]?.you ?? false;
-  const shownAt = useRef(place);
   /** 最後にこちらで送った位置。 */
   const sentTo = useRef(0);
-  useEffect(() => {
-    const el = box.current;
-    // 枠が別の場所（入力欄の上など）へ移ったときは作り直されるので、必ず下まで送る（UX-10）
-    const moved = shownAt.current !== place;
-    shownAt.current = place;
-    if (!el || !(moved || follow.current || lastIsYou)) return;
-    // すぐに送る（なめらかに送ると、途中で次の発言が来たときに読み返し中と見分けられない）。動きは吹き出しが出す
-    el.scrollTop = el.scrollHeight;
-    sentTo.current = el.scrollTop;
-    follow.current = true;
-  }, [count, lastIsYou, place]);
-  const onScroll = () => {
+  /** そのときの枠の高さ。 */
+  const height = useRef(0);
+  const count = chat.length;
+  const lastIsYou = chat[count - 1]?.you ?? false;
+  // すぐに送る（なめらかに送ると、途中で次の発言が来たときに読み返し中と見分けられない）。動きは吹き出しが出す
+  const toEnd = () => {
     const el = box.current;
     if (!el) return;
+    el.scrollTop = el.scrollHeight;
+    sentTo.current = el.scrollTop;
+    height.current = el.clientHeight;
+    follow.current = true;
+  };
+  useLayoutEffect(() => {
+    // まだ発言がないうちは、上の役職の人数から見せる
+    if (count > 0 && (follow.current || lastIsYou)) toEnd();
+  }, [count, lastIsYou]);
+  // 操作の側の高さが変わって枠が縮んだときも、読み返し中でなければ下端に合わせ直す（UX-11）
+  useEffect(() => {
+    const el = box.current;
+    if (!el || count === 0) return;
+    const watch = new ResizeObserver(() => {
+      if (follow.current) toEnd();
+    });
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [count === 0]);
+  const onScroll = () => {
+    const el = box.current;
+    // 枠の高さが変わって位置がずれただけのときは、読み返しではない（上の ResizeObserver が合わせ直す）
+    if (!el || (follow.current && el.clientHeight !== height.current)) return;
     // 送った位置より上へ戻したときだけ、読み返しとみなす。送った直後に次の発言が足されて
     // 下端から離れて見えるだけのとき（こちらの送りがまだ追いついていないとき）は、送り続ける
     const up = el.scrollTop < sentTo.current - 1;
     follow.current = !up || el.scrollHeight - el.scrollTop - el.clientHeight <= FOLLOW_PX;
     if (follow.current) sentTo.current = Math.min(sentTo.current, el.scrollTop);
   };
-  return { box, onScroll };
+  return (
+    <section aria-label="議論" class={g['chat']} tabIndex={0} ref={box} onScroll={onScroll}>
+      <div class={g['chatInner']}>{children}</div>
+    </section>
+  );
 }
 
 function Board({ play, id }: { readonly play: Play; readonly id: string }) {
@@ -148,6 +176,13 @@ function Board({ play, id }: { readonly play: Play; readonly id: string }) {
   const [notice, setNotice] = useState('');
   const [text, setText] = useState('');
   const [talkByVoice, setTalkByVoice] = useState(false);
+  /** 開いているシート: 顔を押した人・村のようす・議論の読み返し。 */
+  const [person, setPerson] = useState<string | undefined>();
+  const [about, setAbout] = useState(false);
+  const [reading, setReading] = useState(false);
+  const [allAdvice, setAllAdvice] = useState(false);
+  /** 朝の知らせを見終わった日（開いたときの日の分は出さない）。 */
+  const [seenDay, setSeenDay] = useState(play.screen.value.day);
   const [, navigate] = useLocation();
   const board = `/game/${encodeURIComponent(id)}/board`;
   useSwipe(() => navigate(board));
@@ -155,11 +190,10 @@ function Board({ play, id }: { readonly play: Play; readonly id: string }) {
   useNoBottomBounce();
   const w = screen.awaiting;
   const talk = w.kind === 'talk' && screen.youAlive;
-  /** 議論の枠を出す場所。あなたの番は、使っている入力（手入力か声）のすぐ上に浮かせて出す（UX-10）。 */
-  const chatAt: ChatPlace = !talk ? 'board' : talkByVoice && screen.voice ? 'voice' : 'text';
-  const follow = useFollowChat(screen.chat, chatAt);
+  const choosing = w.kind === 'vote' || w.kind === 'night';
+  const voice = talk && talkByVoice ? screen.voice : undefined;
   // 声で話す欄を出している間だけ、マイクを開いておく
-  const listening = talk && talkByVoice && screen.voice?.ready === true;
+  const listening = voice?.ready === true;
   useEffect(() => {
     if (!listening) return;
     play.voiceWake();
@@ -167,6 +201,8 @@ function Board({ play, id }: { readonly play: Play; readonly id: string }) {
   }, [play, listening]);
   const busy = screen.busy;
   const others = screen.players.filter((p) => !p.you && p.alive);
+  const shown = screen.players.find((p) => p.id === person);
+  const shownClaim = screen.claims.find((c) => c.by === person);
   const run = (f: () => Promise<void>) => void f().catch(() => undefined);
   const ask = () => {
     if (!asking) return;
@@ -177,22 +213,18 @@ function Board({ play, id }: { readonly play: Play; readonly id: string }) {
     setNotice('');
     run(() => play.question(target, body));
   };
-  const when = `${screen.day}日目・${PHASE[screen.phase] ?? screen.phase}${
-    w.kind === 'talk' ? `（${screen.round + 1}/${screen.rounds}ラウンド）` : ''
-  }`;
-  /** 議論の枠と、その下のいまの状況（日目・ラウンド・あなたの役職。UX-10）。 */
-  const chatBox = (
-    <div class={chatAt === 'board' ? s['chatFrame'] : `${s['chatFrame']} ${s['chatPopup']}`} data-at={chatAt}>
-      <section aria-label="議論" class={s['chat']} tabIndex={0} ref={follow.box} onScroll={follow.onScroll}>
-        {screen.chat.length === 0 ? <p class={s['muted']}>まだ発言はありません。</p> : null}
-        <ChatLog label="議論のログ" bubbles items={screen.chat.map((c) => ({ ...c, speaker: c.name }))} />
-      </section>
-      <p class={s['chatStatus']}>
-        <span>{when}</span>
-        <Tag tone="advice">あなたは{screen.yourRoleLabel}</Tag>
-      </p>
-    </div>
-  );
+  /** 相手を選んだあとの行動（顔のシートと、操作のボタンの両方から使う）。 */
+  const act = (kind: 'suspect' | 'question' | 'declareVote', target: string, name: string) => {
+    setPicker(undefined);
+    setPerson(undefined);
+    setNotice('');
+    if (kind === 'suspect') run(() => play.suspect(target));
+    else if (kind === 'declareVote') run(() => play.declareVote(target));
+    else {
+      setQuestion('');
+      setAsking({ target, name: target === ASK_ALL ? 'みんな' : `${name}さん` });
+    }
+  };
   const correct = () =>
     run(async () => {
       const back = await play.correct();
@@ -201,307 +233,350 @@ function Board({ play, id }: { readonly play: Play; readonly id: string }) {
         back !== undefined ? '直前の発言を取り消しました。書き直して送れます' : '直前の発言を取り消しました',
       );
     });
-
-  return (
-    <Page title="ソロの対戦">
-      <ScreenSwitch
-        links={[
-          { href: board, label: '盤面へ →（左へスワイプ）' },
-          { href: `/game/${encodeURIComponent(id)}/log`, label: 'ログ' },
-        ]}
-      />
-      <section class={s['status']} aria-label="いまの状況">
-        <span>{when}</span>
-        <Tag tone="advice">あなたは{screen.yourRoleLabel}</Tag>
-        {screen.mode === 'practice' && <Tag>練習</Tag>}
-        {screen.mates.length > 0 && <span class={s['muted']}>仲間: {screen.mates.join('・')}</span>}
-        {busy && <span class={s['muted']}>進行中…</span>}
-        {screen.day > 1 && (
-          <span class={s['muted']}>
-            配役: {screen.roleCounts.map((r) => `${r.label}${r.count}`).join('・')}
-          </span>
-        )}
-      </section>
-
-      {screen.day <= 1 && (
-        <Card title={`この村の役職（${screen.playerCount}人）`}>
-          <ul class={s['roleCounts']} aria-label="役職の人数">
-            {screen.roleCounts.map((r) => (
-              <li key={r.role}>
-                {r.label} <strong>{r.count}人</strong>
-              </li>
-            ))}
-          </ul>
-          <p class={s['muted']}>
-            あなたは{screen.yourRoleLabel}です。この中に人狼が
-            {screen.roleCounts.find((r) => r.role === 'werewolf')?.count ?? 0}人まぎれています。
-          </p>
-        </Card>
-      )}
-
-      <ul class={s['seats']} aria-label="プレイヤー">
-        {screen.players.map((p) => (
-          <li key={p.id} class={p.alive ? '' : s['dead']}>
-            {p.portrait ? (
-              <Avatar src={p.portrait} name="" personality={p.personality} size={44} />
-            ) : (
-              <span class={s['you']} aria-hidden="true">
-                私
-              </span>
-            )}
-            <span>
-              {p.name}
-              {!p.alive && <span class={s['muted']}>（死亡）</span>}
-              {screen.revealedRoles?.[p.id] && (
-                <span class={s['muted']}>・{roleLabel(screen.revealedRoles[p.id]!)}</span>
-              )}
-            </span>
-            {screen.wolf && !p.you && (
-              <meter
-                min={0}
-                max={1}
-                value={screen.wolf[p.id] ?? 0}
-                aria-label={`${p.name}の人狼度 ${Math.round((screen.wolf[p.id] ?? 0) * 100)}%`}
-              />
-            )}
+  const portraits = new Map(screen.players.map((p) => [p.id, p.portrait]));
+  const lines = screen.chat.map((c) => ({ ...c, speaker: c.name, portrait: portraits.get(c.speaker) }));
+  const roles = (
+    <Card title={`この村の役職（${screen.playerCount}人）`}>
+      <ul class={s['roleCounts']} aria-label="役職の人数">
+        {screen.roleCounts.map((r) => (
+          <li key={r.role}>
+            {r.label} <strong>{r.count}人</strong>
           </li>
         ))}
       </ul>
+      <p class={g['muted']}>
+        あなたは{screen.yourRoleLabel}です。この中に人狼が
+        {screen.roleCounts.find((r) => r.role === 'werewolf')?.count ?? 0}人まぎれています。
+      </p>
+    </Card>
+  );
+  const claimText = (c: SoloScreen['claims'][number]) => (
+    <>
+      <b>{c.label}CO</b> {c.name}
+      {c.results.length > 0 && ` → ${c.results.map((r) => `${r.target}${COLOR[r.result]}`).join('・')}`}
+    </>
+  );
 
-      {chatAt === 'board' && chatBox}
+  return (
+    <GameFrame title="ソロの対戦" fit>
+      <GameHead
+        links={[
+          { href: board, label: '盤面', icon: 'board' },
+          { href: `/game/${encodeURIComponent(id)}/log`, label: 'ログ', icon: 'log' },
+        ]}
+      >
+        <strong>
+          {screen.day}日目・{PHASE[screen.phase] ?? screen.phase}
+          {screen.mode === 'practice' && <small> 練習</small>}
+        </strong>
+        {w.kind === 'talk' && <RoundDots round={screen.round + 1} rounds={screen.rounds} />}
+        <span class={s['role']}>あなたは{screen.yourRoleLabel}</span>
+        {screen.mates.length > 0 && <span class={g['muted']}>仲間: {screen.mates.join('・')} </span>}
+      </GameHead>
 
-      {screen.pending.map((p) => (
-        <div key={p.id} class={s['confirm']} role="group" aria-label="確認">
-          <span>これは{p.label}ですか？</span>
-          <Button onClick={() => run(() => play.confirm(p.id, true))}>はい</Button>
-          <Button variant="ghost" onClick={() => run(() => play.confirm(p.id, false))}>
-            いいえ
-          </Button>
-        </div>
-      ))}
-
-      {talk && (
-        <Card title="発言する">
-          <p class={s['muted']}>
-            {busy
-              ? 'みんなが話しています…'
-              : `あなたの番です。話すことを選ぶか書いてください。質問すると相手がすぐ答えます。「次へ」でみんなが順に話します（${screen.round + 1}/${screen.rounds}ラウンド）。`}
-          </p>
-          <div class={s['buttons']}>
-            <Button disabled={busy} onClick={() => setPicker('co')}>
-              CO
-            </Button>
-            <Button
-              disabled={busy || screen.unreported.length === 0}
-              onClick={() => run(() => play.report())}
-            >
-              結果報告
-              {screen.unreported.length > 0 &&
-                `（${screen.unreported.map((r) => `${r.target}${COLOR[r.result]}`).join('・')}）`}
-            </Button>
-            <Button disabled={busy} onClick={() => setPicker('suspect')}>
-              〇〇を疑う
-            </Button>
-            <Button disabled={busy} onClick={() => setPicker('question')}>
-              〇〇に質問
-            </Button>
-            <Button disabled={busy} onClick={() => setPicker('declareVote')}>
-              投票先を言う
-            </Button>
-            <Button disabled={busy || !screen.canCorrect} onClick={correct}>
-              訂正
-            </Button>
-          </div>
-          {notice && (
-            <p class={s['muted']} role="status">
-              {notice}
-            </p>
+      {choosing ? (
+        <Choose
+          key={`${w.kind}:${screen.day}:${w.candidates.join()}`}
+          screen={screen}
+          onDecide={(c) => run(() => (w.kind === 'vote' ? play.vote(c) : play.night(c)))}
+          onReadBack={() => setReading(true)}
+        />
+      ) : (
+        <>
+          <People screen={screen} onPick={setPerson} />
+          <button type="button" class={g['summary']} aria-haspopup="dialog" onClick={() => setAbout(true)}>
+            <span>
+              {screen.claims.length === 0
+                ? 'まだ誰も名乗っていません'
+                : screen.claims.map((c) => (
+                    <span key={c.by} class={g['claim']}>
+                      {claimText(c)}
+                    </span>
+                  ))}
+            </span>
+            <span class={g['more']}>
+              村のようす
+              <Icon name="next" size={16} />
+            </span>
+          </button>
+          <ChatFrame chat={screen.chat}>
+            {screen.day <= 1 && <div class={g['intro']}>{roles}</div>}
+            {screen.chat.length === 0 && <p class={g['muted']}>まだ発言はありません。</p>}
+            <ChatLog label="議論のログ" bubbles items={lines} />
+            {talk && screen.canCorrect && !busy && (
+              <div class={g['correct']}>
+                <Button variant="ghost" onClick={correct}>
+                  訂正
+                </Button>
+              </div>
+            )}
+            {w.kind === 'ended' && screen.lastVote && <VoteResult vote={screen.lastVote} />}
+          </ChatFrame>
+          {screen.pending.length > 0 && (
+            <div class={s['pendingList']}>
+              {screen.pending.map((p) => (
+                <div key={p.id} class={s['confirm']} role="group" aria-label="確認">
+                  <span>これは{p.label}ですか？</span>
+                  <Button onClick={() => run(() => play.confirm(p.id, true))}>はい</Button>
+                  <Button variant="ghost" onClick={() => run(() => play.confirm(p.id, false))}>
+                    いいえ
+                  </Button>
+                </div>
+              ))}
+            </div>
           )}
-          {chatAt === 'text' && chatBox}
-          <form
-            class={s['input']}
-            onSubmit={(e) => {
-              e.preventDefault();
-              const t = text;
-              setText('');
-              setNotice('');
-              run(() => play.sayText(t));
-            }}
-          >
-            <label class={s['grow']}>
-              <span class={s['visuallyHidden']}>自由に発言する</span>
-              <input
-                type="text"
-                value={text}
-                placeholder="自由に発言する"
-                onInput={(e) => setText(e.currentTarget.value)}
-                disabled={busy}
-              />
-            </label>
-            <Button type="submit" disabled={busy || text.trim() === ''}>
-              送る
-            </Button>
-          </form>
-          {screen.voice && (
-            <Button variant="ghost" aria-expanded={talkByVoice} onClick={() => setTalkByVoice((v) => !v)}>
-              {talkByVoice ? '声で話すのをやめる' : '声で話す'}
-            </Button>
-          )}
-        </Card>
-      )}
-
-      {talk && screen.voice && talkByVoice && (
-        <section aria-label="声で話す" class={s['voice']}>
-          <p class={s['muted']}>
-            押して話します。質問したい人の方へ滑らせるとその人への質問、滑らせなければ全員への発言です。
-          </p>
-          <SpeechSetup state={screen.voice.speech} onPrepare={() => run(() => play.voicePrepare())} />
-          {screen.voice.recording && (
-            <p role="status" class={s['muted']}>
-              端末内で処理中・保存しません
-            </p>
-          )}
-          {screen.voice.notice && <p role="alert">{screen.voice.notice}</p>}
-          {chatAt === 'voice' && chatBox}
-          <SeatMap
-            seats={screen.voice.seats}
-            players={screen.players.map((p) => ({
-              id: p.id,
-              name: p.name,
-              alive: p.alive,
-              ...(p.you ? { you: true } : {}),
-            }))}
-            next={[]}
-            recording={screen.voice.recording}
-            speaker={screen.voice.target}
-            awaitingSpeaker={false}
-            voiceOff={!screen.voice.ready || busy}
-            onStart={() => play.voicePress()}
-            onSpeaker={(t) => play.voiceTarget(t)}
-            onEnd={() => run(() => play.voiceRelease())}
-            onAssign={() => undefined}
-            onReassign={() => undefined}
-          />
-        </section>
-      )}
-
-      {screen.advices.length > 0 && (
-        <section class={s['advice']} aria-label="アドバイス" aria-live="polite">
-          {screen.advices.map((a) => (
-            <p key={a.id}>
-              <Tag tone="advice">{ADVICE_TYPE_LABELS[a.type]}</Tag> {a.text}
-            </p>
-          ))}
-        </section>
+        </>
       )}
 
       {w.kind === 'talk' && (
-        <div class={s['advance']}>
-          <Button disabled={busy} onClick={() => run(() => play.toVote())}>
-            投票へ
-          </Button>
-          <Button variant="primary" disabled={busy} onClick={() => run(() => play.next())}>
-            次へ
-          </Button>
+        <div class={g['dock']}>
+          {screen.advices.length > 0 && (
+            <section class={g['advice']} aria-label="アドバイス" aria-live="polite">
+              <div>
+                {screen.advices.map((a, i) => (
+                  <p key={a.id} hidden={i > 0 && !allAdvice}>
+                    <b>{ADVICE_TYPE_LABELS[a.type]}</b> {a.text}
+                  </p>
+                ))}
+              </div>
+              {screen.advices.length > 1 && (
+                <button type="button" aria-expanded={allAdvice} onClick={() => setAllAdvice((v) => !v)}>
+                  {allAdvice ? 'たたむ' : `ほか${screen.advices.length - 1}件`}
+                </button>
+              )}
+            </section>
+          )}
+          {talk && (
+            <section aria-label="発言する" class={g['stack']}>
+              {notice && (
+                <p class={g['muted']} role="status">
+                  {notice}
+                </p>
+              )}
+              {screen.unreported.length > 0 && (
+                <Button disabled={busy} onClick={() => run(() => play.report())}>
+                  {`結果報告（${screen.unreported.map((r) => `${r.target}${COLOR[r.result]}`).join('・')}）`}
+                </Button>
+              )}
+              {voice && (
+                <section aria-label="声で話す" class={s['voice']} data-voice>
+                  <p class={g['muted']}>押して話します。人の方へ滑らせると、その人への質問になります。</p>
+                  <SpeechSetup state={voice.speech} onPrepare={() => run(() => play.voicePrepare())} />
+                  {voice.recording && (
+                    <p role="status" class={g['muted']}>
+                      端末内で処理中・保存しません
+                    </p>
+                  )}
+                  {voice.notice && <p role="alert">{voice.notice}</p>}
+                  <SeatMap
+                    seats={voice.seats}
+                    players={screen.players.map((p) => ({
+                      id: p.id,
+                      name: p.name,
+                      alive: p.alive,
+                      ...(p.you ? { you: true } : {}),
+                    }))}
+                    next={[]}
+                    recording={voice.recording}
+                    speaker={voice.target}
+                    awaitingSpeaker={false}
+                    voiceOff={!voice.ready || busy}
+                    onStart={() => play.voicePress()}
+                    onSpeaker={(t) => play.voiceTarget(t)}
+                    onEnd={() => run(() => play.voiceRelease())}
+                    onAssign={() => undefined}
+                    onReassign={() => undefined}
+                  />
+                </section>
+              )}
+              <div class={g['inputRow']}>
+                {voice ? (
+                  <Button variant="ghost" aria-expanded={true} onClick={() => setTalkByVoice(false)}>
+                    声で話すのをやめる
+                  </Button>
+                ) : (
+                  <>
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const t = text;
+                        setText('');
+                        setNotice('');
+                        run(() => play.sayText(t));
+                      }}
+                    >
+                      <label>
+                        <span class={s['visuallyHidden']}>自由に発言する</span>
+                        <input
+                          type="text"
+                          value={text}
+                          placeholder="自由に発言する"
+                          onInput={(e) => setText(e.currentTarget.value)}
+                          disabled={busy}
+                        />
+                      </label>
+                      <Button type="submit" disabled={busy || text.trim() === ''}>
+                        送る
+                      </Button>
+                    </form>
+                    {screen.voice && (
+                      <IconButton label="声で話す" aria-expanded={false} onClick={() => setTalkByVoice(true)}>
+                        <Icon name="mic" />
+                      </IconButton>
+                    )}
+                  </>
+                )}
+              </div>
+              <div class={g['chips']}>
+                <Button disabled={busy} onClick={() => setPicker('co')}>
+                  CO
+                </Button>
+                <Button disabled={busy} onClick={() => setPicker('suspect')}>
+                  疑う
+                </Button>
+                <Button disabled={busy} onClick={() => setPicker('question')}>
+                  質問
+                </Button>
+                <Button disabled={busy} onClick={() => setPicker('declareVote')}>
+                  投票先
+                </Button>
+              </div>
+            </section>
+          )}
+          <div class={g['advance']}>
+            <Button disabled={busy} onClick={() => run(() => play.toVote())}>
+              投票へ
+            </Button>
+            <Button variant="primary" disabled={busy} onClick={() => run(() => play.next())}>
+              {busy ? 'みんなが話しています…' : 'みんなの話を聞く'}
+            </Button>
+          </div>
         </div>
       )}
 
-      {screen.lastVote &&
-        (screen.lastVote.day === screen.day ||
-          (screen.lastVote.day === screen.day - 1 && screen.round === 0)) && (
-          <Card title={`${screen.lastVote.day}日目の${screen.lastVote.runoff ? '決選投票' : '投票'}の結果`}>
-            <ul class={s['tally']} aria-label="票数">
-              {screen.lastVote.tally.map((t) => (
-                <li key={t.name}>
-                  {t.name}: {t.count}票
-                </li>
-              ))}
-            </ul>
-            <ul class={s['ballots']} aria-label="全員の投票先">
-              {screen.lastVote.ballots.map((b) => (
-                <li key={b.by}>
-                  {b.by} → {b.target}
-                </li>
-              ))}
-            </ul>
-            {screen.lastVote.executed && <p>{screen.lastVote.executed}さんが処刑されました。</p>}
-          </Card>
-        )}
+      {w.kind === 'auto' && (
+        <div class={g['dock']}>
+          <p class={g['muted']} role="status">
+            進行中…
+          </p>
+        </div>
+      )}
 
-      {(w.kind === 'vote' || w.kind === 'night') && (
-        <Card title={w.kind === 'vote' ? '投票する人を選ぶ' : `${NIGHT_ACTION[w.action]}を選ぶ`}>
-          {w.kind === 'night' && w.action === 'attack' && screen.wishes.length > 0 && (
-            <ul class={s['wishes']} aria-label="仲間の希望">
-              {screen.wishes.map((x) => (
-                <li key={x.mate}>
-                  {x.mate}の希望: {x.target}
+      {w.kind === 'ended' && (
+        <>
+          <div class={g['banner']}>
+            <VillageScene time={w.winner === 'village' ? 'dawn' : 'night'} />
+          </div>
+          <div class={g['dock']}>
+            <Card title="ゲーム終了">
+              <p>{w.winner === 'village' ? '村人陣営' : '人狼陣営'}の勝ちです。</p>
+              <div class={s['buttons']}>
+                <LinkButton href={`/game/${encodeURIComponent(id)}/review`}>振り返りを見る</LinkButton>
+                <LinkButton href="/solo/new">もう一度遊ぶ</LinkButton>
+              </div>
+            </Card>
+          </div>
+        </>
+      )}
+
+      {screen.day > seenDay && w.kind !== 'ended' && (
+        <Morning screen={screen} onClose={() => setSeenDay(screen.day)} />
+      )}
+
+      <Sheet open={shown !== undefined} title={shown?.name ?? ''} onClose={() => setPerson(undefined)}>
+        {shown && (
+          <div class={g['profile']}>
+            <div class={g['profileHead']}>
+              <Face player={shown} size={72} />
+              <div>
+                <p>{shown.alive ? '生存' : '死亡'}</p>
+                {screen.revealedRoles?.[shown.id] && <p>{roleLabel(screen.revealedRoles[shown.id]!)}</p>}
+                {screen.wolf && <p>人狼度 {Math.round((screen.wolf[shown.id] ?? 0) * 100)}%</p>}
+                {shownClaim && <p>{claimText(shownClaim)}</p>}
+              </div>
+            </div>
+            <Said chat={screen.chat} id={shown.id} day={screen.day} />
+            <div class={g['stack']}>
+              {talk && shown.alive && (
+                <>
+                  <Button disabled={busy} onClick={() => act('question', shown.id, shown.name)}>
+                    質問する
+                  </Button>
+                  <Button disabled={busy} onClick={() => act('suspect', shown.id, shown.name)}>
+                    疑う
+                  </Button>
+                  <Button disabled={busy} onClick={() => act('declareVote', shown.id, shown.name)}>
+                    投票先に挙げる
+                  </Button>
+                </>
+              )}
+              <Button variant="ghost" onClick={() => setPerson(undefined)}>
+                閉じる
+              </Button>
+            </div>
+          </div>
+        )}
+      </Sheet>
+
+      <Sheet open={about} title="村のようす" onClose={() => setAbout(false)}>
+        <div class={g['profile']}>
+          {screen.claims.length === 0 ? (
+            <p class={g['muted']}>まだ誰も名乗っていません。</p>
+          ) : (
+            <ul class={g['villageList']} aria-label="名乗っている人">
+              {screen.claims.map((c) => (
+                <li key={c.by} class={g['claim']}>
+                  {claimText(c)}
                 </li>
               ))}
             </ul>
           )}
-          <div class={s['buttons']}>
-            {w.candidates.map((c) => {
-              const p = screen.players.find((x) => x.id === c);
-              return (
-                <Button
-                  key={c}
-                  disabled={busy}
-                  onClick={() => run(() => (w.kind === 'vote' ? play.vote(c) : play.night(c)))}
-                >
-                  {p?.name ?? c}
-                </Button>
-              );
-            })}
-          </div>
-        </Card>
-      )}
+          {screen.lastVote && <VoteResult vote={screen.lastVote} />}
+          {roles}
+          <Button onClick={() => setAbout(false)}>閉じる</Button>
+        </div>
+      </Sheet>
 
-      {w.kind === 'ended' && (
-        <Card title="ゲーム終了">
-          <p>{w.winner === 'village' ? '村人陣営' : '人狼陣営'}の勝ちです。</p>
-          <Link href={`/game/${encodeURIComponent(id)}/review`}>振り返りを見る</Link>
-        </Card>
-      )}
+      <Sheet open={reading} title="ここまでの議論" onClose={() => setReading(false)}>
+        <div class={g['profile']}>
+          <ChatLog label="議論のログ" bubbles items={lines} />
+          <Button onClick={() => setReading(false)}>閉じる</Button>
+        </div>
+      </Sheet>
 
       <Sheet
         open={picker !== undefined}
         title={picker ? PICKER_TITLE[picker] : ''}
         onClose={() => setPicker(undefined)}
       >
-        <div class={s['buttons']}>
-          {picker === 'co'
-            ? SOLO_ROLES.filter((r) => r !== 'villager' && r !== 'werewolf' && r !== 'madman').map((r) => (
-                <Button
-                  key={r}
-                  onClick={() => {
-                    setPicker(undefined);
-                    run(() => play.co(r));
-                  }}
-                >
-                  {roleLabel(r)}
-                </Button>
-              ))
-            : [
-                ...(picker === 'question' ? [{ id: ASK_ALL, name: 'みんな' }] : []),
-                ...others.map((p) => ({ id: p.id, name: p.name })),
-              ].map((p) => (
-                <Button
-                  key={p.id}
-                  onClick={() => {
-                    const kind = picker;
-                    setPicker(undefined);
-                    setNotice('');
-                    if (kind === 'suspect') run(() => play.suspect(p.id));
-                    else if (kind === 'question') {
-                      setQuestion('');
-                      setAsking({ target: p.id, name: p.id === ASK_ALL ? 'みんな' : `${p.name}さん` });
-                    } else if (kind === 'declareVote') run(() => play.declareVote(p.id));
-                  }}
-                >
+        {picker === 'co' && (
+          <div class={s['buttons']}>
+            {SOLO_ROLES.filter((r) => r !== 'villager' && r !== 'werewolf' && r !== 'madman').map((r) => (
+              <Button
+                key={r}
+                onClick={() => {
+                  setPicker(undefined);
+                  run(() => play.co(r));
+                }}
+              >
+                {roleLabel(r)}
+              </Button>
+            ))}
+          </div>
+        )}
+        {picker && picker !== 'co' && (
+          <div class={g['stack']}>
+            {picker === 'question' && <Button onClick={() => act(picker, ASK_ALL, '')}>みんな</Button>}
+            <div class={g['faces']}>
+              {others.map((p) => (
+                <button key={p.id} type="button" class={g['face']} onClick={() => act(picker, p.id, p.name)}>
+                  <Face player={p} size={56} />
                   {p.name}
-                </Button>
+                </button>
               ))}
-        </div>
+            </div>
+          </div>
+        )}
       </Sheet>
 
       <Sheet
@@ -550,6 +625,6 @@ function Board({ play, id }: { readonly play: Play; readonly id: string }) {
           </div>
         </form>
       </Sheet>
-    </Page>
+    </GameFrame>
   );
 }

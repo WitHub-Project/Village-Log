@@ -10,53 +10,11 @@
   color: var(--color-text-strong);
   text-shadow: 0 0 18px #e2c27c26;
 }
-.tagline {
-  margin: 0;
-  color: var(--color-muted);
-  letter-spacing: 0.1em;
-}
-.entries {
-  display: grid;
-  gap: var(--space-3);
-}
-.entry {
-  display: grid;
-  gap: var(--space-1);
-  min-height: 72px;
-  padding: var(--space-4) var(--space-4) var(--space-4) calc(var(--space-4) + 4px);
-  border: 1px solid var(--color-border);
-  border-left: 4px solid var(--color-blood);
-  border-radius: var(--radius);
-  background:
-    radial-gradient(circle at 100% 0, #e2c27c14 0, transparent 55%),
-    linear-gradient(180deg, #181b28, var(--color-surface));
-  box-shadow: var(--shadow);
-  color: var(--color-text-strong);
-  text-decoration: none;
-  transition: border-color 150ms;
-}
-.entry:hover {
-  border-color: #e2c27c99;
-  border-left-color: var(--color-blood);
-}
-.entry strong {
-  font-family: var(--font-heading);
-  font-size: var(--font-size-large);
-  letter-spacing: 0.06em;
-}
-.entry span {
-  color: var(--color-muted);
-  font-size: var(--font-size-small);
-}
 .link {
   display: inline-flex;
   align-items: center;
   min-height: var(--touch-min);
   color: var(--color-primary);
-}
-.list {
-  margin: 0;
-  padding-left: var(--space-4);
 }
 .notice {
   margin: 0;
@@ -348,4 +306,134 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
+}
+
+/* 設定の画面の下に置いたままにする「始める」（UX-11） */
+.startBar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: grid;
+  gap: var(--space-2);
+  margin: 0 calc(-1 * var(--space-4));
+  padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+  background: var(--color-dock);
+  border-top: 1px solid var(--color-border);
+}
+.startBar .errors {
+  max-height: 30dvh;
+  overflow-y: auto;
+}
+/* 下の帯に隠れる所へフォーカスが移ったら、その上まで送る */
+:global(html:has(form)) {
+  scroll-padding-bottom: 96px;
+}
+.strongField {
+  color: var(--color-text-strong);
+  font-weight: 700;
+}
+.strongField select {
+  min-height: 52px;
+  border-radius: 14px;
+}
+/* 役職の札 */
+.cast {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-3) var(--space-1);
+  border-radius: 14px;
+  background: var(--color-surface-2);
+  color: var(--color-text-strong);
+  font-size: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2) 9px;
+}
+.cast li {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
+.cards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3px;
+}
+.cards span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 34px;
+  border-radius: 5px;
+  background: #323956;
+  color: #f6efe0;
+  font-family: var(--font-heading);
+  font-size: 15px;
+  font-weight: 700;
+}
+.cast [data-role='seer'] .cards span,
+.cast [data-role='medium'] .cards span,
+.cast [data-role='knight'] .cards span {
+  background: #254b6e;
+}
+.cast [data-role='werewolf'] .cards span {
+  background: #8e1f2f;
+}
+.cast [data-role='madman'] .cards span {
+  background: #5c2438;
+}
+.more {
+  border-block: 1px solid var(--color-border);
+}
+.more summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 60px;
+  color: var(--color-text-strong);
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+.more summary::-webkit-details-marker {
+  display: none;
+}
+.more summary::after {
+  content: '';
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin: 0 var(--space-2);
+  border: solid var(--color-primary);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.more[open] summary::after {
+  transform: rotate(-135deg);
+}
+.more summary small {
+  display: block;
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+  font-weight: 400;
+}
+.moreBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+}
+.form .moreBody > * {
+  margin-top: 0;
+}
+.entries {
+  display: grid;
+  gap: var(--space-3);
+}
+.list {
+  margin: 0;
+  padding-left: var(--space-4);
 }

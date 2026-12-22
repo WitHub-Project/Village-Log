@@ -49,7 +49,7 @@ test('設定で止めると、もう送らず、番号も消す', async ({ page,
   await page.getByRole('checkbox', { name: 'アクセス解析に協力する' }).uncheck();
   expect(await page.evaluate(() => localStorage.getItem('village-log:analytics-client'))).toBeNull();
   await page.goto(`${SITE}/#/`);
-  await expect(page.getByText('WEREWOLF GAME STRATEGY')).toBeVisible();
+  await expect(page.getByText('まだありません。')).toBeVisible();
   await page.goto(`${SITE}/#/settings`);
   await expect(page.getByRole('checkbox', { name: 'アクセス解析に協力する' })).not.toBeChecked();
   expect(hits).toHaveLength(1);

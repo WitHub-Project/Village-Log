@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { putRecords } from './db';
-import { expectNoA11yViolations } from './fixtures';
+import { expectNoA11yViolations, record } from './fixtures';
 
 const NAMES = ['たく', 'あや', 'けん', 'みお', 'りく', 'ゆい', 'そう', 'はる', 'なな'];
 const seg = (text: string) => ({ text, confidence: 0.95, startMs: 0, endMs: 900 });
@@ -41,7 +41,7 @@ test('記録係モード: 役職を入れず、全員を偏りなく推理し、
   await expectNoA11yViolations(page);
 
   // 結果を手入力（結果が出ると推理を出す）
-  await page.getByRole('group', { name: '手入力' }).getByRole('button', { name: '占い結果' }).click();
+  await record(page, '占い結果');
   const sheet = page.getByRole('dialog', { name: '占い結果を記録する' });
   await sheet.getByRole('combobox', { name: '結果を出した人' }).selectOption({ label: 'あや' });
   await sheet.getByRole('combobox', { name: '対象' }).selectOption({ label: 'そう' });

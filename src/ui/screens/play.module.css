@@ -1,86 +1,11 @@
-.status {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--color-text-strong);
-}
 .muted {
   color: var(--color-muted);
   font-size: var(--font-size-small);
-}
-.seats {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: var(--space-2);
-}
-.seats li {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: center;
-  gap: var(--space-1) var(--space-2);
-}
-.seats meter {
-  grid-column: 1 / -1;
-  width: 100%;
-}
-/* 死亡者は肖像だけ薄くし、名前は読める暗さの灰にする（コントラストを保つ） */
-.dead {
-  color: var(--color-muted);
-}
-.dead img,
-.dead .you {
-  opacity: 0.4;
-  filter: grayscale(1);
-}
-.you {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  border: 3px solid var(--color-primary);
-  color: var(--color-text-strong);
-}
-.chat {
-  display: flex;
-  flex-direction: column;
-  max-height: 45dvh;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: linear-gradient(180deg, #10121b, var(--color-surface));
-  box-shadow: inset 0 2px 10px #00000066;
 }
 .buttons {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-}
-.input {
-  display: flex;
-  gap: var(--space-2);
-  margin-top: var(--space-3);
-}
-.grow {
-  flex: 1;
-}
-.grow input {
-  width: 100%;
-  box-sizing: border-box;
-  min-height: var(--touch-min);
-  background: var(--color-surface-2);
-  color: var(--color-text-strong);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-small);
-  font: inherit;
-  padding: 0 var(--space-3);
 }
 .confirm {
   display: flex;
@@ -119,29 +44,6 @@
 .wishes {
   color: var(--color-advice);
 }
-.switch {
-  display: flex;
-  gap: var(--space-4);
-}
-.switch a {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--touch-min);
-  color: var(--color-primary);
-}
-/* 練習モードのアドバイス（ライトブルー。下に重ねる） */
-.advice {
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-3);
-  border-left: 4px solid var(--color-advice);
-  background: var(--color-surface);
-  border-radius: var(--radius-small);
-}
-.advice p {
-  margin: 0;
-  color: var(--color-text-strong);
-}
 .pendingList {
   display: grid;
   gap: var(--space-2);
@@ -151,11 +53,19 @@
   gap: var(--space-2);
   min-height: 1px;
 }
+/* 背の低い画面では、通知の中だけを送れるようにして、「話す」を見える所に置く */
+@media (max-height: 760px) {
+  .notices {
+    max-height: max(24dvh, 130px);
+    overflow-y: auto;
+  }
+}
 .notices p {
   margin: 0;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-small);
   background: var(--color-surface);
+  font-size: var(--font-size-small);
 }
 .noticeContradiction {
   border-left: 4px solid var(--color-contradiction);
@@ -169,7 +79,6 @@
 .realLog {
   max-height: 30vh;
   overflow-y: auto;
-  margin-top: var(--space-10, 56px);
 }
 .controls {
   display: grid;
@@ -213,17 +122,43 @@
 }
 /* 最低輝度モード（UX-04。仕様 8.1）: 通知のほかを更に暗くする */
 .table {
-  display: grid;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
   gap: var(--space-4);
+}
+/* 座席マップの上に、直前の発言カードの場所をあけておく（出てもマップが動かない） */
+.seats {
+  --map-size: max(42dvh, 300px);
+  padding-top: 44px;
+}
+/* 帯と下の操作は端まで、ほかは左右をあける */
+.table > section {
+  margin-inline: var(--space-4);
+}
+.table > :last-child {
+  margin-top: auto;
+}
+.manual {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+}
+.endLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min);
+  color: var(--color-primary);
 }
 .table[data-dim] > :not(.notices) {
   filter: brightness(0.45);
   transition: filter 200ms;
 }
+/* 座席マップを少し小さくして、議論と一緒に見えるようにする（UX-11） */
 .voice {
+  --map-size: max(38dvh, 280px);
   display: grid;
-  gap: var(--space-3);
-  padding-bottom: var(--space-6);
+  gap: var(--space-2);
 }
 .roleCounts {
   list-style: none;
@@ -257,66 +192,22 @@
   font: inherit;
   padding: var(--space-2) var(--space-3);
 }
-/* 議論の枠と、その下のいまの状況（UX-10） */
-.chatFrame {
-  display: grid;
-  gap: var(--space-2);
+.role {
+  padding: 0 var(--space-2);
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  color: var(--color-advice);
 }
-.chatStatus {
+/* 押すと開くところ（きのうの投票・くわしい設定） */
+.fold {
+  width: 100%;
+  text-align: left;
+}
+.fold summary {
+  min-height: var(--touch-min);
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
-  margin: 0;
-  color: var(--color-text-strong);
-  font-size: var(--font-size-small);
-}
-/*
- * あなたの番は、議論の枠を入力（手入力の欄か声の座席マップ）のすぐ上に浮かせて出す（UX-10）。
- * 下の入力を指す小さな三角を付け、少し持ち上げて見せる。
- */
-.chatPopup {
-  position: relative;
-  margin: var(--space-3) 0 var(--space-1);
-  padding: var(--space-2);
-  border: 1px solid #e2c27c66;
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  box-shadow:
-    0 10px 28px #000000a6,
-    0 0 0 1px #00000066;
-  animation: chat-pop 220ms ease-out both;
-}
-.chatPopup::after {
-  content: '';
-  position: absolute;
-  left: var(--space-6);
-  bottom: -9px;
-  width: 16px;
-  height: 16px;
-  background: var(--color-surface);
-  border-right: 1px solid #e2c27c66;
-  border-bottom: 1px solid #e2c27c66;
-  transform: rotate(45deg);
-}
-/*
- * キーボードを出しても入力欄と一緒に見える高さにする。文字を打つ間だけ低くすると、送るを押した瞬間に
- * 欄の高さが戻ってボタンがずれ、押せないことがあるので、高さは変えない
- */
-.chatPopup .chat {
-  max-height: min(34dvh, 280px);
-}
-@keyframes chat-pop {
-  from {
-    transform: translateY(8px);
-  }
-  to {
-    transform: none;
-  }
-}
-/* 「投票へ」は左に小さく、「次へ」は右に広く（UX-10） */
-.advance {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: var(--space-2);
+  justify-content: center;
+  color: var(--color-primary);
+  cursor: pointer;
 }

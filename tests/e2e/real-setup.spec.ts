@@ -23,8 +23,11 @@ test('リアルの村の設定: 構成・ルール・座席（時計回り）・
 
   for (let i = 0; i < NAMES.length; i++) await inputs.nth(i).fill(NAMES[i]!);
   await page.getByRole('textbox', { name: '読み（任意）' }).first().fill('タク');
+  // 始めようとするまでは、まだ書いていない欄を誤りとして出さない（UX-11）
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await page.getByRole('button', { name: 'この村で始める' }).click();
   await expect(page.getByRole('alert')).toHaveText('あなたの役職を選んでください');
-  await expect(page.getByRole('button', { name: 'この村で始める' })).toBeDisabled();
+  await expect(page.getByRole('alert')).toBeInViewport();
 
   // 人狼なら仲間を選ぶ
   await page.getByRole('combobox', { name: '役職' }).selectOption('werewolf');

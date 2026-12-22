@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useLocation } from 'wouter-preact';
 import { loadRealSetup, startRealSetup, type RealSetupData } from '@app/real/start';
 import {
@@ -49,6 +49,12 @@ function RealSetupForm({ data }: { readonly data: RealSetupData }) {
   const reg = regulationOf(choice, options);
   const n = reg ? REAL_ROLES.reduce((k, r) => k + reg.roles[r], 0) : choice.seats.length;
   const check = useMemo(() => prepareRealGame(choice, options), [choice, options]);
+  /** 始めようとしたか。それまでは、まだ書いていない欄を誤りとして出さない（UX-11）。 */
+  const [tried, setTried] = useState(false);
+  const errors = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (tried) errors.current?.scrollIntoView({ block: 'center' });
+  }, [tried]);
   const seats = seatPositions(choice.seats.length, choice.tableShape);
   const focusSeat = (i: number) => document.getElementById(`seat-name-${i}`)?.focus();
   const seatLabel = (i: number) =>
@@ -59,6 +65,11 @@ function RealSetupForm({ data }: { readonly data: RealSetupData }) {
       class={s['form']}
       onSubmit={(e) => {
         e.preventDefault();
+        if (!check.ok) {
+          setTried(true);
+          errors.current?.scrollIntoView({ block: 'center' });
+          return;
+        }
         void startRealSetup(choice, options).then((r) => {
           if (r.ok && r.id) navigate(`/real/${encodeURIComponent(r.id)}`);
         });
@@ -298,8 +309,8 @@ function RealSetupForm({ data }: { readonly data: RealSetupData }) {
         </Card>
       )}
 
-      {!check.ok && (
-        <div role="alert">
+      {tried && !check.ok && (
+        <div role="alert" ref={errors}>
           <ul class={s['errors']} aria-label="直すところ">
             {check.errors.map((e) => (
               <li key={e}>{e}</li>
@@ -307,9 +318,11 @@ function RealSetupForm({ data }: { readonly data: RealSetupData }) {
           </ul>
         </div>
       )}
-      <Button type="submit" variant="primary" disabled={!check.ok}>
-        この村で始める
-      </Button>
+      <div class={s['startBar']}>
+        <Button type="submit" variant="primary">
+          この村で始める
+        </Button>
+      </div>
     </form>
   );
 }

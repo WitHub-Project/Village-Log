@@ -284,6 +284,8 @@ export interface ChatItem {
   readonly speaker: string;
   readonly text: string;
   readonly personality?: Personality | undefined;
+  /** 話した人の肖像（吹き出しのときに左へ添える。UX-11）。 */
+  readonly portrait?: string | undefined;
   /** あなたの発言（吹き出しのときは右へずらす）。 */
   readonly you?: boolean;
 }
@@ -316,10 +318,59 @@ export function ChatLog({
           class={item(m)}
           style={m.personality ? { '--speaker-color': personalityColor(m.personality) } : undefined}
         >
-          <div class={s['chatSpeaker']}>{m.speaker}</div>
-          <div>{m.text}</div>
+          {bubbles && m.portrait && <Avatar src={m.portrait} name="" personality={m.personality} size={36} />}
+          <div class={bubbles ? s['bubbleBody'] : undefined}>
+            <div class={s['chatSpeaker']}>{m.speaker}</div>
+            <div class={bubbles ? s['bubbleText'] : undefined}>{m.text}</div>
+          </div>
         </li>
       ))}
     </ol>
+  );
+}
+
+/** 横に並べた選択（1つだけ選ぶ。UX-11）。中身はラジオボタンなので、矢印キーでも選べる。 */
+export function Segment<T extends string>({
+  legend,
+  note,
+  help,
+  name,
+  options,
+  value,
+  onChange,
+}: {
+  readonly legend: string;
+  /** 見出しの右に添える文。 */
+  readonly note?: string | undefined;
+  /** 選択の下の説明。 */
+  readonly help?: string | undefined;
+  readonly name: string;
+  /** 値・名前・見せる文字（名前と違うときだけ）。 */
+  readonly options: readonly (readonly [value: T, label: string, shown?: string])[];
+  readonly value: string;
+  readonly onChange: (value: T) => void;
+}) {
+  return (
+    <fieldset class={s['segment']}>
+      <legend>
+        <span>{legend}</span>
+        {note && <small>{note}</small>}
+      </legend>
+      <div class={s['segmentRow']}>
+        {options.map(([v, label, shown]) => (
+          <label key={v}>
+            <input
+              type="radio"
+              name={name}
+              checked={value === v}
+              onChange={() => onChange(v)}
+              {...(shown === undefined ? {} : { 'aria-label': label })}
+            />
+            <span>{shown ?? label}</span>
+          </label>
+        ))}
+      </div>
+      {help && <p>{help}</p>}
+    </fieldset>
   );
 }

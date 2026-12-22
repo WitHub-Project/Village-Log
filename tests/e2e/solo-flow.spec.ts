@@ -51,7 +51,7 @@ test('始めに役職の人数を見せ、ニックネームで呼ばれる（UX
   ]);
   await expect(roles).toContainText('人狼が2人まぎれています');
   await expect(page.getByRole('list', { name: 'プレイヤー' })).toContainText('まこ');
-  await page.getByRole('button', { name: '〇〇を疑う' }).click();
+  await page.getByRole('button', { name: '疑う', exact: true }).click();
   await page.getByRole('dialog', { name: '誰を疑う？' }).getByRole('button', { name: 'レン' }).click();
   await expect(items(page).last()).toContainText('まこ');
   await expectNoA11yViolations(page);
@@ -60,7 +60,7 @@ test('始めに役職の人数を見せ、ニックネームで呼ばれる（UX
 test('質問の相手を選び、内容を書いて聞くと、相手がすぐ答える（UX-08）', async ({ page }) => {
   test.setTimeout(60_000);
   await start(page, 'flow-ask');
-  await page.getByRole('button', { name: '〇〇に質問' }).click();
+  await page.getByRole('button', { name: '質問', exact: true }).click();
   const who = page.getByRole('dialog', { name: '誰に質問する？' });
   await expect(who.getByRole('button', { name: 'みんな', exact: true })).toBeVisible();
   await who.getByRole('button', { name: 'タク' }).click();
@@ -79,16 +79,16 @@ test('質問の相手を選び、内容を書いて聞くと、相手がすぐ�
   await sheet.getByRole('button', { name: '質問する' }).click();
 
   await expect(items(page).nth(before)).toContainText('タクさん、いま誰に投票するつもりですか？');
-  // 次へを押さなくても、タクがすぐ答える（ラウンドは進まない）
+  // みんなの話を聞くを押さなくても、タクがすぐ答える（ラウンドは進まない）
   await expect(items(page).nth(before + 1)).toContainText('タク');
   await expect(page.getByRole('region', { name: 'いまの状況' })).toContainText('1/3ラウンド');
-  await expect(page.getByRole('button', { name: '次へ' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'みんなの話を聞く' })).toBeEnabled();
 });
 
 test('みんなに質問すると、生きている全員が順に答える（UX-08）', async ({ page }) => {
   test.setTimeout(60_000);
   await start(page, 'flow-all');
-  await page.getByRole('button', { name: '〇〇に質問' }).click();
+  await page.getByRole('button', { name: '質問', exact: true }).click();
   await page
     .getByRole('dialog', { name: '誰に質問する？' })
     .getByRole('button', { name: 'みんな', exact: true })
@@ -99,21 +99,22 @@ test('みんなに質問すると、生きている全員が順に答える（UX
   await sheet.getByRole('button', { name: '質問する' }).click();
   await expect(items(page).nth(before)).toContainText('みんなは誰が怪しいと思う？');
   await expect.poll(() => items(page).count()).toBeGreaterThanOrEqual(before + 9);
-  await expect(page.getByRole('button', { name: '次へ' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'みんなの話を聞く' })).toBeEnabled();
 });
 
 test('訂正で直前の発言を取り消し、書いた文は入力欄に戻る（UX-08）', async ({ page }) => {
   await start(page, 'flow-correct');
   const correct = page.getByRole('button', { name: '訂正', exact: true });
-  await expect(correct).toBeDisabled();
+  // 訂正は、取り消せる発言があるときだけ、その下に出る（UX-11）
+  await expect(correct).toHaveCount(0);
 
-  await page.getByRole('button', { name: '〇〇を疑う' }).click();
+  await page.getByRole('button', { name: '疑う', exact: true }).click();
   await page.getByRole('dialog', { name: '誰を疑う？' }).getByRole('button', { name: 'レン' }).click();
   await expect(chat(page)).toContainText('レンさんが怪しいと思います');
   await expect(correct).toBeEnabled();
   await correct.click();
   await expect(chat(page)).not.toContainText('レンさんが怪しいと思います');
-  await expect(correct).toBeDisabled();
+  await expect(correct).toHaveCount(0);
 
   const input = page.getByRole('textbox', { name: '自由に発言する' });
   await input.fill('ガクさんが怪しい');
@@ -132,17 +133,18 @@ test('訂正で直前の発言を取り消し、書いた文は入力欄に戻�
 
 test('ソロの設定でニックネームを決められる（UX-08）', async ({ page }) => {
   await page.goto('/#/solo/new');
+  await page.getByText('くわしい設定').click();
   const nickname = page.getByRole('textbox', { name: 'あなたのニックネーム' });
   await expect(nickname).toHaveValue('');
   await nickname.fill('タク');
   await expect(page.getByRole('alert')).toContainText(
     'ニックネームは CPU のキャラクターと違う名前にしてください',
   );
-  await expect(page.getByRole('button', { name: 'この設定で始める' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: '9人村で始める' })).toBeDisabled();
   await nickname.fill('まこ');
   await expect(page.getByRole('alert')).toHaveCount(0);
   await expectNoA11yViolations(page);
-  await page.getByRole('button', { name: 'この設定で始める' }).click();
+  await page.getByRole('button', { name: '9人村で始める' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('ソロの対戦');
   await expect(page.getByRole('list', { name: 'プレイヤー' })).toContainText('まこ');
 });
@@ -153,13 +155,13 @@ test('議論は発言ごとの吹き出しで、あなたの発言は右・CPU �
   test.setTimeout(60_000);
   await page.setViewportSize({ width: 390, height: 760 });
   await start(page, 'flow-bubbles');
-  await page.getByRole('button', { name: '〇〇を疑う' }).click();
+  await page.getByRole('button', { name: '疑う', exact: true }).click();
   await page.getByRole('dialog', { name: '誰を疑う？' }).getByRole('button', { name: 'レン' }).click();
   await expect(items(page).last()).toContainText('レンさんが怪しいと思います');
   const before = await items(page).count();
-  await page.getByRole('button', { name: '次へ' }).click();
+  await page.getByRole('button', { name: 'みんなの話を聞く' }).click();
   await expect.poll(() => items(page).count()).toBeGreaterThan(before + 3);
-  await expect(page.getByRole('button', { name: '次へ' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'みんなの話を聞く' })).toBeEnabled();
 
   // あなたの吹き出しは右、CPU の吹き出しは左に寄る
   const list = (await chat(page).boundingBox())!;

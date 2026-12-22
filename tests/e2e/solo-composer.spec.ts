@@ -51,61 +51,82 @@ async function swipe(page: Page, dx: number) {
 /** 同じスクロールの位置で測る（スクロールしないので、画面の外でもよい）。 */
 const box = async (l: Locator) => (await l.boundingBox())!;
 
-test('あなたの番は、議論の枠が手入力の欄のすぐ上に浮かび、その下にいまの状況を出す（UX-10）', async ({
-  page,
-}) => {
+test('議論と操作が1画面に収まり、議論の枠は入力のすぐ上にある（UX-10・UX-11）', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 760 });
   await start(page, 'composer-text');
-  const talk = page.getByRole('region', { name: '発言する' });
-  const chat = talk.getByRole('region', { name: '議論' });
+  const status = page.getByRole('region', { name: 'いまの状況' });
+  await expect(status).toContainText('1日目・議論');
+  await expect(status).toContainText('1/3ラウンド');
+  await expect(status).toContainText('あなたは人狼');
+  const chat = page.getByRole('region', { name: '議論', exact: true });
   await expect(chat).toHaveCount(1);
-  await expect(page.getByRole('region', { name: '議論' })).toHaveCount(1);
-  // 枠の下に、日目・ラウンドとあなたの役職
-  const frame = page.locator('[data-at="text"]');
-  await expect(frame).toContainText('1日目・議論（1/3ラウンド）');
-  await expect(frame).toContainText('あなたは人狼');
-  // 枠は入力欄のすぐ上
+  const talk = page.getByRole('region', { name: '発言する' });
   const input = talk.getByRole('textbox', { name: '自由に発言する' });
-  const [f, i] = await Promise.all([box(frame), box(input)]);
+  // ページを送らなくても、状況から「みんなの話を聞く」までが見える
+  await expect(status).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('button', { name: 'みんなの話を聞く' })).toBeInViewport({ ratio: 1 });
+  const [f, i] = await Promise.all([box(chat), box(input)]);
   expect(f.y + f.height).toBeLessThanOrEqual(i.y + 1);
   expect(i.y - (f.y + f.height)).toBeLessThan(40);
-  // 書いて送ると、浮かんだ枠に出る
+  expect(f.height).toBeGreaterThan(200);
+  // 書いて送ると、すぐ上の枠に出る
   await input.fill('よろしくお願いします');
   await talk.getByRole('button', { name: '送る' }).click();
   await expect(chat.getByRole('list', { name: '議論のログ' })).toContainText('よろしくお願いします');
   await expectNoA11yViolations(page);
 });
 
-test('声で話すときは、議論の枠が座席マップ（声の入力）のすぐ上に移る（UX-10）', async ({ page }) => {
+test('声で話すときは、手入力の代わりに座席マップが議論の枠の下に出る（UX-10）', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 760 });
   await start(page, 'composer-voice');
   await page.getByRole('button', { name: '声で話す' }).click();
   const panel = page.getByRole('region', { name: '声で話す' });
   await expect(panel.getByRole('button', { name: /押して話す/ })).toBeEnabled();
-  await expect(panel.getByRole('region', { name: '議論' })).toHaveCount(1);
-  await expect(
-    page.getByRole('region', { name: '発言する' }).getByRole('region', { name: '議論' }),
-  ).toHaveCount(0);
-  const frame = page.locator('[data-at="voice"]');
-  await expect(frame).toContainText('1日目・議論（1/3ラウンド）');
-  const [f, mic] = await Promise.all([box(frame), box(panel.getByRole('button', { name: /押して話す/ }))]);
+  await expect(page.getByRole('textbox', { name: '自由に発言する' })).toHaveCount(0);
+  const [f, mic] = await Promise.all([
+    box(page.getByRole('region', { name: '議論', exact: true })),
+    box(panel.getByRole('button', { name: /押して話す/ })),
+  ]);
   expect(f.y + f.height).toBeLessThanOrEqual(mic.y);
-  // やめると手入力の欄の上へ戻る
+  // やめると手入力の欄へ戻る
   await page.getByRole('button', { name: '声で話すのをやめる' }).click();
-  await expect(page.locator('[data-at="text"]')).toHaveCount(1);
+  await expect(page.getByRole('textbox', { name: '自由に発言する' })).toBeVisible();
   await expectNoA11yViolations(page);
 });
 
-test('「投票へ」は左、「次へ」は右に広く並ぶ（UX-10）', async ({ page }) => {
+test('「投票へ」は左、「みんなの話を聞く」は右に広く並ぶ（UX-10）', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 760 });
   await start(page, 'composer-advance');
   const [next, vote] = await Promise.all([
-    box(page.getByRole('button', { name: '次へ' })),
+    box(page.getByRole('button', { name: 'みんなの話を聞く' })),
     box(page.getByRole('button', { name: '投票へ' })),
   ]);
   expect(vote.x + vote.width).toBeLessThanOrEqual(next.x);
   expect(next.width).toBeGreaterThan(vote.width * 1.5);
   expect(Math.abs(next.y - vote.y)).toBeLessThan(2);
+});
+
+test('顔を押すとその人の発言と操作が出て、名乗りは上のまとめに残る（UX-11）', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 760 });
+  await start(page, 'composer-person');
+  await page.getByRole('button', { name: 'CO', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '占い師' }).click();
+  const summary = page.getByRole('button', { name: /村のようす/ });
+  await expect(summary).toContainText('占い師CO あなた');
+  await summary.click();
+  const about = page.getByRole('dialog', { name: '村のようす' });
+  await expect(about.getByRole('list', { name: '名乗っている人' })).toContainText('占い師CO あなた');
+  await expect(about.getByRole('list', { name: '役職の人数' })).toContainText('人狼 2人');
+  await expectNoA11yViolations(page);
+  await about.getByRole('button', { name: '閉じる' }).click();
+
+  await page.getByRole('list', { name: 'プレイヤー' }).getByRole('button', { name: 'レン' }).click();
+  const person = page.getByRole('dialog', { name: 'レン' });
+  await expect(person).toContainText('きょうの発言');
+  await expectNoA11yViolations(page);
+  await person.getByRole('button', { name: '疑う' }).click();
+  await expect(person).toHaveCount(0);
+  await expect(page.getByRole('list', { name: '議論のログ' })).toContainText('レンさんが怪しいと思います');
 });
 
 test('ソロの対戦の間だけ、ページの跳ね返りを止める（UX-10）', async ({ page }) => {
@@ -123,7 +144,7 @@ test('プレイ画面・盤面・ログは同じボタンで行き来でき、�
   await start(page, 'composer-switch');
   const id = 'composer-switch';
   const nav = page.getByRole('navigation', { name: '画面の切り替え' });
-  await expect(nav.getByRole('link')).toHaveText(['盤面へ →（左へスワイプ）', 'ログ']);
+  await expect(nav.getByRole('link')).toHaveText(['盤面', 'ログ']);
 
   await nav.getByRole('link', { name: 'ログ' }).click();
   await expect(page).toHaveURL(new RegExp(`#/game/${id}/log$`));
@@ -134,7 +155,7 @@ test('プレイ画面・盤面・ログは同じボタンで行き来でき、�
   await swipe(page, 200);
   await expect(page).toHaveURL(new RegExp(`#/solo/${id}$`));
 
-  await nav.getByRole('link', { name: /^盤面へ/ }).click();
+  await nav.getByRole('link', { name: '盤面' }).click();
   await expect(page).toHaveURL(new RegExp(`#/game/${id}/board$`));
   await expect(nav.getByRole('link')).toHaveText(['← プレイ画面へ（右へスワイプ）', 'ログ']);
   await nav.getByRole('link', { name: 'ログ' }).click();

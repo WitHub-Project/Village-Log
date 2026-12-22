@@ -85,7 +85,8 @@ describe('ランダムな CPU で1,000ゲーム', () => {
     }
     expect(village).toBeGreaterThan(0);
     expect(village).toBeLessThan(1000);
-  });
+    // 網羅率を測りながらだと、端末によって既定の5秒を超える
+  }, 60_000);
 });
 
 describe('進行', () => {

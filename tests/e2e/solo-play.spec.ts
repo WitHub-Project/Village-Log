@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { putRecords } from './db';
-import { expectNoA11yViolations } from './fixtures';
+import { choose, expectNoA11yViolations } from './fixtures';
 
 const content = <T>(name: string) =>
   JSON.parse(readFileSync(new URL(`../../content/${name}`, import.meta.url), 'utf8')) as T;
@@ -36,7 +36,9 @@ async function seed(page: Page, id: string, patch: Record<string, unknown> = {})
 
 const chat = (page: Page) => page.getByRole('list', { name: '議論のログ' });
 
-test('ソロの対戦: 定型ボタン・自由入力・次へ・再読み込みから再開・投票へ（UI-05）', async ({ page }) => {
+test('ソロの対戦: 定型ボタン・自由入力・みんなの話を聞く・再読み込みから再開・投票へ（UI-05）', async ({
+  page,
+}) => {
   test.setTimeout(90_000);
   await seed(page, 'e2e-play');
   const status = page.getByRole('region', { name: 'いまの状況' });
@@ -58,10 +60,10 @@ test('ソロの対戦: 定型ボタン・自由入力・次へ・再読み込み
   await expect(report).toBeEnabled();
   await report.click();
   await expect(chat(page)).toContainText(/占いの結果、.+さんは(白|黒)でした/);
-  await expect(page.getByRole('button', { name: '結果報告' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: /^結果報告/ })).toHaveCount(0);
 
-  // 〇〇を疑う（対象はタップで選ぶ）
-  await page.getByRole('button', { name: '〇〇を疑う' }).click();
+  // 疑う（対象はタップで選ぶ）
+  await page.getByRole('button', { name: '疑う', exact: true }).click();
   await page.getByRole('dialog', { name: '誰を疑う？' }).getByRole('button', { name: 'レン' }).click();
   await expect(chat(page)).toContainText('レンさんが怪しいと思います');
 
@@ -70,11 +72,11 @@ test('ソロの対戦: 定型ボタン・自由入力・次へ・再読み込み
   await page.getByRole('button', { name: '送る' }).click();
   await expect(chat(page)).toContainText('タクさんに投票します');
 
-  // 次へ: CPU が話す
+  // みんなの話を聞く: CPU が話す
   const before = await chat(page).getByRole('listitem').count();
-  await page.getByRole('button', { name: '次へ' }).click();
+  await page.getByRole('button', { name: 'みんなの話を聞く' }).click();
   await expect.poll(() => chat(page).getByRole('listitem').count()).toBeGreaterThan(before);
-  await expect(page.getByRole('button', { name: '次へ' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'みんなの話を聞く' })).toBeEnabled();
   const lines = await chat(page).getByRole('listitem').count();
 
   // 再読み込みしても、保存した進行から続く
@@ -88,7 +90,7 @@ test('ソロの対戦: 定型ボタン・自由入力・次へ・再読み込み
   const vote = page.getByRole('region', { name: '投票する人を選ぶ' });
   await expect(vote).toBeVisible();
   await expectNoA11yViolations(page);
-  await vote.getByRole('button').first().click();
+  await choose(page, '投票する人を選ぶ');
   await expect(
     page.getByRole('region', { name: /を選ぶ$/ }).or(status.filter({ hasText: '2日目' })),
   ).toBeVisible();
@@ -110,7 +112,7 @@ test('CPU のセリフは1.5秒おきに1件ずつ出る', async ({ page }) => {
     const list = document.querySelector('[aria-label="議論のログ"]')!;
     new MutationObserver(() => w.arrivals.push(performance.now())).observe(list, { childList: true });
   });
-  await page.getByRole('button', { name: '次へ' }).click();
+  await page.getByRole('button', { name: 'みんなの話を聞く' }).click();
   await expect
     .poll(() => page.evaluate(() => (window as unknown as { arrivals: number[] }).arrivals.length), {
       timeout: 30_000,

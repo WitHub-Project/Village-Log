@@ -12,6 +12,9 @@ import { REAL_ROLES, roleLabel } from '@app/real/setup';
 import { Button, ChatLog, Sheet, Tag } from '../components';
 import { SeatMap } from '../components/SeatMap';
 import { SpeechSetup } from '../components/SpeechSetup';
+import { GameFrame, GameHead, HeadButton } from '../components/GameFrame';
+import { Icon } from '../components/Icon';
+import g from '../components/game.module.css';
 import { Page } from './Page';
 import s from './play.module.css';
 
@@ -66,6 +69,8 @@ function Table({
 }) {
   const [screen, setScreen] = useState<RealScreen>(play.screen.value);
   const [manual, setManual] = useState<Manual | undefined>();
+  /** 開いているシート: 手で記録するものを選ぶ・この画面の設定。 */
+  const [sheet, setSheet] = useState<'manual' | 'settings' | undefined>();
   useEffect(() => play.screen.subscribe(setScreen), [play]);
   useEffect(() => {
     play.setOnScreen(true);
@@ -75,25 +80,48 @@ function Table({
   const voiceOff = screen.light || !screen.voice || screen.speech.kind !== 'ready';
   const run = (f: () => Promise<void>) => void f().catch(() => undefined);
   const gid = encodeURIComponent(id);
+  const canVoice = !screen.light && screen.speech.kind !== 'failed';
+  const manualButtons = (
+    <div class={s['manual']} role="group" aria-label="手入力">
+      {(Object.keys(MANUAL_LABEL) as Manual[]).map((k) => (
+        <Button
+          key={k}
+          variant="ghost"
+          onClick={() => {
+            setSheet(undefined);
+            setManual(k);
+          }}
+        >
+          {MANUAL_LABEL[k]}
+        </Button>
+      ))}
+    </div>
+  );
   const last = [...v.lines].reverse().find((l) => l.speaker && l.name !== '手入力');
 
   return (
-    <Page title="リアルの村">
+    <GameFrame title="リアルの村">
       <div class={s['table']} data-dim={screen.dim ? 'true' : undefined}>
-        <nav aria-label="画面の切り替え" class={s['switch']}>
-          <Link href={`/game/${gid}/board`}>盤面</Link>
-          <Link href={`/game/${gid}/log`}>ログ</Link>
-          <Link href={`/game/${gid}/review`}>ゲームを終える（役職を入れて振り返る）</Link>
-        </nav>
-        <section class={s['status']} aria-label="いまの状況">
-          <span>{screen.title}</span>
-          {screen.mode === 'recorder' ? <Tag>記録係</Tag> : <Tag>支援</Tag>}
-          {v.recording && (
-            <span role="status" class={s['muted']}>
+        <GameHead
+          links={[
+            { href: `/game/${gid}/board`, label: '盤面', icon: 'board' },
+            { href: `/game/${gid}/log`, label: 'ログ', icon: 'log' },
+          ]}
+          end={
+            <HeadButton icon="settings" onClick={() => setSheet('settings')}>
+              設定
+            </HeadButton>
+          }
+        >
+          <strong>{screen.title}</strong>
+          {v.recording ? (
+            <span role="status" class={g['muted']}>
               端末内で処理中・保存しません
             </span>
+          ) : (
+            <span class={g['muted']}>{screen.mode === 'recorder' ? '記録係' : '支援'}</span>
           )}
-        </section>
+        </GameHead>
 
         {(v.pending.length > 0 || v.undoable.length > 0) && (
           <section aria-label="確認待ち" class={s['pendingList']}>
@@ -126,7 +154,7 @@ function Table({
             </Button>
           </section>
         )}
-        <section aria-label="通知" aria-live="polite" class={s['notices']}>
+        <section aria-label="通知" aria-live="polite" class={s['notices']} tabIndex={0}>
           {screen.noticeText && (
             <p role="alert" class={s['mishear']}>
               {screen.noticeText}
@@ -142,25 +170,27 @@ function Table({
           ))}
         </section>
 
-        <SeatMap
-          seats={screen.seats}
-          players={screen.players}
-          next={v.next}
-          recording={v.recording}
-          speaker={v.speaker}
-          awaitingSpeaker={v.awaitingSpeaker}
-          voiceOff={voiceOff}
-          rotation={screen.rotation}
-          onHold={(on) => play.hold(on)}
-          {...(last
-            ? { lastCard: { text: last.text, ...(last.speaker ? { speaker: last.speaker } : {}) } }
-            : {})}
-          onStart={(sp) => play.press(sp)}
-          onSpeaker={(sp) => play.setSpeaker(sp)}
-          onEnd={() => play.release()}
-          onAssign={(seat) => play.assign(seat)}
-          onReassign={(seat) => last && play.reassign(last.id, seat)}
-        />
+        <div class={s['seats']}>
+          <SeatMap
+            seats={screen.seats}
+            players={screen.players}
+            next={v.next}
+            recording={v.recording}
+            speaker={v.speaker}
+            awaitingSpeaker={v.awaitingSpeaker}
+            voiceOff={voiceOff}
+            rotation={screen.rotation}
+            onHold={(on) => play.hold(on)}
+            {...(last
+              ? { lastCard: { text: last.text, ...(last.speaker ? { speaker: last.speaker } : {}) } }
+              : {})}
+            onStart={(sp) => play.press(sp)}
+            onSpeaker={(sp) => play.setSpeaker(sp)}
+            onEnd={() => play.release()}
+            onAssign={(seat) => play.assign(seat)}
+            onReassign={(seat) => last && play.reassign(last.id, seat)}
+          />
+        </div>
         {v.awaitingSpeaker && <p class={s['muted']}>話した人の席をタップしてください。</p>}
 
         <section aria-label="記録" class={s['realLog']} tabIndex={0}>
@@ -181,19 +211,54 @@ function Table({
           ) : screen.speech.kind === 'failed' ? (
             <p class={s['muted']}>音声入力は使えません（{screen.speech.error}）。手入力で記録できます。</p>
           ) : (
-            <>
-              <label class={s['toggle']}>
-                <input
-                  type="checkbox"
-                  checked={screen.voice}
-                  onChange={(e) => run(() => play.setVoice(e.currentTarget.checked))}
-                />
-                音声入力
-              </label>
-              {screen.voice && (
-                <SpeechSetup state={screen.speech} onPrepare={() => run(() => play.prepareVoice())} />
-              )}
-            </>
+            screen.voice && (
+              <SpeechSetup state={screen.speech} onPrepare={() => run(() => play.prepareVoice())} />
+            )
+          )}
+          {/* 声が使えないときは、手入力をすぐ押せる所に並べる（使えるときは「手で記録」から） */}
+          {voiceOff && manualButtons}
+          <Link href={`/game/${gid}/review`} class={s['endLink']}>
+            ゲームを終える（役職を入れて振り返る）
+          </Link>
+        </section>
+
+        <div class={`${g['dock']} ${g['dockSticky']}`}>
+          <div class={voiceOff ? g['stack'] : g['advance']}>
+            {!voiceOff && (
+              <Button aria-haspopup="dialog" onClick={() => setSheet('manual')}>
+                <Icon name="pen" size={20} /> 手で記録
+              </Button>
+            )}
+            <Button variant="primary" onClick={() => run(() => play.advance())}>
+              {screen.advanceLabel}
+            </Button>
+          </div>
+        </div>
+      </div>
+      <ManualSheet
+        key={manual ?? 'none'}
+        kind={manual}
+        screen={screen}
+        onClose={() => setManual(undefined)}
+        onSubmit={(m) => {
+          setManual(undefined);
+          run(() => play.manual(m));
+        }}
+      />
+      <Sheet open={sheet === 'manual'} title="手で記録する" onClose={() => setSheet(undefined)}>
+        {manualButtons}
+      </Sheet>
+      <Sheet open={sheet === 'settings'} title="この画面の設定" onClose={() => setSheet(undefined)}>
+        <div class={g['stack']}>
+          {canVoice && (
+            <label class={s['toggle']}>
+              <input
+                type="checkbox"
+                checked={screen.voice}
+                onChange={(e) => run(() => play.setVoice(e.currentTarget.checked))}
+              />
+              音声入力
+            </label>
           )}
           {screen.rotationState !== 'unsupported' && (
             <label class={s['toggle']}>
@@ -216,29 +281,10 @@ function Table({
             />
             最低輝度（通知のほかを暗くする）
           </label>
-          <div class={s['buttons']} role="group" aria-label="手入力">
-            {(Object.keys(MANUAL_LABEL) as Manual[]).map((k) => (
-              <Button key={k} variant="ghost" onClick={() => setManual(k)}>
-                {MANUAL_LABEL[k]}
-              </Button>
-            ))}
-          </div>
-          <Button variant="primary" onClick={() => run(() => play.advance())}>
-            {screen.advanceLabel}
-          </Button>
-        </section>
-      </div>
-      <ManualSheet
-        key={manual ?? 'none'}
-        kind={manual}
-        screen={screen}
-        onClose={() => setManual(undefined)}
-        onSubmit={(m) => {
-          setManual(undefined);
-          run(() => play.manual(m));
-        }}
-      />
-    </Page>
+          <Button onClick={() => setSheet(undefined)}>閉じる</Button>
+        </div>
+      </Sheet>
+    </GameFrame>
   );
 }
 

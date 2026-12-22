@@ -3,7 +3,7 @@ import { putRecords } from '../db';
 import { expectNoA11yViolations } from '../fixtures';
 
 /**
- * 主な流れ（UI-11）: ホーム → ソロの設定 → 対戦（発言・次へ）→ 投票 → 夜 → 決着 → 振り返り。
+ * 主な流れ（UI-11）: ホーム → ソロの設定 → 対戦（発言・みんなの話を聞く）→ 投票 → 夜 → 決着 → 振り返り。
  * 途中で再読み込みして、ホームの「続きから」で戻る。固定シードと短い表示間隔（画面テストのビルドだけの設定）。
  */
 const status = (page: Page) => page.getByRole('region', { name: 'いまの状況' });
@@ -15,13 +15,19 @@ async function playUntil(page: Page, done: () => Promise<boolean>) {
     if (await ended.isVisible()) return;
     const vote = page.getByRole('region', { name: '投票する人を選ぶ' });
     const night = page.getByRole('region', { name: /(占う|守る|襲撃する)人を選ぶ/ });
-    const next = page.getByRole('button', { name: '次へ' });
+    const next = page.getByRole('button', { name: 'みんなの話を聞く' });
     // 進行中（ボタンが止まっている）あいだに画面が変わることがあるので、押せるものだけを短い待ちで押す
-    const target = (await vote.isVisible())
-      ? vote.getByRole('button').first()
-      : (await night.isVisible())
-        ? night.getByRole('button').first()
-        : next;
+    const morning = page.getByRole('button', { name: /日目の議論へ$/ });
+    const decide = page.getByRole('button', { name: /さん(に投票する|を占う|を守る|を襲う)$/ });
+    const target = (await morning.isVisible())
+      ? morning
+      : (await decide.isVisible())
+        ? decide
+        : (await vote.isVisible())
+          ? vote.getByRole('button').first()
+          : (await night.isVisible())
+            ? night.getByRole('button').first()
+            : next;
     if ((await target.isVisible()) && (await target.isEnabled({ timeout: 500 }).catch(() => false)))
       await target.click({ timeout: 2_000 }).catch(() => undefined);
     await page.waitForTimeout(50);
@@ -41,11 +47,12 @@ test('ソロ1戦: 設定 → 対戦 → 投票 → 夜 → 決着 → 振り返�
   // 設定
   await page.getByRole('link', { name: /一人で遊ぶ/ }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('ソロの設定');
-  await page.getByRole('combobox', { name: '構成' }).selectOption('v9');
+  await page.getByRole('radio', { name: '9人村' }).check();
   await page.getByRole('combobox', { name: 'あなたの役職' }).selectOption('seer');
+  await page.getByText('くわしい設定').click();
   await page.getByRole('combobox', { name: '1日の議論（ラウンド）' }).selectOption('3');
   await expectNoA11yViolations(page);
-  await page.getByRole('button', { name: 'この設定で始める' }).click();
+  await page.getByRole('button', { name: '9人村で始める' }).click();
 
   // 対戦: CO と結果報告、次へ
   await expect(status(page)).toContainText('1日目・議論');

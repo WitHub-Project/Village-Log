@@ -32,7 +32,7 @@ async function start(page: Page, id: string, mode: 'practice' | 'battle') {
   await expect(page.getByRole('region', { name: 'いまの状況' })).toContainText('1日目・議論');
 }
 
-test('練習モードは発言アドバイスを3件まで下に重ねて出し、議論が進むと選び直す（ADV-08）', async ({
+test('練習モードは発言アドバイスを先頭の1件と、押すと残り（3件まで）を出し、議論が進むと選び直す（ADV-08）', async ({
   page,
 }) => {
   await start(page, 'adv-practice', 'practice');
@@ -47,13 +47,18 @@ test('練習モードは発言アドバイスを3件まで下に重ねて出し�
     expect(t).toMatch(/^(聞く|整理する|主張する) /);
     expect(t).not.toMatch(/\{[^}]+\}/);
   }
+  if (n > 1) {
+    await expect(items.nth(1)).toBeHidden();
+    await advice.getByRole('button', { name: `ほか${n - 1}件` }).click();
+    await expect(items.nth(1)).toBeVisible();
+  }
   await expectNoA11yViolations(page);
 
   const before = (await items.allTextContents()).join('|');
   await page.getByRole('button', { name: 'CO', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: '占い師' }).click();
   await page.getByRole('button', { name: /^結果報告（/ }).click();
-  await page.getByRole('button', { name: '次へ' }).click();
+  await page.getByRole('button', { name: 'みんなの話を聞く' }).click();
   await expect.poll(async () => (await items.allTextContents()).join('|')).not.toBe(before);
 
   // 投票のあいだは出さない
@@ -64,7 +69,7 @@ test('練習モードは発言アドバイスを3件まで下に重ねて出し�
 
 test('対戦モードではアドバイスを出さない', async ({ page }) => {
   await start(page, 'adv-battle', 'battle');
-  await expect(page.getByRole('button', { name: '次へ' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'みんなの話を聞く' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'アドバイス' })).toHaveCount(0);
 });
 

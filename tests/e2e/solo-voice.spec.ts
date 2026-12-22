@@ -12,7 +12,8 @@ const seg = (text: string) => ({ text, confidence: 0.95, startMs: 0, endMs: 900 
 const say = (text: string) => ({ segments: [seg(text)], final: seg(text) });
 const mid = async (page: Page, name: RegExp) => {
   await page.getByRole('button', { name: /押して話す/ }).scrollIntoViewIfNeeded();
-  const b = (await page.getByRole('button', { name }).boundingBox())!;
+  const panel = page.getByRole('region', { name: '声で話す' });
+  const b = (await panel.getByRole('button', { name }).boundingBox())!;
   return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
 };
 

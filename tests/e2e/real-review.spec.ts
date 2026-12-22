@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { storedSetting } from './db';
-import { expectNoA11yViolations } from './fixtures';
+import { expectNoA11yViolations, record } from './fixtures';
 
 const NAMES = ['たく', 'あや', 'けん', 'みお', 'りく', 'ゆい', 'そう', 'はる', 'なな'];
 const ROLES: Record<string, string> = {
@@ -16,7 +16,7 @@ const ROLES: Record<string, string> = {
 };
 
 async function manual(page: Page, kind: string, fields: [string, string][]) {
-  await page.getByRole('group', { name: '手入力' }).getByRole('button', { name: kind }).click();
+  await record(page, kind);
   const sheet = page.getByRole('dialog', { name: `${kind}を記録する` });
   for (const [label, value] of fields)
     await sheet.getByRole('combobox', { name: label }).selectOption({ label: value });
