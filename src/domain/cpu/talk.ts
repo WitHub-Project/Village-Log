@@ -82,6 +82,10 @@ const SUSPECTS_SECOND: ReadonlySet<string> = new Set(['L-101', 'L-153', 'L-154']
 /** {対象} を本物の占い師だと言うセット。 */
 const TRUSTS_SEER: ReadonlySet<string> = new Set(['L-201', 'L-204', 'L-205', 'L-206', 'L-207']);
 
+/** {対象} を本物の占い師だと言うセットと、偽物だと言うセット。 */
+const CALLS_SEER_REAL: ReadonlySet<string> = new Set([...TRUSTS_SEER, 'L-104', 'L-155']);
+const CALLS_SEER_FAKE: ReadonlySet<string> = new Set(['L-066', 'L-113', 'L-114', 'L-202', 'L-209']);
+
 /** 話しかけた相手。返事と反応は言われた相手、質問とあなたへの反応は名前を出した人。 */
 export function addresseeOf(intent: CpuIntent, set: CpuLineSet, line: ChosenLine): PlayerId | undefined {
   if (intent.reply) return intent.reply.from;
@@ -164,6 +168,8 @@ export interface TalkMemory extends Conversation {
   readonly used: ReadonlyMap<string, number>;
   /** 人 → きょう言い返した数。 */
   readonly objections: ReadonlyMap<PlayerId, number>;
+  /** 人 → 本物だと言った占い師（最後に言った人。日をまたいでも覚えている）。偽物だと言ったら消える。 */
+  readonly vouches: ReadonlyMap<PlayerId, PlayerId>;
   /** 2人 → きょうの言い合いの数。 */
   readonly exchanges: ReadonlyMap<string, number>;
 }
@@ -178,6 +184,7 @@ export function emptyMemory(day: number, before?: TalkMemory): TalkMemory {
     said: new Set(),
     used: before?.used ?? new Map(),
     objections: new Map(),
+    vouches: before?.vouches ?? new Map(),
     exchanges: new Map(),
   };
 }
@@ -284,6 +291,16 @@ export function hear(memory: TalkMemory, heard: Heard): TalkMemory {
       objections = bump(objections, speaker);
     }
   }
+  const vouches = new Map(memory.vouches);
+  const [who] = u?.line.mentions ?? [];
+  if (setId !== undefined && who !== undefined) {
+    if (CALLS_SEER_REAL.has(setId)) vouches.set(speaker, who);
+    else if (CALLS_SEER_FAKE.has(setId) && vouches.get(speaker) === who) vouches.delete(speaker);
+  }
+  // 自分に黒を出した占い師は、もう本物と思わない
+  for (const f of facts)
+    if (f.kind === 'divine' && f.result === 'black' && vouches.get(f.target) === f.by)
+      vouches.delete(f.target);
   const asked = setId === 'L-279' && u?.to !== undefined ? bump(flow.asked, u.to) : flow.asked;
   if (cue.to !== undefined) exchanges = bump(exchanges, pairOf(speaker, cue.to));
 
@@ -317,6 +334,7 @@ export function hear(memory: TalkMemory, heard: Heard): TalkMemory {
     said,
     used,
     objections,
+    vouches,
     exchanges,
   };
 }
@@ -416,7 +434,7 @@ function lazyView(cpu: CpuSeat, make: () => CpuView): CpuView {
 }
 
 function contexts(
-  input: Pick<TalkInput, 'board' | 'regulation' | 'view' | 'difficulty' | 'rngOf' | 'table'>,
+  input: Pick<TalkInput, 'board' | 'regulation' | 'memory' | 'view' | 'difficulty' | 'rngOf' | 'table'>,
 ): (cpu: CpuSeat) => PolicyContext {
   let table = input.table;
   const made = new Map<PlayerId, PolicyContext>();
@@ -424,6 +442,7 @@ function contexts(
     let ctx = made.get(cpu.id);
     if (!ctx) {
       const difficulty = cpu.difficulty ?? input.difficulty;
+      const vouched = input.memory.vouches.get(cpu.id);
       ctx = {
         board: input.board,
         regulation: input.regulation,
@@ -432,7 +451,7 @@ function contexts(
             input.board,
             input.regulation,
             cpu.knowledge,
-            { ...input.view, ...(difficulty ? { difficulty } : {}) },
+            { ...input.view, ...(difficulty ? { difficulty } : {}), ...(vouched ? { vouched } : {}) },
             (table ??= buildTable(premisesOf(input.board), input.regulation)),
           ),
         ),

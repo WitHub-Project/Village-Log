@@ -213,6 +213,29 @@ describe('聞いたことの記憶', () => {
     expect(threadUrgency(m, m.threads[0]!)).toBe(3);
     expect(threadUrgency({ ...m, used: new Map([['L-170', m.total]]) }, m.threads[0]!)).toBeCloseTo(0.9, 12);
   });
+  it('本物だと言った占い師を、日をまたいで覚えている。偽物だと言うか、自分に黒を出されたら忘れる（CPU-17）', () => {
+    const says = (m: TalkMemory, speaker: PlayerId, setId: string, about: PlayerId) =>
+      hear(m, {
+        speaker,
+        facts: [],
+        utterance: {
+          speaker,
+          intent: { self: speaker, mustSpeak: false, category: 'truthAnalysis', utterance: 'truthAnalysis' },
+          line: { setId, lineId: `${setId}-A`, text: '', mentions: [about], utterance: 'truthAnalysis' },
+          facts: [],
+        },
+      });
+    const m = says(emptyMemory(1), P.G, 'L-201', P.A);
+    expect(m.vouches.get(P.G)).toBe(P.A);
+    expect(emptyMemory(2, m).vouches.get(P.G)).toBe(P.A);
+    // ほかの人を偽物だと言っても変わらない
+    expect(says(m, P.G, 'L-202', P.F).vouches.get(P.G)).toBe(P.A);
+    expect(says(m, P.G, 'L-202', P.A).vouches.has(P.G)).toBe(false);
+    expect(says(m, P.G, 'L-155', P.F).vouches.get(P.G)).toBe(P.F);
+    const black = (by: PlayerId): Fact => ({ kind: 'divine', day: 1, by, target: P.G, result: 'black' });
+    expect(heard(m, P.A, [black(P.A)]).vouches.has(P.G)).toBe(false);
+    expect(heard(m, P.F, [black(P.F)]).vouches.get(P.G)).toBe(P.A);
+  });
   it('次の日は、返していないことを忘れ、使った言い回しだけ覚えている', () => {
     const m = { ...heard(emptyMemory(1), P.A, [rel(P.A, P.H, 'suspect')]), used: new Map([['L-047', 1]]) };
     expect(emptyMemory(2, m)).toMatchObject({ day: 2, talks: 0, total: 1, threads: [], used: m.used });

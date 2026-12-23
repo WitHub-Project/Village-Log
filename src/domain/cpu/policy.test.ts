@@ -120,6 +120,13 @@ describe('投票（役職×場面）', () => {
     const wolf = c.view.truth.result.wolf;
     for (const p of players) if (p !== F && p !== v) expect(wolf[v]!).toBeLessThanOrEqual(wolf[p]! + 1e-9);
   });
+  it('狂人は、本物だと言った占い師には入れない（ほかに入れる人がいれば。CPU-17）', () => {
+    const c = ctx(F, seerCo);
+    const v = chooseVote(c)!;
+    const said = { ...c, view: { ...c.view, vouched: v } };
+    expect(chooseVote(said)).not.toBe(v);
+    expect(chooseVote(said, [], [v])).toBe(v);
+  });
   it('決選は候補の中から', () => {
     expect(chooseVote(ctx(G, seerCo), [], [B, C])).toMatch(/^[BC]$/);
   });

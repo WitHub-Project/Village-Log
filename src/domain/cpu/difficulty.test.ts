@@ -221,6 +221,9 @@ describe('票の入れ方の違い', () => {
       { by: C, target: H },
     ];
     for (let s = 0; s < 10; s++) expect(chooseVote(ctx(G, [], 'easy', s), ballots)).toBe(I);
+    // 本物だと言った占い師への票には、つられない（CPU-17）
+    const c = ctx(G, [], 'easy');
+    expect(chooseVote({ ...c, view: { ...c.view, vouched: I } }, ballots)).toBe(H);
   });
 });
 

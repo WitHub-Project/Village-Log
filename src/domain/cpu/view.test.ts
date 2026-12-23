@@ -62,6 +62,20 @@ describe('CPU の見立て', () => {
     const target = (r as { target: PlayerId }).target;
     expect(v.truth.result.wolf[target]).toBe(0);
   });
+  it('本物だと言った占い師は疑いにくくなる。確定した黒には勝てない（CPU-17）', () => {
+    const b = boardOf(players, [...facts, { kind: 'co', day: 1, by: w1, role: 'seer' }]);
+    for (const difficulty of ['easy', 'normal', 'hard'] as const) {
+      const opts = { features: R, difficulty };
+      const plain = cpuView(b, nine, secrets.knowledge[villager]!, opts);
+      const v = cpuView(b, nine, secrets.knowledge[villager]!, { ...opts, vouched: w1 });
+      expect(v.vouched).toBe(w1);
+      expect(v.truth.result.wolf[w1]!).toBeLessThan(plain.truth.result.wolf[w1]! * 0.6);
+      expect(v.truth.claimTruth.seer[w1]!).toBeGreaterThan(plain.truth.claimTruth.seer[w1]!);
+      // 仲間を知っている人狼の見立てでは、黒のまま
+      const mate = cpuView(b, nine, secrets.knowledge[w2]!, { ...opts, vouched: w1 });
+      expect(mate.truth.result.wolf[w1]).toBe(1);
+    }
+  });
   it('初級は特徴を使わない', () => {
     const b = boardOf(players, [
       ...facts,

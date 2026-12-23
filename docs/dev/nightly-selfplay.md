@@ -36,7 +36,7 @@ $RUN eval/selfplay/cli.ts --games 20          # 動くことの確かめ
 $RUN eval/selfplay/cli.ts --games 1000 --preset all --difficulty all --seed nightly --assert --out /tmp/before.json | tee /tmp/before.md
 ```
 
-- 8構成（5〜12人村）×3難易度で24,000戦。CPU が4つの環境で10分ほど
+- 8構成（5〜12人村）×3難易度で24,000戦。CPU が4つの環境で10〜15分ほど
 - `--seed nightly` は日本時間の日付から決まる。同じ日なら、直した後も同じ対戦になる
 - 破綻（止まる・例外・必ず話すはずの文がない）が1件でもあれば失敗する。**破綻はほかのどれよりも先に直す**。表の下にシードと内容が出る
 - 9人村・12人村の村の勝率が35〜65%から外れても失敗する

@@ -296,13 +296,14 @@ export const AGREE_JUDGES: Readonly<Record<string, Judge>> = {
       : null;
   },
   'L-104': (s) => {
+    if (claimedRole(s) === 'seer') return null;
     // 直前の人が信じると言った占い師（「わたしも〇〇さんを」）
     if (s.cue?.about !== undefined)
-      return s.cue.about !== selfOf(s) && (s.view.truth.claimTruth.seer[s.cue.about] ?? 0) >= 0.5
+      return s.cue.about !== selfOf(s) && (seen(s).claimTruth.seer[s.cue.about] ?? 0) >= 0.5
         ? yes(0.7, { target: s.cue.about })
         : null;
     const t = target(s);
-    return t !== undefined && (s.view.truth.claimTruth.seer[t] ?? 0) >= 0.6 ? yes(0.7) : null;
+    return t !== undefined && (seen(s).claimTruth.seer[t] ?? 0) >= 0.6 ? yes(0.7) : null;
   },
   'L-105': () => yes(0.15),
   'L-106': (s) => (s.cue?.act === 'summarize' ? yes(0.5) : null),

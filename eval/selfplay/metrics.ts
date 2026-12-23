@@ -42,6 +42,22 @@ export const METRICS: readonly MetricDef[] = [
   rate('falseLine', '場面と食い違う発言', '会話', 'falseLine', 'lines', 'lower'),
   rate('offTopic', '質問とかみ合わない答え', '会話', 'offTopic', 'topicAnswers', 'lower'),
   rate('doubted', '偽物と見た人の結果を白・黒として話す', '会話', 'doubtedResults', 'resultTalks', 'lower'),
+  rate(
+    'backtrack',
+    '本物だと言った占い師を、同じ日に疑う・投票する',
+    '会話',
+    'backtracks',
+    'vouchers',
+    'lower',
+  ),
+  rate(
+    'switchReal',
+    '前に本物だと言った占い師と別の人を、理由を言わずに本物だと言う',
+    '会話',
+    'switchReal',
+    'realAgain',
+    'lower',
+  ),
   rate('pileOn', '同じ人への質問の重なり', '会話', 'pileOn', 'questions', 'lower'),
   rate('talk', '1人1ラウンドあたりの発言', '会話', 'lines', 'seatRounds', 'info', 'per'),
   rate('variety', '1戦で使う言い回しの種類', '会話', 'sets', 'games', 'higher', 'per'),
@@ -101,7 +117,10 @@ const RESULT_TALKS: Readonly<Record<string, readonly { at: number; color: Color 
 };
 /** {対象} を偽物だと言うセットと、{対象} を本物の占い師だと言うセット。 */
 const CALLS_FAKE = new Set(['L-066', 'L-113', 'L-114', 'L-202', 'L-209']);
-const CALLS_REAL = new Set(['L-155', 'L-201', 'L-204', 'L-205', 'L-206', 'L-207']);
+const CALLS_REAL = new Set(['L-104', 'L-155', 'L-201', 'L-204', 'L-205', 'L-206', 'L-207']);
+
+/** 本物だと言うセットのうち、襲撃や霊能結果を理由に挙げるもの（考えが変わったわけが分かる）。 */
+const GIVES_REASON = new Set(['L-204', 'L-205']);
 
 type Utterance = CpuBrain['utterances'][number];
 
@@ -126,6 +145,10 @@ export function createCollector(roles: Readonly<Record<PlayerId, Role>>) {
   /** きょう、その人が偽物だと言った人と、本物だと言った占い師（最後に言ったこと）。 */
   let callsFake = new Map<PlayerId, Set<PlayerId>>();
   let callsReal = new Map<PlayerId, PlayerId>();
+  /** きょう本物だと言った占い師（人 → 最後に言った相手と、そのあと疑ったか）。 */
+  let vouched = new Map<PlayerId, { to: PlayerId; doubted: boolean }>();
+  /** ゲームを通して、その人が最後に本物だと言った占い師（偽物だと言ったら消える）。 */
+  const believed = new Map<PlayerId, PlayerId>();
   let nights = 0;
   /** 食い違いの種類ごとの例。 */
   const examples: string[] = [];
@@ -216,14 +239,27 @@ export function createCollector(roles: Readonly<Record<PlayerId, Role>>) {
       return givers.length > 0 && givers.every((r) => rejects(u.speaker, r.by, r.kind, b));
     });
   };
+  const doubt = (by: PlayerId, to: PlayerId) => {
+    const v = vouched.get(by);
+    if (v?.to === to) v.doubted = true;
+  };
   const noteStance = (u: Utterance) => {
     const [t] = u.line.mentions;
     if (t === undefined) return;
     if (CALLS_FAKE.has(u.line.setId)) {
       callsFake.set(u.speaker, (callsFake.get(u.speaker) ?? new Set<PlayerId>()).add(t));
       if (callsReal.get(u.speaker) === t) callsReal.delete(u.speaker);
+      doubt(u.speaker, t);
+      if (believed.get(u.speaker) === t) believed.delete(u.speaker);
     } else if (CALLS_REAL.has(u.line.setId)) {
       callsReal.set(u.speaker, t);
+      vouched.set(u.speaker, { to: t, doubted: false });
+      const before = believed.get(u.speaker);
+      if (before !== undefined && !GIVES_REASON.has(u.line.setId)) {
+        inc('realAgain');
+        if (before !== t) inc('switchReal');
+      }
+      believed.set(u.speaker, t);
       callsFake.get(u.speaker)?.delete(t);
     }
   };
@@ -290,6 +326,7 @@ export function createCollector(roles: Readonly<Record<PlayerId, Role>>) {
           askedToday.set(f.to, already + 1);
           pending.add(f.to);
         }
+        if (f.kind === 'relation' && f.type === 'suspect') doubt(f.from, f.to);
         b = applyFact(b, factId(`m${n++}`), f);
       }
       spokeAt.set(u.speaker, round);
@@ -327,6 +364,7 @@ export function createCollector(roles: Readonly<Record<PlayerId, Role>>) {
         pending = new Set();
         callsFake = new Map();
         callsReal = new Map();
+        vouched = new Map();
       }
       if (said.length > 0 || facts.some((f) => f.kind === 'talk'))
         observeTalk(before, said, said[0]?.round ?? after.round);
@@ -352,6 +390,20 @@ export function createCollector(roles: Readonly<Record<PlayerId, Role>>) {
           if (living.length > 0) {
             inc('blackHolders');
             if (!living.some((r) => r.target === f.target)) inc('blackIgnored');
+          }
+          const real = vouched.get(f.by);
+          // 自分に黒を出されたら、考えが変わって当たり前
+          const accused = before.results.some(
+            (r) => r.by === real?.to && r.target === f.by && r.result === 'black',
+          );
+          if (real && real.to !== f.by && !accused && before.status[real.to]?.alive !== false) {
+            inc('vouchers');
+            if (real.to === f.target || real.doubted) {
+              inc('backtracks');
+              inc(
+                `false:本物だと言った占い師を${real.to === f.target ? '投票先にする' : '疑う'} ${roles[f.by]}`,
+              );
+            }
           }
         }
         if (f.kind === 'execute') {

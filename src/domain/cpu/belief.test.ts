@@ -90,6 +90,15 @@ describe('偽物と見た人の結果を、事実のように話さない', () =
     expect(ids({ self: G, facts: three, intent: talk })).toContain('L-203');
     for (const id of ['L-201', 'L-203', 'L-204', 'L-205', 'L-206', 'L-207'])
       expect(ids({ self: A, facts: three, intent: talk })).not.toContain(id);
+    // 「わたしも〇〇さんを本物だと思う」とも言わない
+    const cue = { speaker: H, act: 'truthAnalysis' as const, about: B };
+    const settled = [co(B), says(B, H, 'white'), co(F), says(F, I, 'black')];
+    expect(ids({ self: G, facts: settled, intent: { category: 'agree', target: H }, cue })).toContain(
+      'L-104',
+    );
+    expect(ids({ self: F, facts: settled, intent: { category: 'agree', target: H }, cue })).not.toContain(
+      'L-104',
+    );
     expect(ids({ self: G, facts, intent: { category: 'question', target: H } })).toContain('L-127');
     expect(ids({ self: G, facts: three, intent: { category: 'question', target: A } })).not.toContain(
       'L-127',
