@@ -101,7 +101,7 @@ export function InfoScreen({ page }: { readonly page: InfoPage }) {
       {page.sections.map((x) => (
         <Section key={x.heading} section={x} />
       ))}
-      <p class={i['date']}>{INFO_DATE}</p>
+      <p class={i['date']}>{page.revised ? `${INFO_DATE}／${page.revised}` : INFO_DATE}</p>
       <SiteLinks here={page.path} />
     </Page>
   );

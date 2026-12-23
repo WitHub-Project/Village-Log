@@ -9,7 +9,7 @@ import {
   SETTING_RETENTION_DAYS,
   SETTING_SUGGEST_EXPORT,
 } from './retention';
-import { getSetting, loadGame, openDb, putSetting, type VillageLogDb } from './schema';
+import { getSetting, loadGame, openDb, putSetting, recordSoloResult, type VillageLogDb } from './schema';
 
 const opened: VillageLogDb[] = [];
 async function freshDb() {
@@ -61,6 +61,20 @@ describe('保存期間と永続化（STO-04）', () => {
     // 保存期間を短くすると、次の起動で消える
     await putSetting(db, SETTING_RETENTION_DAYS, 30);
     expect(await purgeExpired(db, now)).toEqual(['recent']);
+  });
+
+  it('ちょうど期間のゲームは残し、戦績とほかの設定には触らない', async () => {
+    const db = await freshDb();
+    const now = 1_000 * DAY;
+    await game(db, 'just', 90, now);
+    await game(db, 'over', 90 + 1 / DAY, now);
+    await recordSoloResult(db, 'seer', 'normal', true);
+    await putSetting(db, 'boardMemo:over', 'メモ');
+    await putSetting(db, 'boardMemo:just', 'メモ');
+    await putSetting(db, 'userLevel', 'intermediate');
+    expect(await purgeExpired(db, now)).toEqual(['over']);
+    expect(await db.soloStats.toArray()).toEqual([{ role: 'seer', difficulty: 'normal', games: 1, wins: 1 }]);
+    expect(await db.settings.toCollection().primaryKeys()).toEqual(['boardMemo:just', 'userLevel']);
   });
 
   it('永続化が通らなければ書き出しを勧める印を立て、通れば下ろす', async () => {

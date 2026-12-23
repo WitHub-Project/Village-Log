@@ -10,7 +10,10 @@ export const SETTING_RETENTION_DAYS = 'retentionDays';
 export const SETTING_SUGGEST_EXPORT = 'suggestExport';
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** 終了から保存期間を過ぎたゲームを、関連する全ストアから消す（起動時に呼ぶ）。消したゲームの ID を返す。 */
+/**
+ * 終了から保存期間を過ぎたゲームを、関連する全ストアから消す（起動時と、設定で期間を変えたときに呼ぶ）。
+ * 終わっていないゲームと、ゲームに紐づかない戦績・設定は消さない。消したゲームの ID を返す。
+ */
 export async function purgeExpired(db: VillageLogDb, now: number): Promise<GameId[]> {
   const days = await getSetting(db, SETTING_RETENTION_DAYS, RETENTION_DAYS_DEFAULT);
   const limit = now - days * DAY_MS;

@@ -223,6 +223,9 @@ export function Settings() {
                 ))}
               </select>
             </label>
+            <p class={s['help']}>
+              終わってからこの日数を過ぎた対局は、次に開いたときに自動で消えます。終えていない対局と戦績は消えません。
+            </p>
             <p class={s['help']}>記録は端末の中だけに保存し、外へ送りません。</p>
             <Button variant="danger" onClick={() => setConfirm(true)}>
               すべてのデータを消す

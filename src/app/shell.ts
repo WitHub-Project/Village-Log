@@ -1,4 +1,5 @@
 import { continuable, pastGames } from '@storage/games';
+import { purgeExpired } from '@storage/retention';
 import { openDb, type GameRecord, type VillageLogDb } from '@storage/schema';
 
 /**
@@ -6,9 +7,13 @@ import { openDb, type GameRecord, type VillageLogDb } from '@storage/schema';
  */
 let dbPromise: Promise<VillageLogDb> | undefined;
 
-/** アプリのデータベース（1つだけ開く）。 */
+/** アプリのデータベース（1つだけ開く）。開いたときに、保存期間を過ぎた対局を消す（設計 9）。 */
 export function appDb(): Promise<VillageLogDb> {
-  dbPromise ??= openDb();
+  dbPromise ??= openDb().then(async (db) => {
+    // 画面が読む前に消す。消せなくてもアプリは使え、次に開いたときにまた消す
+    await purgeExpired(db, Date.now()).catch(() => undefined);
+    return db;
+  });
   return dbPromise;
 }
 

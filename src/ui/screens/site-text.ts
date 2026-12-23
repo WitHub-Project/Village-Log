@@ -22,10 +22,12 @@ export interface InfoPage {
   readonly path: string;
   readonly title: string;
   readonly lead: string;
+  /** 改定日（直したことがあれば）。 */
+  readonly revised?: string;
   readonly sections: readonly InfoSection[];
 }
 
-/** 制定日（直したら、改定日を足す）。 */
+/** 制定日（直したページには revised を足す）。 */
 export const INFO_DATE = '制定日：2026年12月23日';
 
 const WIT_HUB: InfoLink = { label: 'Wit-Hub（ホームページ）', href: 'https://withub.jp/' };
@@ -147,6 +149,7 @@ const TERMS: InfoPage = {
 const PRIVACY: InfoPage = {
   path: '/privacy',
   title: 'プライバシーポリシー',
+  revised: '改定日：2026年12月23日',
   lead: 'Wit-Hub（以下「運営者」）は、Village Log（https://village-log.withub.jp/、以下「このサイト」）で扱う情報を、次のとおり取り扱います。',
   sections: [
     {
@@ -161,7 +164,7 @@ const PRIVACY: InfoPage = {
       ],
       after: [
         '対局・戦績・設定・モデル・解析の番号は、設定の「すべてのデータを消す」で消せます。残る控えと印も含めて全部消すときは、ブラウザの設定で、このサイトのデータを消してください。',
-        '設定の「対局の保存期間」を選び直すと、終わってからその期間を過ぎた対局を消します。',
+        '終わってから、設定の「対局の保存期間」（はじめは90日）を過ぎた対局は、次にこのサイトを開いたときに自動で消えます。期間を短くしたときは、その場で消えます。終えていない対局と戦績は、自動では消えません。',
       ],
       links: [{ label: '設定を開く', href: '/settings' }],
     },

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { game, putGames } from './db';
+import { daysAgo, game, putGames } from './db';
 import { expectNoA11yViolations } from './fixtures';
 
 /** 遊び方と役職ガイド（UX-21。ADR 0032）。 */
@@ -62,7 +62,7 @@ test('下のメニューの「記録」は、ほかの画面からでもホー�
   await putGames(
     page,
     Array.from({ length: 8 }, (_, i) =>
-      game(`ended-${i}`, { status: 'ended', winner: 'wolf', startedAt: Date.UTC(2026, 11, 10 + i, 3) }),
+      game(`ended-${i}`, { status: 'ended', winner: 'wolf', startedAt: daysAgo(20 - i) }),
     ),
   );
   await page.goto('/#/roles');

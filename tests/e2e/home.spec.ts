@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { game, putGames } from './db';
+import { daysAgo, game, putGames } from './db';
 import { expectNoA11yViolations } from './fixtures';
 
 test('ホーム: 2つの入口・続きから・過去の対局・役職ガイド・大会での注意（UI-03）', async ({ page }) => {
@@ -26,12 +26,12 @@ test('ホーム: 2つの入口・続きから・過去の対局・役職ガイ�
 
   await putGames(page, [
     game('playing-1'),
-    game('ended-1', { status: 'ended', winner: 'wolf', startedAt: Date.UTC(2026, 11, 19, 3) }),
+    game('ended-1', { status: 'ended', winner: 'wolf', startedAt: daysAgo(2) }),
     game('ended-2', {
       status: 'ended',
       winner: 'village',
       pillar: 'real',
-      startedAt: Date.UTC(2026, 11, 18, 3),
+      startedAt: daysAgo(3),
     }),
   ]);
   await page.reload();

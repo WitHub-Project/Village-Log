@@ -21,6 +21,9 @@ export async function putGames(page: Page, games: readonly Record<string, unknow
   );
 }
 
+/** 何日か前の時刻。保存期間（はじめは90日）を過ぎた対局は開いたときに消えるので、終わった対局は今から数えて作る。 */
+export const daysAgo = (days: number): number => Date.now() - days * 24 * 60 * 60 * 1000;
+
 export const game = (id: string, extra: Record<string, unknown> = {}) => ({
   id,
   pillar: 'solo',
