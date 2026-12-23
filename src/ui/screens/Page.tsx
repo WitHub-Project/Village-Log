@@ -7,11 +7,14 @@ import s from './screens.module.css';
 export function Page({
   title,
   home = false,
+  back = !home,
   scene,
   children,
 }: {
   readonly title: string;
   readonly home?: boolean;
+  /** 下に「ホームへ」を置くか（下のメニューがある画面では置かない。UX-21）。 */
+  readonly back?: boolean;
   /** 見出しの後ろに敷く絵（UX-20）。 */
   readonly scene?: ComponentChildren;
   readonly children?: ComponentChildren;
@@ -24,7 +27,7 @@ export function Page({
       {scene}
       <h1 class={s['title']}>{title}</h1>
       {children}
-      {!home && (
+      {back && (
         <nav aria-label="戻る">
           <Link href="/" class={s['link']}>
             ホームへ

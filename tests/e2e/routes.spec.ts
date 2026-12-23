@@ -10,6 +10,8 @@ const ROUTES: [string, string][] = [
   ['#/game/g1/board', '盤面'],
   ['#/game/g1/log', 'ログ'],
   ['#/game/g1/review', '振り返り'],
+  ['#/guide', '遊び方'],
+  ['#/roles', '役職ガイド'],
   ['#/settings', '設定'],
 ];
 

@@ -7,9 +7,14 @@ test('ホーム: 2つの入口・続きから・過去の対局・役職ガイ�
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Village Log');
   await expect(page.getByText('まだありません。')).toBeVisible();
   await expect(page.getByRole('note')).toContainText('大会や、ツールの使用を禁止している卓では使わない');
-  const guide = page.getByRole('link', { name: '役職ガイドを開く（外部サイト）' });
-  await expect(guide).toHaveAttribute('target', '_blank');
-  await expect(guide).toHaveAttribute('rel', /noopener/);
+  // 下のメニューの並び（「遊び方」は「役職ガイド」のすぐ左。UX-21）
+  await expect(page.getByRole('navigation', { name: 'メニュー' }).locator('a, button')).toHaveText([
+    'ホーム',
+    '記録',
+    '遊び方',
+    '役職ガイド',
+    '設定',
+  ]);
   await expectNoA11yViolations(page);
 
   await page.getByRole('link', { name: /一人で遊ぶ/ }).click();

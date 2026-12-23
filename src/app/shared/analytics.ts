@@ -22,6 +22,8 @@ export const SCREENS = [
   ['/game/:id/board', '盤面'],
   ['/game/:id/log', 'ログ'],
   ['/game/:id/review', '振り返り'],
+  ['/guide', '遊び方'],
+  ['/roles', '役職ガイド'],
   ['/settings', '設定'],
 ] as const;
 

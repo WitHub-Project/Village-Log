@@ -1,0 +1,221 @@
+/* 遊び方と役職ガイド（UX-21。ADR 0032）: 読み物の画面。色と札は設定の画面の「役職の内訳」にそろえる */
+.lead {
+  margin: 0;
+}
+.lead b {
+  color: var(--color-text-strong);
+}
+.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+.stack p {
+  margin: 0;
+}
+.stack section > * + p {
+  margin-top: var(--space-3);
+}
+
+/* 3つのタブを幅いっぱいに並べる */
+.guideTabs [role='tab'] {
+  flex: 1;
+  min-width: 0;
+  padding-inline: var(--space-1);
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  counter-reset: step;
+}
+.steps li {
+  position: relative;
+  padding: 0 0 var(--space-4) 44px;
+  counter-increment: step;
+}
+.steps li:last-child {
+  padding-bottom: 0;
+}
+.steps li::before {
+  content: counter(step);
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--color-primary);
+  border-radius: 50%;
+  color: var(--color-primary);
+  font-family: var(--font-heading);
+  font-weight: 700;
+  line-height: 28px;
+  text-align: center;
+}
+/* 番号と番号をつなぐ線 */
+.steps li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 36px;
+  bottom: 6px;
+  left: 14px;
+  border-left: 1px solid var(--color-border);
+}
+.steps h3 {
+  margin: 0 0 var(--space-1);
+  color: var(--color-text-strong);
+  font-size: 17px;
+  line-height: 30px;
+}
+
+.terms {
+  margin: 0;
+}
+.terms > div {
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--color-border);
+}
+.terms > div:first-child {
+  padding-top: 0;
+  border-top: none;
+}
+.terms > div:last-child {
+  padding-bottom: 0;
+}
+.terms dt {
+  color: var(--color-text-strong);
+  font-weight: 700;
+}
+.terms dd {
+  margin: 2px 0 0;
+}
+.tips {
+  margin: 0;
+  padding-left: 1.2em;
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* 役職の札 */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 38px;
+  border-radius: 5px;
+  background: #323956;
+  color: #f6efe0;
+  font-family: var(--font-heading);
+  font-size: 17px;
+  font-weight: 700;
+}
+.badge[data-role='seer'],
+.badge[data-role='medium'],
+.badge[data-role='knight'] {
+  background: #254b6e;
+}
+.badge[data-role='werewolf'] {
+  background: #8e1f2f;
+}
+.badge[data-role='madman'] {
+  background: #5c2438;
+}
+.badge[data-size='large'] {
+  flex: none;
+  width: 44px;
+  height: 60px;
+  border-radius: 8px;
+  font-size: 26px;
+}
+.jump {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+.jump button {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  width: 100%;
+  min-height: 72px;
+  padding: var(--space-2) 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+  background: var(--color-surface-2);
+  color: var(--color-text-strong);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.3;
+  cursor: pointer;
+}
+.role {
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, #171a26, var(--color-surface));
+  scroll-margin-top: calc(var(--header-height) + var(--space-2));
+}
+.role h2 {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: 22px;
+  line-height: 1.4;
+}
+.role h3 {
+  margin: var(--space-3) 0 2px;
+  color: var(--color-primary);
+  font-family: var(--font-body);
+  font-size: var(--font-size-small);
+}
+.role p {
+  margin: 0;
+}
+.role ul {
+  margin: 0;
+  padding-left: 1.2em;
+  display: grid;
+  gap: var(--space-1);
+}
+.roleHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.roleHead p {
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+}
+.role .summary {
+  margin-top: var(--space-3);
+  color: var(--color-text-strong);
+  font-weight: 700;
+}
+.counts {
+  width: 100%;
+  margin: var(--space-3) 0 var(--space-2);
+  border-collapse: collapse;
+  text-align: center;
+}
+.counts th,
+.counts td {
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.counts td {
+  color: var(--color-text-strong);
+}
+.counts [data-none] {
+  color: var(--color-muted);
+}
+.counts th[scope='row'] {
+  font-weight: 400;
+  text-align: left;
+  white-space: nowrap;
+}

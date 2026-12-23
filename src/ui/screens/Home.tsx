@@ -2,13 +2,11 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { Link } from 'wouter-preact';
 import { gamePath, homeState, type HomeState } from '@app/shell';
 import { Avatar } from '../components';
+import { HomeTabs, TO_PAST } from '../components/HomeTabs';
 import { Icon } from '../components/Icon';
 import { VillageScene } from '../components/Scene';
 import h from './home.module.css';
 import s from './screens.module.css';
-
-/** 役職ガイドの記事（攻略サイト。仮の道。記事ができたら差し替える）。 */
-export const ROLE_GUIDE_URL = 'https://withub.jp/';
 
 /** ツールを禁止する卓では使わない旨（仕様 2.1。起動画面と設定に出す）。 */
 export const FAIR_PLAY_NOTICE = '大会や、ツールの使用を禁止している卓では使わないでください。';
@@ -33,6 +31,16 @@ export function Home() {
     document.title = 'Village Log';
     void homeState().then(setState, () => setState({ past: [] }));
   }, []);
+  const toPast = () => {
+    past.current?.scrollIntoView({ block: 'start' });
+    past.current?.focus({ preventScroll: true });
+  };
+  // ほかの画面の「記録」から来たときは、一覧がそろってから過去の対局まで送る（1回だけ）
+  useEffect(() => {
+    if (!state || (history.state as { to?: string } | null)?.to !== TO_PAST) return;
+    history.replaceState(null, '');
+    toPast();
+  }, [state]);
   const next = state?.continuable;
   return (
     <>
@@ -111,35 +119,7 @@ export function Home() {
           <p class={s['help']}>{PRIVACY_NOTICE}</p>
         </div>
       </main>
-      <nav aria-label="メニュー" class={h['tabs']}>
-        <Link href="/" aria-current="page">
-          <Icon name="home" />
-          ホーム
-        </Link>
-        <button
-          type="button"
-          onClick={() => {
-            past.current?.scrollIntoView({ block: 'start' });
-            past.current?.focus({ preventScroll: true });
-          }}
-        >
-          <Icon name="log" />
-          記録
-        </button>
-        <a
-          href={ROLE_GUIDE_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="役職ガイドを開く（外部サイト）"
-        >
-          <Icon name="book" />
-          役職ガイド
-        </a>
-        <Link href="/settings">
-          <Icon name="settings" />
-          設定
-        </Link>
-      </nav>
+      <HomeTabs current="home" onPast={toPast} />
     </>
   );
 }

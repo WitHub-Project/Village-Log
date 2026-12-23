@@ -5,18 +5,20 @@ import { trackScreen } from '@app/shared/analytics';
 import { Button } from './components';
 import { AppHeader } from './components/Header';
 import { Board } from './screens/Board';
+import { Guide } from './screens/Guide';
 import { Home } from './screens/Home';
 import { Log } from './screens/Log';
 import { Page } from './screens/Page';
 import { RealPlay } from './screens/RealPlay';
 import { RealSetup } from './screens/RealSetup';
 import { Review } from './screens/Review';
+import { Roles } from './screens/Roles';
 import { Settings } from './screens/Settings';
 import { SoloPlay } from './screens/SoloPlay';
 import { SoloSetup } from './screens/SoloSetup';
 
 /**
- * アプリの枠（UI-02。設計 10.1）。ハッシュルーターで9つの画面と「見つからないページ」。
+ * アプリの枠（UI-02。設計 10.1）。ハッシュルーターで11の画面と「見つからないページ」。
  * 進行中のゲームは保存済みなので、戻る操作をしても「続きから」で戻れる。
  * どの画面にも、ロゴを置いたヘッダー（押すとホーム）を上に出す（UX-09）。
  */
@@ -47,6 +49,8 @@ export function App() {
         <Route path="/game/:id/board" component={Board} />
         <Route path="/game/:id/log" component={Log} />
         <Route path="/game/:id/review" component={Review} />
+        <Route path="/guide" component={Guide} />
+        <Route path="/roles" component={Roles} />
         <Route path="/settings" component={Settings} />
         <Route component={NotFound} />
       </Switch>
