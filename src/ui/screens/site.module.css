@@ -1,0 +1,111 @@
+/* サイトの情報のページとお問い合わせ（UX-22。ADR 0033） */
+.lead {
+  margin: 0;
+}
+.text {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+.text p,
+.text ul,
+.text dl {
+  margin: 0;
+}
+.text > ul:not(.refs) {
+  display: grid;
+  gap: var(--space-2);
+  padding-left: 1.25em;
+}
+.text dl {
+  display: grid;
+  gap: var(--space-3);
+}
+.text dt {
+  color: var(--color-primary);
+  font-size: var(--font-size-small);
+  font-weight: 700;
+}
+.text dd {
+  margin: 0;
+}
+.refs {
+  list-style: none;
+  padding: 0;
+}
+.date {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+  text-align: right;
+}
+.links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-4);
+}
+.links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min);
+  font-size: var(--font-size-small);
+}
+.links [aria-current] {
+  color: var(--color-text-strong);
+  text-decoration: none;
+}
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+.form input,
+.form textarea,
+.form select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--touch-min);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+  background: var(--color-surface-2);
+  color: var(--color-text-strong);
+  font: inherit;
+}
+.form textarea {
+  resize: vertical;
+}
+.form [aria-invalid='true'] {
+  border-color: var(--color-danger);
+}
+.required {
+  margin-left: var(--space-2);
+  color: var(--color-primary);
+  font-size: var(--font-size-small);
+}
+.error,
+.rest {
+  margin: 0;
+  font-size: var(--font-size-small);
+}
+.error {
+  color: var(--color-danger);
+}
+.rest {
+  color: var(--color-muted);
+  text-align: right;
+}
+.sent,
+.failed {
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3);
+  border-left: 4px solid var(--color-primary);
+  background: var(--color-surface-2);
+  color: var(--color-text-strong);
+}
+.failed {
+  border-left-color: var(--color-danger);
+}

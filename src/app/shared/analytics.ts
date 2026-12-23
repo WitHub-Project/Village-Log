@@ -25,6 +25,11 @@ export const SCREENS = [
   ['/guide', '遊び方'],
   ['/roles', '役職ガイド'],
   ['/settings', '設定'],
+  ['/about', 'このサイトについて'],
+  ['/terms', 'ご利用について'],
+  ['/privacy', 'プライバシーポリシー'],
+  ['/external', '外部送信について'],
+  ['/contact', 'お問い合わせ'],
 ] as const;
 
 export interface Screen {

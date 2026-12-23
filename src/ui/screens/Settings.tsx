@@ -28,6 +28,7 @@ import {
 import { Button, Card, Dialog, ToastRegion, type ToastItem } from '../components';
 import { FAIR_PLAY_NOTICE, PRIVACY_NOTICE } from './Home';
 import { Page } from './Page';
+import { SiteLinks } from './SiteInfo';
 import s from './screens.module.css';
 
 /** 設定（UI-10・REAL-06。仕様 8）。 */
@@ -267,6 +268,9 @@ export function Settings() {
       <Card title="プライバシー">
         <p>{PRIVACY_NOTICE}</p>
         <p class={s['help']}>保存したものは「すべてのデータを消す」でいつでも消せます。</p>
+      </Card>
+      <Card title="このサイトの情報">
+        <SiteLinks />
       </Card>
       <Card title="ライセンス">
         <p>

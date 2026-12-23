@@ -1,6 +1,7 @@
 /**
  * 配信ヘッダー（TV-03。設計 11.4、仕様 10、PLAN §3.4）。`vite preview` と開発サーバーに付け、本番の配信も同じにする（docs/hosting.md）。
- * - CSP: 通信先を自サイトに限る（モデルも自サイトから配る。ADR 0018）。例外は Google アナリティクスの送り先だけ（スクリプトは読まない。ADR-0015）
+ * - CSP: 通信先を自サイトに限る（モデルも自サイトから配る。ADR 0018）。例外は Google アナリティクスの送り先（ADR-0015）と
+ *   お問い合わせの受付先（ADR 0033）だけ。どちらもスクリプトは読まない
  * - COOP/COEP: crossOriginIsolated にして SharedArrayBuffer（音声・推論の Worker）を使えるようにする
  * - Permissions-Policy: マイクは自サイトだけ
  */
@@ -11,13 +12,15 @@ export interface HeaderOptions {
 
 /** Google アナリティクスの送り先（src/app/shared/analytics.ts の ANALYTICS_ORIGIN と同じ）。 */
 const ANALYTICS_ORIGIN = 'https://www.google-analytics.com';
+/** お問い合わせの受付先（src/app/site/contact.ts の CONTACT_ORIGINS と同じ）。 */
+const CONTACT_ORIGINS = 'https://script.google.com https://script.googleusercontent.com';
 
 export function contentSecurityPolicy(): string {
   return [
     "default-src 'self'",
     "script-src 'self' 'wasm-unsafe-eval'",
     "worker-src 'self' blob:",
-    `connect-src 'self' ${ANALYTICS_ORIGIN}`,
+    `connect-src 'self' ${ANALYTICS_ORIGIN} ${CONTACT_ORIGINS}`,
     "img-src 'self' data: blob:",
     "style-src 'self' 'unsafe-inline'",
     "font-src 'self'",

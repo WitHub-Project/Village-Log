@@ -5,6 +5,7 @@ import { trackScreen } from '@app/shared/analytics';
 import { Button } from './components';
 import { AppHeader } from './components/Header';
 import { Board } from './screens/Board';
+import { Contact } from './screens/Contact';
 import { Guide } from './screens/Guide';
 import { Home } from './screens/Home';
 import { Log } from './screens/Log';
@@ -14,11 +15,12 @@ import { RealSetup } from './screens/RealSetup';
 import { Review } from './screens/Review';
 import { Roles } from './screens/Roles';
 import { Settings } from './screens/Settings';
+import { INFO_PAGES, InfoScreen } from './screens/SiteInfo';
 import { SoloPlay } from './screens/SoloPlay';
 import { SoloSetup } from './screens/SoloSetup';
 
 /**
- * アプリの枠（UI-02。設計 10.1）。ハッシュルーターで11の画面と「見つからないページ」。
+ * アプリの枠（UI-02。設計 10.1）。ハッシュルーターで11の画面と、サイトの情報の5つのページ（UX-22）と「見つからないページ」。
  * 進行中のゲームは保存済みなので、戻る操作をしても「続きから」で戻れる。
  * どの画面にも、ロゴを置いたヘッダー（押すとホーム）を上に出す（UX-09）。
  */
@@ -52,6 +54,12 @@ export function App() {
         <Route path="/guide" component={Guide} />
         <Route path="/roles" component={Roles} />
         <Route path="/settings" component={Settings} />
+        {INFO_PAGES.map((p) => (
+          <Route key={p.path} path={p.path}>
+            <InfoScreen page={p} />
+          </Route>
+        ))}
+        <Route path="/contact" component={Contact} />
         <Route component={NotFound} />
       </Switch>
     </Router>

@@ -6,7 +6,7 @@
 
 | ヘッダー | 値 | 理由 |
 |---|---|---|
-| `Content-Security-Policy` | `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' https://www.google-analytics.com; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; media-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'` | 通信先を自サイトに限る（モデルも自サイトから配る）。例外は Google アナリティクスの送り先だけで、スクリプトは読まない（設計 11.4・ADR-0015）。WebAssembly（推論）は `wasm-unsafe-eval` |
+| `Content-Security-Policy` | `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' https://www.google-analytics.com https://script.google.com https://script.googleusercontent.com; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; media-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'` | 通信先を自サイトに限る（モデルも自サイトから配る）。例外は Google アナリティクスの送り先（設計 11.4・ADR-0015）と、お問い合わせの受付先（ADR 0033）だけで、どちらもスクリプトは読まない。WebAssembly（推論）は `wasm-unsafe-eval` |
 | `Cross-Origin-Opener-Policy` | `same-origin` | crossOriginIsolated にする（SharedArrayBuffer を音声・推論の Worker で使う） |
 | `Cross-Origin-Embedder-Policy` | `require-corp` | 同上 |
 | `Cross-Origin-Resource-Policy` | `same-origin` | 自サイトのファイルを他のサイトに読み込ませない |

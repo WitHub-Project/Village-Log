@@ -13,9 +13,14 @@ const ROUTES: [string, string][] = [
   ['#/guide', '遊び方'],
   ['#/roles', '役職ガイド'],
   ['#/settings', '設定'],
+  ['#/about', 'このサイトについて'],
+  ['#/terms', 'ご利用について'],
+  ['#/privacy', 'プライバシーポリシー'],
+  ['#/external', '外部送信について'],
+  ['#/contact', 'お問い合わせ'],
 ];
 
-test('9つの画面と、見つからないページ（UI-02）', async ({ page }) => {
+test('11の画面とサイトの情報の5つのページ、見つからないページ（UI-02・UX-22）', async ({ page }) => {
   for (const [hash, title] of ROUTES) {
     await page.goto(`/${hash}`);
     await expect(page.getByRole('heading', { level: 1 }), hash).toHaveText(title);

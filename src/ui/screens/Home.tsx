@@ -5,6 +5,7 @@ import { Avatar } from '../components';
 import { HomeTabs, TO_PAST } from '../components/HomeTabs';
 import { Icon } from '../components/Icon';
 import { VillageScene } from '../components/Scene';
+import { SiteLinks } from './SiteInfo';
 import h from './home.module.css';
 import s from './screens.module.css';
 
@@ -117,6 +118,7 @@ export function Home() {
             {FAIR_PLAY_NOTICE}
           </p>
           <p class={s['help']}>{PRIVACY_NOTICE}</p>
+          <SiteLinks />
         </div>
       </main>
       <HomeTabs current="home" onPast={toPast} />
