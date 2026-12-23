@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { putRecords } from './db';
 import { expectNoA11yViolations, expectSteadyBottom, record, withRealSettings } from './fixtures';
 
@@ -263,6 +263,19 @@ test('アドバイスは3つとも、中を送らずに見える。「話す」�
   expect(talk.y + talk.height).toBeLessThanOrEqual(dock.y);
 });
 
+/** ボタンの文字が、上下左右ともボタンの真ん中にある（1px まで）。 */
+async function expectCentered(button: Locator) {
+  const off = await button.evaluate((el) => {
+    const text = document.createRange();
+    text.selectNodeContents(el);
+    const t = text.getBoundingClientRect();
+    const b = el.getBoundingClientRect();
+    return { x: t.x + t.width / 2 - b.x - b.width / 2, y: t.y + t.height / 2 - b.y - b.height / 2 };
+  });
+  expect(Math.abs(off.x), `左右のずれ ${off.x}`).toBeLessThanOrEqual(1);
+  expect(Math.abs(off.y), `上下のずれ ${off.y}`).toBeLessThanOrEqual(1);
+}
+
 test('円で投票: 投票の段階では、円の名前を押すだけで投票先と投票した人を選び、続けて記録できる（UX-17）', async ({
   page,
 }) => {
@@ -277,6 +290,7 @@ test('円で投票: 投票の段階では、円の名前を押すだけで投票
   await page.getByRole('button', { name: '投票へ' }).click();
   await expect(hint).toContainText('投票先の名前を押してください');
   await expect(circle.getByRole('button', { name: '投票先を選ぶ' })).toBeDisabled();
+  await expectCentered(circle.getByRole('button', { name: '投票先を選ぶ' }));
 
   // Safari の下のバーが出た高さ（664px）でも、円の名前が全部、下の帯に隠れない
   await page.evaluate(() => document.querySelector('[data-game]')!.scrollIntoView({ block: 'start' }));
@@ -291,9 +305,11 @@ test('円で投票: 投票の段階では、円の名前を押すだけで投票
   await expect(name('そう')).toHaveAccessibleName('そう 投票先');
   await expect(hint).toContainText('そうに投票した人を押してください');
   await expect(circle.getByRole('button', { name: '投票した人を選ぶ' })).toBeDisabled();
+  await expectCentered(circle.getByRole('button', { name: '投票した人を選ぶ' }));
   for (const n of ['たく', 'あや', 'けん', 'けん']) await name(n).click();
   await expect(name('あや')).toHaveAttribute('aria-pressed', 'true');
   await expect(name('けん')).toHaveAttribute('aria-pressed', 'false');
+  await expectCentered(circle.getByRole('button', { name: /^記録する/ }));
   await expectNoA11yViolations(page);
   await circle.getByRole('button', { name: /^記録する/ }).click();
 
