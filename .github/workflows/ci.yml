@@ -18,8 +18,7 @@ jobs:
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk fonts-noto-cjk-extra
       - run: ./node_modules/.bin/playwright install --with-deps chromium
       - run: node mock/shoot.mjs
-      - run: |
-          if ls tests/e2e/zz-*.spec.ts >/dev/null 2>&1; then pnpm e2e --project chromium tests/e2e/zz-now.spec.ts || true; fi
+      - run: ./node_modules/.bin/playwright test --project=chromium tests/e2e/zz-now.spec.ts || true
       - run: |
           git config user.name ci; git config user.email ci@example.invalid
           git add -A mock; git commit -m "shots" && git push || true
