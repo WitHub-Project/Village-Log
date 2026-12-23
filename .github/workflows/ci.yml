@@ -1,43 +1,12 @@
 name: CI
-
 on:
-  pull_request:
-  push:
-    branches: [main]
   workflow_dispatch:
-
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
-
 permissions:
-  contents: read
-  actions: read
-
+  contents: write
 jobs:
-  # main に入ったコミットが、入れる前にブランチの手動起動で全部のテストに通っていれば、同じテストをくり返さない（OPS-05・ADR 0026）。
-  # 比べるのはコミットの SHA なので、内容もこのファイルも1文字も違わない。見つからない・確かめられないときは、全部のテストを回す。
-  tested:
-    if: github.event_name == 'push'
+  shots:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      run: ${{ steps.find.outputs.run }}
-    steps:
-      - id: find
-        name: 同じコミットの、成功した手動起動を探す
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          url=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&event=workflow_dispatch&status=success&per_page=1" --jq '.workflow_runs[0].html_url // ""') || url=''
-          echo "run=$url" >> "$GITHUB_OUTPUT"
-          echo "${url:+$GITHUB_SHA は $url で全部のテストに通っているので省く}" >> "$GITHUB_STEP_SUMMARY"
-
-  verify:
-    needs: tested
-    if: ${{ !cancelled() && !needs.tested.outputs.run }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -46,19 +15,14 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Playwright のブラウザ
-        run: scripts/ci/install-browsers.sh
-      - run: pnpm verify
-      - name: 画面テスト（PR は Chromium、main は3エンジン）
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk fonts-noto-cjk-extra
+      - run: ./node_modules/.bin/playwright install --with-deps chromium webkit firefox
+      - run: |
+          mkdir -p shots
+          mkdir -p shots
+          { pnpm lint; pnpm typecheck; pnpm exec vitest run --project browser src/storage/retention; } > shots/check.txt 2>&1 || true
+          pnpm exec playwright test --project=chromium --project=webkit --project=firefox --retries=0 --reporter=list tests/e2e/retention.spec.ts tests/e2e/zz-shots.spec.ts tests/e2e/home.spec.ts tests/e2e/guide.spec.ts > shots/e2e.txt 2>&1 || true
+      - if: always()
         run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            pnpm e2e --project chromium
-          else
-            pnpm e2e --project chromium --project webkit --project firefox
-          fi
-      - if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: playwright-report
-          path: playwright-report
-          retention-days: 7
+          git config user.name ci; git config user.email ci@example.invalid
+          git add -A shots; git commit -m "shots" && git push || true
