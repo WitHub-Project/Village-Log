@@ -17,6 +17,7 @@ import {
   type UserLevel,
 } from '../settings';
 import { appDb } from '../shell';
+import { seatMarks, type SeatMarkMap } from './marks';
 import { openReal, type OpenedReal } from './open';
 import { seatModels, type SeatModel } from './seatmap';
 import { REAL_PHASE_LABELS, type RealView } from './session';
@@ -55,6 +56,9 @@ export interface RealScreen {
   readonly mode: 'assist' | 'recorder';
   readonly seats: readonly SeatModel[];
   readonly players: readonly RealSeatPlayer[];
+  /** 円の席に付ける印（名乗り・白黒・死因。UX-20）。 */
+  readonly marks: SeatMarkMap;
+  readonly tableShape: OpenedReal['tableShape'];
   readonly notifications: readonly RealNotification[];
   readonly speech: SpeechState;
   readonly voice: boolean;
@@ -98,6 +102,8 @@ export interface RealPlay {
   /** きょうの票を直す。投票先を渡さなければ、その人の票を消す（UX-19）。 */
   correctVote(by: string, target?: string): Promise<void>;
   advance(): Promise<void>;
+  /** 夜から次の日の朝へ。襲撃された人がいれば、朝の出来事として記録する（UX-20）。 */
+  dawn(victim?: string): Promise<void>;
   setVoice(on: boolean): Promise<void>;
   /** 「音声入力を始める」（モデルを取って読み込む。REAL-11）。 */
   prepareVoice(): Promise<void>;
@@ -240,7 +246,10 @@ function createPlay(
       kind: 'contradiction' as const,
       text: formatFinding(f, opts.rules.contradictions[f.id]?.message ?? f.id, nameOf),
     }));
-    contradictions.value = [...added, ...contradictions.peek()].slice(0, MAX_NOTIFICATIONS);
+    // 同じ文の矛盾（同じ役職の名乗りが2人いるときの、それぞれの人の分など）は1つにまとめる（UX-20）
+    contradictions.value = [...added, ...contradictions.peek()]
+      .filter((n, i, all) => all.findIndex((m) => m.text === n.text) === i)
+      .slice(0, MAX_NOTIFICATIONS);
   });
   const removeGone = effect(() => {
     const ch = session.view.value.changes;
@@ -255,6 +264,8 @@ function createPlay(
   const stopAdvice = effect(() => {
     const v = session.view.value;
     const you = opened.you;
+    // 投票の間は、議論の終わりのアドバイスを読み返せるように残す（UX-20）
+    if (v.phase === 'vote' && adviceKey !== '') return;
     const canTalk =
       opened.mode === 'assist' && you !== undefined && v.phase === 'day' && !v.dead.includes(you);
     const key = canTalk ? `${v.day}:${v.lines.length}:${v.pending.length}` : '';
@@ -288,6 +299,23 @@ function createPlay(
     });
   });
 
+  // 席の印（UX-20）: 記録・確定・取り消しのたびに、brain の事実から作り直す
+  const marks = signal<SeatMarkMap>({});
+  let markKey: readonly unknown[] = [];
+  const stopMarks = effect(() => {
+    const { lines, pending, undoable, dead } = session.view.value;
+    const key = [lines, pending, undoable, dead];
+    if (key.every((k, i) => k === markKey[i])) return;
+    markKey = key;
+    void opened.log().then((log) => {
+      if (markKey === key)
+        marks.value = seatMarks(
+          opened.players.map((p) => p.id as PlayerId),
+          log,
+        );
+    });
+  });
+
   const screen = computed((): RealScreen => {
     const v = session.view.value;
     const notice = v.notice;
@@ -312,6 +340,8 @@ function createPlay(
         alive: !v.dead.includes(p.id),
         ...(p.id === opened.you ? { you: true, mark: '★' } : {}),
       })),
+      marks: marks.value,
+      tableShape: opened.tableShape,
       notifications,
       speech: opened.speech.state.value,
       voice: opts.voice.value,
@@ -375,6 +405,12 @@ function createPlay(
     manual: (m) => session.manual(toFacts(m)),
     correctVote: (by, target) => session.correctVote(by, target),
     advance: () => session.advance(),
+    async dawn(victim) {
+      await session.advance();
+      // 襲撃の事実の日は、犠牲者が分かった朝の日にする（board の isPeacefulMorning と同じ）
+      if (victim)
+        await session.manual([{ kind: 'attack', day: session.view.value.day, target: victim as PlayerId }]);
+    },
     setOnScreen(on) {
       onScreen.value = on;
     },
@@ -403,6 +439,7 @@ function createPlay(
       stopFindings();
       removeGone();
       stopAdvice();
+      stopMarks();
       stopAwake();
       stopSpeak();
       opts.speaker?.stop();

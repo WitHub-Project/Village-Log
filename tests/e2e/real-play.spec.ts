@@ -468,3 +468,114 @@ test('円で投票: 話した人が決まっていない発言があれば、先
   await expect(page.getByRole('list', { name: '発言のログ' })).toContainText('占い師CO');
   await expect(page.getByRole('group', { name: '円で投票' })).toBeVisible();
 });
+
+test('席の印と、夜の円: 名乗りと白黒を席に出し、夜は襲撃された人を押して朝へ進む（UX-20）', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await startVillage(page);
+  const steps = page.getByRole('list', { name: '1日の流れ' });
+  const status = page.getByRole('region', { name: 'いまの状況' });
+  await expect(steps.locator('[aria-current="step"]')).toHaveText('議論');
+
+  // 確認の札が出ても、円は動かない
+  const talk = page.getByRole('button', { name: /押して話す/ });
+  await expect(talk).toBeEnabled();
+  const y = async () => Math.round((await talk.boundingBox())!.y);
+  await talk.scrollIntoViewIfNeeded();
+  const before = await y();
+  await speakTo(page, 'あや');
+  await expect(page.getByRole('group', { name: '自動で確定: あや: 占い師CO' })).toBeVisible();
+  expect(Math.abs((await y()) - before)).toBeLessThanOrEqual(1);
+
+  // 名乗りと白黒が席に出る。確認待ちの名乗りは、確定するまで出さない
+  await expect(seat(page, 'あや')).toHaveAccessibleName(/占い師CO/);
+  await speakTo(page, 'けん');
+  const pending = page.getByRole('group', { name: '確認: けん: 騎士CO' });
+  await expect(pending).toBeVisible();
+  await expect(seat(page, 'けん')).not.toHaveAccessibleName(/騎士CO/);
+  await pending.getByRole('button', { name: '確定' }).click();
+  await expect(seat(page, 'けん')).toHaveAccessibleName(/騎士CO/);
+  await record(page, '占い結果');
+  const sheet = page.getByRole('dialog', { name: '占い結果を記録する' });
+  await sheet.getByRole('combobox', { name: '結果を出した人' }).selectOption({ label: 'あや' });
+  await sheet.getByRole('combobox', { name: '対象' }).selectOption({ label: 'そう' });
+  await sheet.getByRole('radio', { name: '黒' }).check();
+  await sheet.getByRole('button', { name: '記録する' }).click();
+  await expect(seat(page, 'そう')).toHaveAccessibleName(/黒/);
+  await expectNoA11yViolations(page);
+
+  // 投票の間、アドバイスは1行にたたみ、押すと読める
+  await page.getByRole('button', { name: '投票へ' }).click();
+  await expect(steps.locator('[aria-current="step"]')).toHaveText('投票');
+  await page.getByRole('button', { name: /^アドバイス/ }).click();
+  const advice = page.getByRole('dialog', { name: 'アドバイス' });
+  await expect(advice.locator('p').first()).toBeVisible();
+  await expectNoA11yViolations(page);
+  await advice.getByRole('button', { name: '閉じる' }).click();
+
+  // 夜: 円の名前を押し、真ん中のボタンで朝へ。もう一度押すと選び直せる
+  await page.getByRole('button', { name: '夜へ' }).click();
+  const night = page.getByRole('group', { name: '円で襲撃を記録' });
+  const name = (n: string) => night.getByRole('button', { name: new RegExp(`^${n}`) });
+  await expect(steps.locator('[aria-current="step"]')).toHaveText('夜');
+  await expectCentered(night.getByRole('button', { name: /^襲撃なし/ }));
+  await page.evaluate(() => document.querySelector('[data-game]')!.scrollIntoView({ block: 'start' }));
+  const dock = (await page.getByRole('button', { name: '2日目の朝へ' }).boundingBox())!;
+  for (const n of NAMES) {
+    const b = (await name(n).boundingBox())!;
+    expect(b.y + b.height, n).toBeLessThanOrEqual(dock.y);
+  }
+  await name('りく').click();
+  await name('りく').click();
+  await expect(night.getByRole('status')).toContainText('襲撃された人を押してください');
+  await name('ゆい').click();
+  await expect(night.getByRole('status')).toContainText('ゆいが襲撃されました');
+  await expectNoA11yViolations(page);
+  await night.getByRole('button', { name: /^記録する/ }).click();
+  await expect(status).toContainText('2日目・議論');
+  await expect(seat(page, 'ゆい')).toBeDisabled();
+  await expect(seat(page, 'ゆい')).toHaveAccessibleName(/死亡・襲撃/);
+  const log = page.getByRole('list', { name: '発言のログ' });
+  await expect(log).toContainText('襲撃: ゆい');
+
+  // 襲撃のない朝。夜でも声で話せて、戻れる
+  await page.getByRole('button', { name: '投票へ' }).click();
+  await page.getByRole('button', { name: '夜へ' }).click();
+  await page.getByRole('button', { name: '声で話す' }).click();
+  await expect(talk).toBeEnabled();
+  await page.getByRole('button', { name: '襲撃の記録に戻る' }).click();
+  await night.getByRole('button', { name: /^襲撃なし/ }).click();
+  await expect(status).toContainText('3日目・議論');
+
+  // 開き直しても、印と日は同じ
+  await page.reload();
+  await expect(status).toContainText('3日目・議論');
+  await expect(seat(page, 'あや')).toHaveAccessibleName(/占い師CO/);
+  await expect(seat(page, 'ゆい')).toHaveAccessibleName(/死亡・襲撃/);
+});
+
+test('15人の村: どの形でも席が重ならず、円の名前が下の帯に隠れない（UX-20）', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 745 });
+  for (const shape of ['円卓', '長机', 'コの字']) {
+    await page.goto('/#/real/new');
+    await page.getByRole('radio', { name: shape }).check();
+    await page.getByRole('radio', { name: /^記録係/ }).check();
+    await page.getByRole('combobox', { name: '構成' }).selectOption('v15');
+    await page.getByRole('button', { name: 'この村で始める' }).click();
+    const seats = page.locator('[data-game] [data-seat]');
+    await expect(seats).toHaveCount(15);
+    const boxes = await seats.evaluateAll((els) =>
+      els.map((e) => {
+        const b = e.getBoundingClientRect();
+        return { x: b.x + b.width / 2, y: b.y + b.height / 2, size: b.width, right: b.right, left: b.left };
+      }),
+    );
+    for (const [i, a] of boxes.entries()) {
+      expect(a.left, `${shape} ${i + 1} の左`).toBeGreaterThanOrEqual(0);
+      expect(a.right, `${shape} ${i + 1} の右`).toBeLessThanOrEqual(390);
+      for (const b of boxes.slice(i + 1))
+        expect(Math.hypot(a.x - b.x, a.y - b.y), `${shape} の席の間`).toBeGreaterThanOrEqual(a.size);
+    }
+  }
+});

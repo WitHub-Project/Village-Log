@@ -16,8 +16,10 @@ import {
   type RealChoice,
   type RealSeatInput,
 } from '@app/real/setup';
-import { Button, Card } from '../components';
+import { Button, Card, Segment } from '../components';
+import { VillageScene } from '../components/Scene';
 import { SeatArrange } from '../components/SeatArrange';
+import { roleInitial } from '../components/square';
 import { Page } from './Page';
 import s from './screens.module.css';
 
@@ -26,6 +28,14 @@ const SHAPES = [
   ['long', '長机'],
   ['ushape', 'コの字'],
 ] as const;
+const MODES = [
+  ['assist', '支援（自分も参加）'],
+  ['recorder', '記録係'],
+] as const;
+const MODE_HELP = {
+  assist: '自分も参加して、推理とアドバイスを見ます。',
+  recorder: '参加せずに記録します。自分の役職は入れません。',
+} as const;
 const FIRST_SEER = [
   ['random-white', 'ランダムな白'],
   ['free', '自由に占う'],
@@ -40,7 +50,7 @@ export function RealSetup() {
     void loadRealSetup().then(setData, () => setFailed(true));
   }, []);
   return (
-    <Page title="リアルの村の設定">
+    <Page title="リアルの村の設定" scene={<VillageScene time="moonrise" class={s['setupSky']} />}>
       {failed && <p role="alert">配信データを読み込めませんでした。</p>}
       {data && <RealSetupForm data={data} />}
     </Page>
@@ -83,7 +93,16 @@ function RealSetupForm({ data }: { readonly data: RealSetupData }) {
         });
       }}
     >
-      <Card title="人数と役職・ルール">
+      <Segment
+        legend="使い方"
+        help={MODE_HELP[choice.mode]}
+        name="mode"
+        options={MODES}
+        value={choice.mode}
+        onChange={(mode) => setChoice(changeMode(choice, mode))}
+      />
+
+      <Card title="人数と役職">
         <label class={s['field']}>
           構成
           <select
@@ -138,86 +157,75 @@ function RealSetupForm({ data }: { readonly data: RealSetupData }) {
           </fieldset>
         ) : (
           reg && (
-            <p class={s['help']}>
-              {REAL_ROLES.filter((r) => reg.roles[r] > 0)
-                .map((r) => `${roleLabel(r)}${reg.roles[r]}`)
-                .join('・')}
-            </p>
+            <ul class={s['cast']} aria-label="役職の内訳">
+              {REAL_ROLES.filter((r) => reg.roles[r] > 0).map((r) => (
+                <li key={r} data-role={r}>
+                  <span class={s['cards']} aria-hidden="true">
+                    {Array.from({ length: reg.roles[r] }, (_, i) => (
+                      <span key={i}>{roleInitial(roleLabel(r))}</span>
+                    ))}
+                  </span>
+                  {roleLabel(r)}
+                  <span class={s['visuallyHidden']}>{reg.roles[r]}人</span>
+                </li>
+              ))}
+            </ul>
           )
         )}
-        <label class={s['field']}>
-          初日の占い
-          <select
-            value={choice.firstNightSeer}
-            onChange={(e) => set({ firstNightSeer: e.currentTarget.value as RealChoice['firstNightSeer'] })}
-          >
-            {FIRST_SEER.map(([v, label]) => (
-              <option key={v} value={v}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label class={s['choice']}>
-          <input
-            type="checkbox"
-            checked={choice.firstNightAttack}
-            onChange={(e) => set({ firstNightAttack: e.currentTarget.checked })}
-          />
-          初日の夜に襲撃がある
-        </label>
-        <label class={s['choice']}>
-          <input
-            type="checkbox"
-            checked={choice.consecutiveGuard}
-            onChange={(e) => set({ consecutiveGuard: e.currentTarget.checked })}
-          />
-          同じ人を続けて守ってよい
-        </label>
-      </Card>
-
-      <Card title="利用モード">
-        <fieldset class={s['fieldset']}>
-          <legend class={s['visuallyHidden']}>利用モード</legend>
-          <label class={s['choice']}>
-            <input
-              type="radio"
-              name="mode"
-              checked={choice.mode === 'assist'}
-              onChange={() => setChoice(changeMode(choice, 'assist'))}
-            />
-            支援（自分も参加して、推理とアドバイスを見る）
-          </label>
-          <label class={s['choice']}>
-            <input
-              type="radio"
-              name="mode"
-              checked={choice.mode === 'recorder'}
-              onChange={() => setChoice(changeMode(choice, 'recorder'))}
-            />
-            記録係（参加せずに記録する。自分の役職は入れない）
-          </label>
-        </fieldset>
+        <details class={`${s['more']} ${s['rules']}`}>
+          <summary>
+            <span>
+              くわしいルール
+              <small>初日の占い・初日の襲撃・続けて守れるか</small>
+            </span>
+          </summary>
+          <div class={s['moreBody']}>
+            <label class={s['field']}>
+              初日の占い
+              <select
+                value={choice.firstNightSeer}
+                onChange={(e) =>
+                  set({ firstNightSeer: e.currentTarget.value as RealChoice['firstNightSeer'] })
+                }
+              >
+                {FIRST_SEER.map(([v, label]) => (
+                  <option key={v} value={v}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label class={s['choice']}>
+              <input
+                type="checkbox"
+                checked={choice.firstNightAttack}
+                onChange={(e) => set({ firstNightAttack: e.currentTarget.checked })}
+              />
+              初日の夜に襲撃がある
+            </label>
+            <label class={s['choice']}>
+              <input
+                type="checkbox"
+                checked={choice.consecutiveGuard}
+                onChange={(e) => set({ consecutiveGuard: e.currentTarget.checked })}
+              />
+              同じ人を続けて守ってよい
+            </label>
+          </div>
+        </details>
       </Card>
 
       <Card title="座席">
-        <fieldset class={s['fieldset']}>
-          <legend>テーブルの形</legend>
-          {SHAPES.map(([v, label]) => (
-            <label key={v} class={s['choice']}>
-              <input
-                type="radio"
-                name="shape"
-                checked={choice.tableShape === v}
-                onChange={() => set({ tableShape: v })}
-              />
-              {label}
-            </label>
-          ))}
-        </fieldset>
+        <Segment
+          legend="テーブルの形"
+          name="shape"
+          options={SHAPES}
+          value={choice.tableShape}
+          onChange={(tableShape) => set({ tableShape })}
+        />
         <p class={s['help']}>
           {n}席。手前が{choice.mode === 'assist' ? 'あなた' : '最初の人'}
-          で、時計回りに並びます。席をドラッグすると動かせます。
+          で、時計回りです。席を押すと名前を書けて、ドラッグすると動かせます。
         </p>
         <SeatArrange
           seats={choice.seats}
@@ -245,8 +253,12 @@ function RealSetupForm({ data }: { readonly data: RealSetupData }) {
         <ul class={s['seatList']}>
           {choice.seats.map((seat, i) => (
             <li key={seatNo(seat, i)}>
+              <span class={s['seatNo']} aria-hidden="true">
+                {seatNo(seat, i)}
+                {i === 0 && choice.mode === 'assist' && '★'}
+              </span>
               <label class={s['field']}>
-                {seatLabel(seat, i)}の名前
+                <span class={i === 0 ? undefined : s['visuallyHidden']}>{seatLabel(seat, i)}の名前</span>
                 <input
                   id={`seat-name-${seatNo(seat, i)}`}
                   type="text"
@@ -259,7 +271,7 @@ function RealSetupForm({ data }: { readonly data: RealSetupData }) {
                 />
               </label>
               <label class={s['field']}>
-                読み（任意）
+                <span class={i === 0 ? undefined : s['visuallyHidden']}>読み（任意）</span>
                 <input
                   type="text"
                   value={seat.reading ?? ''}

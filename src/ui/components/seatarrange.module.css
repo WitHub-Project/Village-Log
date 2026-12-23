@@ -16,10 +16,10 @@
   height: 100%;
   pointer-events: none;
 }
+/* 木のテーブル（プレイ画面の円とそろえる。UX-20） */
 .table path {
-  fill: var(--color-surface-2);
-  stroke: var(--color-surface-2);
-  stroke-width: 0.06;
+  stroke: #2a180b;
+  stroke-width: 0.05;
 }
 .seat {
   position: absolute;
@@ -31,7 +31,8 @@
   justify-content: center;
   border: 2px solid var(--color-primary);
   border-radius: 50%;
-  background: var(--color-surface);
+  background: radial-gradient(circle at 50% 30%, #3a4163, #20243a);
+  box-shadow: 0 3px 10px #00000099;
   color: var(--color-text-strong);
   font-size: var(--font-size-small);
   line-height: 1;

@@ -171,22 +171,278 @@
   font-size: 11px;
   white-space: nowrap;
 }
+.center:disabled {
+  border-color: var(--color-border);
+  color: var(--color-muted);
+}
+
+/*
+ * リアルの村の円（UX-20。ADR 0031）: 木のテーブルのまわりに席を置き、名乗りと白黒の印を付ける。
+ * 席は人数に合わせて縮め（--seat）、15人でも隣と重ねない。ソロの音声入力の円は、上の見た目のまま。
+ */
+.square {
+  width: min(92vw, 460px, var(--map-size, 100vw) * var(--ratio));
+  aspect-ratio: var(--ratio);
+}
+.wood {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.woodLight {
+  stop-color: #8a5a34;
+}
+/* 夜は、月明かりの色のテーブルにする */
+.night .woodLight {
+  stop-color: #5d5470;
+}
+.ring {
+  fill: none;
+  stroke: #2a180b80;
+}
+.line {
+  fill: none;
+  stroke: #ffb3a0;
+}
+.square .seat {
+  box-sizing: border-box;
+  width: min(var(--seat), 62px);
+  height: auto;
+  aspect-ratio: 1;
+  flex-direction: column;
+  border-color: #7f86ad;
+  background: radial-gradient(circle at 50% 30%, #3a4163, #20243a);
+  box-shadow: 0 4px 12px #000000a6;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.square .seatName {
+  max-width: 96%;
+}
+.square .seat small {
+  max-width: 90%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #d5d6e6;
+  font-size: 11px;
+  font-weight: 400;
+}
+.square .seat:disabled {
+  border-color: #5a5d70;
+  background: #14151d;
+  box-shadow: none;
+  color: #a5a3b0;
+}
+.square .seat:disabled small {
+  color: #a5a3b0;
+}
+.square .next {
+  transform: translate(-50%, -50%);
+  border-color: var(--color-advice);
+  box-shadow:
+    0 0 0 3px #7cc8ff44,
+    0 0 18px #7cc8ff88;
+}
+.square .nextMark {
+  right: auto;
+  padding: 0 8px;
+  transform: translate(calc(-50% + var(--dx) * 7px), -50%);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 17px;
+}
+.square .targetMark {
+  transform: translate(calc(-50% + var(--dx) * 15px), -50%);
+}
+.square .selected {
+  border-color: #fff3cf;
+  background: radial-gradient(circle at 50% 30%, #f6dfa6, #d9b569);
+}
+.square .voteTarget {
+  border-color: #ffb3b3;
+  background: #a62437;
+  box-shadow: 0 0 24px #ff6b6baa;
+  color: #ffffff;
+}
+.square .selected small,
+.square .voteTarget small {
+  color: inherit;
+}
+.square .center,
+.square .center:enabled {
+  box-sizing: border-box;
+  width: 36%;
+  min-width: 92px;
+  max-width: 124px;
+  height: auto;
+  aspect-ratio: 1;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: radial-gradient(circle at 50% 38%, #fff2cc, #e9c677 55%, #c9934a);
+  box-shadow:
+    0 0 0 6px #e2c27c30,
+    0 0 40px #f0a84a80;
+  color: var(--color-on-primary);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.square .center small {
+  color: inherit;
+  font-size: 12px;
+  font-weight: 400;
+}
+/* 長机は向かいの席が近いので、真ん中を小さくする */
+.square[data-form='long'] .center {
+  width: 92px;
+  font-size: 14px;
+}
+.square .center:disabled {
+  background: radial-gradient(circle at 50% 38%, #3a3044, #221c2c);
+  box-shadow: 0 0 0 6px #ffffff14;
+  color: #d9d3e0;
+}
+.square .live:enabled {
+  background: radial-gradient(circle at 50% 38%, #ff9a8f, #ff6b6b);
+  box-shadow:
+    0 0 0 6px #ff6b6b40,
+    0 0 40px #ff6b6b99;
+}
+.square .erase:enabled {
+  background: #221c2c;
+  box-shadow: 0 0 0 3px var(--color-danger);
+  color: var(--color-text-strong);
+}
+.night .center:enabled {
+  background: radial-gradient(circle at 50% 38%, #3b4a86, #1a2350);
+  box-shadow:
+    0 0 0 6px #7f9dff22,
+    0 0 40px #7f9dff44;
+  color: var(--color-text-strong);
+}
+/* 印: 席の外側の縁に置く。文字は data-text から出す */
+.marks {
+  position: absolute;
+  transform: translate(calc(-50% + var(--dx) * 4px), calc(-50% + var(--dy) * 3px));
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  line-height: 1;
+}
+.marks[data-stack='column'] {
+  flex-direction: column;
+  gap: 1px;
+}
+.marks b::before,
+.star::before,
+.out::before {
+  content: attr(data-text);
+}
+.star {
+  position: absolute;
+  top: 5%;
+  color: var(--color-primary-strong);
+  font-size: 10px;
+  font-style: normal;
+  line-height: 1;
+}
+.selected .star {
+  color: inherit;
+}
+.claim {
+  width: 22px;
+  border: 1px solid #ffffff99;
+  border-radius: 5px;
+  background: #323956;
+  box-shadow: 0 2px 6px #000000a6;
+  color: #ffffff;
+  font-family: var(--font-heading);
+  font-size: 14px;
+  line-height: 24px;
+  text-align: center;
+}
+.claim[data-role='占い師'],
+.claim[data-role='霊能者'],
+.claim[data-role='騎士'] {
+  background: #254b6e;
+}
+.claim[data-role='人狼'],
+.claim[data-role='狂人'] {
+  background: #8e1f2f;
+}
+.result {
+  width: 20px;
+  text-align: center;
+  border-radius: 50%;
+  font-size: 12px;
+  line-height: 20px;
+}
+.result[data-color='white'] {
+  background: #f4f1e8;
+  color: #16161c;
+}
+.result[data-color='black'] {
+  background: #000000;
+  box-shadow: 0 0 0 1px var(--color-contradiction);
+  color: #ffffff;
+}
+.square[data-crowded='true'] .seat {
+  font-size: 13px;
+}
+.square[data-crowded='true'] .seat small {
+  font-size: 10px;
+}
+.square[data-crowded='true'] .claim {
+  width: 18px;
+  font-size: 12px;
+  line-height: 21px;
+}
+.square[data-crowded='true'] .result {
+  width: 17px;
+  font-size: 11px;
+  line-height: 17px;
+}
+.voteBar {
+  height: 4px;
+  max-width: 320px;
+  margin: 0 auto var(--space-1);
+  border-radius: 2px;
+  background: #ffffff2e;
+  overflow: hidden;
+}
+.voteBar > span {
+  display: block;
+  height: 100%;
+  background: var(--color-primary);
+  transition: width 200ms;
+}
+/* 空の絵の上に置くので、案内に薄い地を敷き、小さな字も明るくする */
 .voteHint {
   box-sizing: border-box;
-  min-height: 44px;
-  margin: 0;
-  padding: 0 var(--space-4);
+  min-height: 48px;
+  margin: 0 var(--space-3);
+  padding: 2px var(--space-2);
+  border-radius: 12px;
+  background: #0b0a12b3;
+  font-family: var(--font-heading);
   color: var(--color-text-strong);
-  font-size: var(--font-size-small);
+  font-size: 16px;
+  font-weight: 700;
   line-height: 1.5;
   text-align: center;
 }
 .voteHint small {
   display: block;
-  color: var(--color-muted);
+  color: #ddd8e4;
+  font-family: var(--font-body);
   font-size: 12px;
-}
-.center:disabled {
-  border-color: var(--color-border);
-  color: var(--color-muted);
+  font-weight: 400;
 }

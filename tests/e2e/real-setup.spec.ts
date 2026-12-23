@@ -35,7 +35,8 @@ test('リアルの村の設定: 構成・ルール・座席（時計回り）・
   await page.getByRole('checkbox', { name: 'みお' }).check();
   await expect(page.getByRole('alert')).toHaveCount(0);
 
-  // ルールと形
+  // ルールと形（ルールはたたんである。UX-20）
+  await page.getByText('くわしいルール').click();
   await page.getByRole('checkbox', { name: '同じ人を続けて守ってよい' }).check();
   await page.getByRole('radio', { name: '長机' }).check();
   await expectNoA11yViolations(page);
@@ -71,6 +72,7 @@ test('リアルの村の設定: 構成・ルール・座席（時計回り）・
   await expect(page.getByRole('textbox', { name: '席1（あなた）の名前' })).toHaveValue('たく');
   await expect(inputs.nth(8)).toHaveValue('なな');
   await expect(page.getByRole('radio', { name: '長机' })).toBeChecked();
+  await page.getByText('くわしいルール').click();
   await expect(page.getByRole('checkbox', { name: '同じ人を続けて守ってよい' })).toBeChecked();
   await expect(page.getByRole('combobox', { name: '役職' })).toHaveValue('');
 

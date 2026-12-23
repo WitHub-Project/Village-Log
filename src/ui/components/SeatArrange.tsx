@@ -1,4 +1,4 @@
-import { useRef, useState } from 'preact/hooks';
+import { useId, useRef, useState } from 'preact/hooks';
 import {
   moveItem,
   numberedSeats,
@@ -48,6 +48,7 @@ export function SeatArrange({
   readonly onTap: (no: number) => void;
   readonly onMove: (from: number, to: number) => void;
 }) {
+  const wood = useId();
   const box = useRef<HTMLDivElement>(null);
   const press = useRef<{ id: number; no: number; from: number; x: number; y: number } | null>(null);
   /** ドラッグの後に届く click を、押したことにしない。 */
@@ -88,7 +89,14 @@ export function SeatArrange({
   return (
     <div ref={box} class={s['map']} aria-hidden="true" data-testid="seat-map" data-shape={shape}>
       <svg class={s['table']} viewBox={`${-HALF} ${-HALF} ${2 * HALF} ${2 * HALF}`}>
-        <path d={TABLES[shape]} stroke-linejoin="round" />
+        <defs>
+          <radialGradient id={wood} gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1.1">
+            <stop offset="0" stop-color="#8a5a34" />
+            <stop offset="0.6" stop-color="#5a3820" />
+            <stop offset="1" stop-color="#38210f" />
+          </radialGradient>
+        </defs>
+        <path d={TABLES[shape]} stroke-linejoin="round" fill={`url(#${wood})`} />
       </svg>
       {/* 並びが変わっても要素は動かさない（番号順に置く）。動かすと、つかんでいる席の指が外れる */}
       {[...seats]

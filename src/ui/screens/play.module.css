@@ -48,40 +48,112 @@
   display: grid;
   gap: var(--space-2);
 }
+/* リアルの通知（矛盾とアドバイス）: 1枚の札に、多くて3件を並べる（UX-20） */
 .notices {
-  display: grid;
-  gap: var(--space-2);
-  min-height: 1px;
   /*
-   * アドバイスが3つとも見える高さにする（UX-16）。上限は「話す」のボタンが下の帯に隠れない高さで、
-   * それより長いときだけ通知の中を送る。408px は、上の帯・すき間・座席マップの「話す」の下まで・下の帯の高さ。
-   * Safari の下のバーが動いてもページの長さが変わらないように、バーで変わらない --svh で決める（UX-13）
+   * 議論の間は、件数で高さを変えない（通知が増えても減っても、下の円が動かない）。上限は、円と、手前の席と、
+   * 下の帯のどれも隠れない高さで、それより長いときだけ中を送る（UX-16）。236px は、上の帯・流れ・すき間・下の帯の高さ。
+   * Safari の下のバーが動いても変わらないように、--svh で決める（UX-13）
    */
-  max-height: max(130px, 100 * var(--svh) - 408px);
+  --notice-room: calc(100 * var(--svh) - 236px - var(--map-size));
+  height: clamp(92px, var(--notice-room), 160px);
   overflow-y: auto;
+}
+/* 投票と夜（アドバイスはたたむ）と、アドバイスのない記録係では、あるものだけの高さにする */
+.notices[data-slim='true'] {
+  height: auto;
+  max-height: clamp(48px, var(--notice-room) - 92px, 160px);
 }
 .notices p {
   margin: 0;
-  padding: 6px var(--space-3);
-  line-height: 1.5;
-  border-radius: var(--radius-small);
-  background: var(--color-surface);
+  padding: 4px var(--space-2);
+  display: grid;
+  grid-template-columns: 70px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+  background: #0d1a29f2;
+  border: 1px solid #7cc8ff66;
+  border-top-color: #7cc8ff33;
+  border-bottom: none;
+  color: var(--color-text-strong);
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+.notices p:first-child {
+  border-top-color: #7cc8ff66;
+  border-radius: 14px 14px 0 0;
+}
+.notices p:last-child {
+  border-bottom: 1px solid #7cc8ff66;
+  border-radius: 0 0 14px 14px;
+}
+.notices p:only-child {
+  border-radius: 14px;
+}
+.notices p > :first-child:not(:only-child) {
+  justify-content: center;
+  padding: 0;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.notices .noticeContradiction {
+  background: #2a1a0cf5;
+  border-color: #ff9f4399;
+}
+.notices .mishear {
+  display: block;
+  background: #2b1218f5;
+  border-color: #ff6b6b99;
+}
+/* たたんだアドバイス（投票と夜） */
+.adviceFold {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 40px;
+  margin: 0 var(--space-3);
+  padding: 0 var(--space-3);
+  border: 1px solid #7cc8ff66;
+  border-radius: 12px;
+  background: #0d1a29f2;
+  color: var(--color-advice);
+  font: inherit;
   font-size: var(--font-size-small);
+  cursor: pointer;
 }
-.noticeContradiction {
-  border-left: 4px solid var(--color-contradiction);
+.adviceFold > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
 }
-.noticeAdvice {
-  border-left: 4px solid var(--color-advice);
+.adviceList {
+  display: grid;
+  gap: var(--space-3);
 }
-.mishear {
-  border-left: 4px solid var(--color-danger);
+.adviceList p {
+  margin: 0;
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
+  color: var(--color-text-strong);
 }
 .realLog {
   max-height: 30vh;
   overflow-y: auto;
   /* 中の発言の出入りに合わせて、ブラウザがページのほうを送らないようにする（UX-13） */
   overflow-anchor: none;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: #141726e6;
+}
+.realLog h2 {
+  margin: 0 0 var(--space-1);
+  color: var(--color-text-strong);
+  font-size: var(--font-size);
+}
+.realLog p {
+  margin: 0;
 }
 /* 投票の記録: 投票した人を、名前のボタンでまとめて選ぶ（UX-16） */
 .voters {
@@ -177,29 +249,220 @@
   gap: var(--space-1);
   min-height: var(--touch-min);
 }
-/* 最低輝度モード（UX-04。仕様 8.1）: 通知のほかを更に暗くする */
+/*
+ * リアルの村の画面（UX-20。ADR 0031）: 上に村の空、まん中に木のテーブル、下に操作。
+ * 段階（議論・投票・夜）で空と地の色を変え、いまがいつかを一目で分かるようにする。
+ */
 .table {
+  --ground-top: #171522;
+  --ground: #0e0f19;
+  --map-size: max(42 * var(--svh), 280px);
+  position: relative;
+  isolation: isolate;
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: 6px;
+  background: linear-gradient(var(--ground-top) 270px, var(--ground) 560px);
 }
-/* 座席マップの上に、直前の発言カードの場所をあけておく（出てもマップが動かない） */
+.table[data-phase='vote'] {
+  /* 票の数と案内の分だけ、背の低い画面では円を小さくする */
+  --map-size: clamp(250px, 100 * var(--svh) - 358px - var(--told, 0px), 46 * var(--svh));
+  --ground-top: #140b13;
+  --ground: #10090f;
+  background:
+    radial-gradient(circle 280px at 50% 400px, #ff8a3a4d, transparent),
+    linear-gradient(var(--ground-top) 270px, var(--ground) 560px);
+}
+.table[data-phase='night'] {
+  --ground-top: #080a16;
+  --ground: #070810;
+}
+/* 人数が多い村は、席が重ならないように円を広げる */
+.table:has([data-crowded='true']) {
+  --map-size: max(46 * var(--svh), 300px);
+}
+.table[data-phase='vote']:has([data-crowded='true']) {
+  --map-size: clamp(290px, 100 * var(--svh) - 358px - var(--told, 0px), 46 * var(--svh));
+}
+.sky {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 272px;
+  /* 下の端を地の色になじませる */
+  -webkit-mask-image: linear-gradient(#000000 82%, transparent);
+  mask-image: linear-gradient(#000000 82%, transparent);
+}
+/* 空の上に置く帯: 地を透かし、字は空の色の上で読める明るさにする */
+.table > :nth-child(2) {
+  --head-bg: linear-gradient(#0a0b1266, transparent);
+  --color-muted: #ddd8e4;
+  --color-text: #efe8da;
+}
+.steps {
+  list-style: none;
+  margin: 0 var(--space-4);
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  line-height: 20px;
+  color: #ddd8e4;
+}
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.steps li + li {
+  flex: 1;
+}
+.steps li + li::before {
+  content: '';
+  flex: 1;
+  height: 2px;
+  margin: 0 var(--space-1) 0 var(--space-3);
+  background: #ffffff40;
+}
+.steps li::after {
+  content: '';
+  order: -1;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  border: 2px solid #ffffff99;
+  border-radius: 50%;
+}
+.steps li + li::before {
+  order: -2;
+}
+.steps [aria-current] {
+  color: var(--color-primary-strong);
+  font-weight: 700;
+}
+.steps [aria-current]::after {
+  background: var(--color-primary-strong);
+  border-color: var(--color-primary-strong);
+  box-shadow: 0 0 10px var(--color-primary);
+}
+/* 席の外側の縁に付く印の分だけ、上下をあける */
 .seats {
-  --map-size: max(42 * var(--svh), 300px);
-  padding-top: 44px;
+  padding: 10px 0 12px;
 }
-/* 円で投票する間は、同じ高さの場所に次に押すものを書く（円は動かない。UX-17） */
-.votes {
-  --map-size: max(42 * var(--svh), 300px);
+.votes,
+.nights {
+  padding-bottom: 12px;
 }
-/* 円の上の名前が、手前の席まで下の帯に隠れない高さにする。282px は、上の帯・すき間・円の上の文・切り替えのボタン・下の帯の高さ */
-.notices[data-voting='true'] {
-  max-height: max(64px, 100 * var(--svh) - 282px - max(42 * var(--svh), 300px));
+.votes > div,
+.nights > div {
+  display: grid;
+  gap: 10px;
+}
+/* 夜はアドバイスがないので、空いたところに村と月を見せる。矛盾の通知があれば、その分は詰める */
+.nights {
+  margin-top: clamp(0px, 100 * var(--svh) - 300px - var(--map-size) - var(--told, 0px), 116px);
+}
+.table:has(> .notices[data-slim='true'] > p) {
+  --told: 54px;
+}
+/* 最低輝度モード（UX-04。仕様 8.1）: 通知のほかを更に暗くする */
+.table[data-dim] > :not(.notices) {
+  filter: brightness(0.45);
+  transition: filter 200ms;
+}
+/* 下の帯: いまの確認・直前の発言か投票の道具・進むボタン。円と一緒にいつも見える */
+.realDock {
+  --dock-bg: linear-gradient(transparent, var(--ground) 12px);
+  gap: 6px;
+}
+.table > .realDock {
+  border-top: none;
+}
+.realDock .pendingList {
+  gap: 6px;
+  max-height: 116px;
+  overflow-y: auto;
+}
+.realDock .confirm {
+  flex-wrap: nowrap;
+  padding: 4px 4px 4px var(--space-3);
+  border: 1px solid #7cc8ff88;
+  border-radius: 14px;
+  background: #141726;
+}
+.realDock .confirm > div {
+  flex: 1;
+  min-width: 0;
+  color: var(--color-text-strong);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.inlineCard {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text);
+  font-size: 13px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+.inlineCard > span {
+  display: inline;
+  margin-right: var(--space-2);
+}
+.tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 48px;
+}
+.tools > button {
+  flex: 1;
+}
+.tools > .lastCard + button,
+.tools > .toolHint + button {
+  flex: none;
+}
+.toolHint {
+  flex: 1;
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--font-size-small);
+  text-align: center;
+}
+.lastCard {
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  max-height: 48px;
+  padding: 4px var(--space-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: #141726;
+  color: var(--color-text-strong);
+  font-size: var(--font-size-small);
+  line-height: 1.4;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+/* 出すものがないときは、場所を取らない */
+.tools:empty {
+  display: none;
 }
 /* 帯と下の操作は端まで、ほかは左右をあける */
 .table > section {
-  margin-inline: var(--space-4);
+  margin-inline: var(--space-3);
 }
 .table > :last-child {
   margin-top: auto;
@@ -214,10 +477,6 @@
   align-items: center;
   min-height: var(--touch-min);
   color: var(--color-primary);
-}
-.table[data-dim] > :not(.notices) {
-  filter: brightness(0.45);
-  transition: filter 200ms;
 }
 /* 座席マップを少し小さくして、議論と一緒に見えるようにする（UX-11） */
 .voice {
@@ -236,21 +495,6 @@
 }
 .voiceHint > [data-off] {
   visibility: hidden;
-}
-/* 録音のたびに出入りする案内の場所をあけておく */
-.tapHint {
-  min-height: 1.6em;
-  margin: 0 var(--space-4);
-  font-size: var(--font-size-small);
-}
-.tapHint > p {
-  margin: 0;
-}
-/* 円の下のボタン: 訂正（UX-19）と、投票・会話の切り替え */
-.voteTools {
-  display: flex;
-  justify-content: center;
-  gap: var(--space-2);
 }
 .roleCounts {
   list-style: none;

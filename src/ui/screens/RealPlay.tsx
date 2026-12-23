@@ -11,7 +11,9 @@ import {
 import { REAL_ROLES, roleLabel } from '@app/real/setup';
 import { canCorrect, NO_PICK, pressCorrect, type VotePick } from '@app/real/votecircle';
 import { Button, ChatLog, Sheet, Tag } from '../components';
-import { SeatMap } from '../components/SeatMap';
+import { NightMap } from '../components/NightMap';
+import { VillageScene } from '../components/Scene';
+import { LastCard, SeatMap } from '../components/SeatMap';
 import { VoteMap } from '../components/VoteMap';
 import { SpeechSetup } from '../components/SpeechSetup';
 import { GameFrame, GameHead, HeadButton } from '../components/GameFrame';
@@ -29,6 +31,13 @@ const MANUAL_LABEL: Record<Manual, string> = {
   execute: '処刑',
   attack: '襲撃',
 };
+
+/** 1日の流れ（上の帯の下に出す）と、その段階の空（UX-20。ADR 0031）。 */
+const STEPS = [
+  ['day', '議論', 'dusk'],
+  ['vote', '投票', 'fire'],
+  ['night', '夜', 'moonrise'],
+] as const;
 
 /** リアルのプレイ画面（REAL-06。仕様 2.1・2.3・8・8.1）。 */
 export function RealPlay() {
@@ -72,22 +81,30 @@ function Table({
   const [screen, setScreen] = useState<RealScreen>(play.screen.value);
   const [manual, setManual] = useState<Manual | undefined>();
   /** 開いているシート: 手で記録するものを選ぶ・この画面の設定。 */
-  const [sheet, setSheet] = useState<'manual' | 'settings' | undefined>();
+  const [sheet, setSheet] = useState<'manual' | 'settings' | 'advice' | undefined>();
   useEffect(() => play.screen.subscribe(setScreen), [play]);
   useEffect(() => {
     play.setOnScreen(true);
     return () => play.setOnScreen(false);
   }, [play]);
   const v = screen.view;
-  /** 投票の段階で、円を投票と会話のどちらに使うか（選ぶまでは投票。UX-17）。 */
-  const [circle, setCircle] = useState<'vote' | 'talk' | undefined>();
+  /** 投票と夜の段階で、円を記録と会話のどちらに使うか（選ぶまでは記録。UX-17・UX-20）。 */
+  const [circle, setCircle] = useState<'record' | 'talk' | undefined>();
   useEffect(() => setCircle(undefined), [v.day, v.phase]);
   const inVote = v.phase === 'vote';
+  const inNight = v.phase === 'night';
   // 話した人の席のタップを待っている間は、先にそれを済ませる
-  const voting = inVote && !v.recording && (circle ?? (v.awaitingSpeaker ? 'talk' : 'vote')) === 'vote';
+  const marking =
+    (inVote || inNight) && !v.recording && (circle ?? (v.awaitingSpeaker ? 'talk' : 'record')) === 'record';
+  const voting = marking && inVote;
   /** 投票の円で選んでいるもの。段階が変わるか、話すほうの円に切り替えたら選び直す（UX-19）。 */
   const [pick, setPick] = useState<VotePick>(NO_PICK);
-  useEffect(() => setPick(NO_PICK), [v.day, v.phase, voting]);
+  /** 夜の円で選んでいる、襲撃された人（UX-20）。 */
+  const [victim, setVictim] = useState<string | undefined>();
+  useEffect(() => {
+    setPick(NO_PICK);
+    setVictim(undefined);
+  }, [v.day, v.phase, marking]);
   const votes = new Map(v.votes.map((x) => [x.by, x.target]));
   const voiceOff = screen.light || !screen.voice || screen.speech.kind !== 'ready';
   const run = (f: () => Promise<void>) => void f().catch(() => undefined);
@@ -109,11 +126,40 @@ function Table({
       ))}
     </div>
   );
+  const look = {
+    form: screen.tableShape,
+    marks: screen.marks,
+    turning: screen.rotationState === 'on',
+  };
+  /** 次の段階へ。夜は、円で選んだ犠牲者がいれば一緒に記録する。 */
+  const advance = () => run(() => (inNight ? play.dawn(victim) : play.advance()));
+  const sky = STEPS.find(([phase]) => phase === v.phase)?.[2] ?? 'dusk';
+  const advices = screen.notifications.filter((n) => n.kind === 'advice');
+  const notes = screen.notifications.map((n) => (
+    <p key={n.id} class={n.kind === 'contradiction' ? s['noticeContradiction'] : s['noticeAdvice']}>
+      <Tag tone={n.kind === 'contradiction' ? 'contradiction' : 'advice'}>
+        {n.kind === 'contradiction' ? '矛盾' : (n.tag ?? 'アドバイス')}
+      </Tag>{' '}
+      <span>{n.text}</span>
+    </p>
+  ));
   const last = [...v.lines].reverse().find((l) => l.speaker && l.name !== '手入力');
+  const asking = v.pending.length + v.undoable.length > 0;
+  /** 直前の発言カード。確認が出ている間は、確認の札の中に1行で入れる（下の帯を高くしない）。 */
+  const lastCard = (cls: string | undefined) =>
+    last && (
+      <LastCard
+        class={cls ?? ''}
+        card={{ text: last.text, ...(last.speaker ? { speaker: last.speaker } : {}) }}
+        players={screen.players}
+        onReassign={(seat) => play.reassign(last.id, seat)}
+      />
+    );
 
   return (
     <GameFrame title="リアルの村">
-      <div class={s['table']} data-dim={screen.dim ? 'true' : undefined}>
+      <div class={s['table']} data-dim={screen.dim ? 'true' : undefined} data-phase={v.phase}>
+        <VillageScene time={sky} class={s['sky']} />
         <GameHead
           links={[
             { href: `/game/${gid}/board`, label: '盤面', icon: 'board' },
@@ -135,27 +181,13 @@ function Table({
           )}
         </GameHead>
 
-        {(v.pending.length > 0 || v.undoable.length > 0) && (
-          <section aria-label="確認待ち" class={s['pendingList']}>
-            {v.pending.map((p) => (
-              <div key={p.factId} class={s['confirm']} role="group" aria-label={`確認: ${p.label}`}>
-                <span>{p.label}</span>
-                <Button onClick={() => run(() => play.confirm(p.factId, true))}>確定</Button>
-                <Button variant="ghost" onClick={() => run(() => play.confirm(p.factId, false))}>
-                  違う
-                </Button>
-              </div>
-            ))}
-            {v.undoable.map((u) => (
-              <div key={u.factId} class={s['confirm']} role="group" aria-label={`自動で確定: ${u.label}`}>
-                <span>{u.label}（自動で確定）</span>
-                <Button variant="ghost" onClick={() => run(() => play.undo(u.factId))}>
-                  取り消す
-                </Button>
-              </div>
-            ))}
-          </section>
-        )}
+        <ol class={s['steps']} aria-label="1日の流れ">
+          {STEPS.map(([phase, label]) => (
+            <li key={phase} aria-current={phase === v.phase ? 'step' : undefined}>
+              {label}
+            </li>
+          ))}
+        </ol>
 
         {screen.suggestLight && (
           <section aria-label="電池" class={s['confirm']}>
@@ -166,21 +198,33 @@ function Table({
             </Button>
           </section>
         )}
-        <section aria-label="通知" aria-live="polite" class={s['notices']} data-voting={voting} tabIndex={0}>
+        <section
+          aria-label="通知"
+          aria-live="polite"
+          class={s['notices']}
+          data-slim={marking || screen.mode === 'recorder'}
+          tabIndex={0}
+        >
           {screen.noticeText && (
             <p role="alert" class={s['mishear']}>
               {screen.noticeText}
             </p>
           )}
-          {screen.notifications.map((n) => (
-            <p key={n.id} class={n.kind === 'contradiction' ? s['noticeContradiction'] : s['noticeAdvice']}>
-              <Tag tone={n.kind === 'contradiction' ? 'contradiction' : 'advice'}>
-                {n.kind === 'contradiction' ? '矛盾' : (n.tag ?? 'アドバイス')}
-              </Tag>{' '}
-              {n.text}
-            </p>
-          ))}
+          {marking ? notes.slice(0, notes.length - advices.length) : notes}
         </section>
+        {marking && advices.length > 0 && (
+          <button
+            type="button"
+            class={s['adviceFold']}
+            aria-haspopup="dialog"
+            onClick={() => setSheet('advice')}
+          >
+            <span>アドバイス {advices.length}つ</span>
+            <span>
+              開く <Icon name="next" size={14} />
+            </span>
+          </button>
+        )}
 
         {voting ? (
           <div class={s['votes']}>
@@ -188,11 +232,24 @@ function Table({
               seats={screen.seats}
               players={screen.players}
               votes={votes}
+              look={look}
               rotation={screen.rotation}
               pick={pick}
               onPick={setPick}
               onRecord={(by, target) => run(() => play.manual({ kind: 'vote', by, target }))}
               onCorrect={(by, target) => run(() => play.correctVote(by, target))}
+            />
+          </div>
+        ) : marking ? (
+          <div class={s['nights']}>
+            <NightMap
+              seats={screen.seats}
+              players={screen.players}
+              look={look}
+              rotation={screen.rotation}
+              victim={victim}
+              onVictim={setVictim}
+              onDawn={advance}
             />
           </div>
         ) : (
@@ -206,49 +263,25 @@ function Table({
               awaitingSpeaker={v.awaitingSpeaker}
               voiceOff={voiceOff}
               rotation={screen.rotation}
+              square={look}
               onHold={(on) => play.hold(on)}
-              {...(last
-                ? { lastCard: { text: last.text, ...(last.speaker ? { speaker: last.speaker } : {}) } }
-                : {})}
               onStart={(sp) => {
-                if (inVote) setCircle('talk');
+                if (inVote || inNight) setCircle('talk');
                 play.press(sp);
               }}
               onSpeaker={(sp) => play.setSpeaker(sp)}
               onEnd={() => play.release()}
               onAssign={(seat) => play.assign(seat)}
-              onReassign={(seat) => last && play.reassign(last.id, seat)}
             />
           </div>
         )}
-        <div class={s['tapHint']}>
-          {!voting && v.awaitingSpeaker && <p class={s['muted']}>話した人の席をタップしてください。</p>}
-          {inVote && (
-            <div class={s['voteTools']}>
-              {voting && (
-                <Button
-                  key="correct"
-                  variant="ghost"
-                  disabled={!canCorrect(pick, votes)}
-                  onClick={() => setPick(pressCorrect(pick, votes))}
-                >
-                  {pick.step === 'fixWho' || pick.step === 'fixTo' ? '訂正をやめる' : '訂正'}
-                </Button>
-              )}
-              {!(voting && voiceOff) && (
-                <Button key="switch" variant="ghost" onClick={() => setCircle(voting ? 'talk' : 'vote')}>
-                  {voting ? '声で話す' : '投票に戻る'}
-                </Button>
-              )}
-            </div>
-          )}
-        </div>
 
         <section aria-label="記録" class={s['realLog']} tabIndex={0}>
+          <h2>さいきんの記録</h2>
           {v.lines.length === 0 ? <p class={s['muted']}>まだ記録はありません。</p> : null}
           <ChatLog
             label="発言のログ"
-            items={v.lines.slice(-6).map((l) => ({
+            items={[...v.lines.slice(-6)].reverse().map((l) => ({
               id: l.id,
               speaker: l.name,
               text: l.tags.length ? `${l.text}［${l.tags.join('・')}］` : l.text,
@@ -273,14 +306,71 @@ function Table({
           </Link>
         </section>
 
-        <div class={`${g['dock']} ${g['dockSticky']}`}>
+        <div class={`${g['dock']} ${g['dockSticky']} ${s['realDock']}`}>
+          {asking && (
+            <section aria-label="確認待ち" class={s['pendingList']}>
+              {/* 取り消せるのは5秒だけなので、先に出す */}
+              {v.undoable.map((u, i) => (
+                <div key={u.factId} class={s['confirm']} role="group" aria-label={`自動で確定: ${u.label}`}>
+                  <div>
+                    {i === 0 && lastCard(s['inlineCard'])}
+                    {u.label}（自動で確定）
+                  </div>
+                  <Button variant="ghost" onClick={() => run(() => play.undo(u.factId))}>
+                    取り消す
+                  </Button>
+                </div>
+              ))}
+              {v.pending.map((p, i) => (
+                <div key={p.factId} class={s['confirm']} role="group" aria-label={`確認: ${p.label}`}>
+                  <div>
+                    {i === 0 && v.undoable.length === 0 && lastCard(s['inlineCard'])}
+                    {p.label}
+                  </div>
+                  <Button variant="ghost" onClick={() => run(() => play.confirm(p.factId, false))}>
+                    違う
+                  </Button>
+                  <Button variant="primary" onClick={() => run(() => play.confirm(p.factId, true))}>
+                    確定
+                  </Button>
+                </div>
+              ))}
+            </section>
+          )}
+          <div class={s['tools']}>
+            {voting && (
+              <Button
+                key="correct"
+                variant="ghost"
+                disabled={!canCorrect(pick, votes)}
+                onClick={() => setPick(pressCorrect(pick, votes))}
+              >
+                <Icon name="undo" size={20} />
+                {pick.step === 'fixWho' || pick.step === 'fixTo' ? '訂正をやめる' : '訂正'}
+              </Button>
+            )}
+            {!marking &&
+              (v.awaitingSpeaker ? (
+                <p class={s['toolHint']}>話した人の席をタップしてください。</p>
+              ) : asking ? null : last ? (
+                lastCard(s['lastCard'])
+              ) : (
+                !voiceOff && <p class={s['toolHint']}>まん中を押したまま、話す人の方へ指を滑らせます。</p>
+              ))}
+            {(inVote || inNight) && !(marking && voiceOff) && (
+              <Button key="switch" variant="ghost" onClick={() => setCircle(marking ? 'talk' : 'record')}>
+                {marking && <Icon name="mic" size={20} />}
+                {marking ? '声で話す' : inVote ? '投票に戻る' : '襲撃の記録に戻る'}
+              </Button>
+            )}
+          </div>
           <div class={voiceOff ? g['stack'] : g['advance']}>
             {!voiceOff && (
               <Button aria-haspopup="dialog" onClick={() => setSheet('manual')}>
                 <Icon name="pen" size={20} /> 手で記録
               </Button>
             )}
-            <Button variant="primary" onClick={() => run(() => play.advance())}>
+            <Button variant="primary" onClick={advance}>
               {screen.advanceLabel}
             </Button>
           </div>
@@ -305,6 +395,14 @@ function Table({
       />
       <Sheet open={sheet === 'manual'} title="手で記録する" onClose={() => setSheet(undefined)}>
         {manualButtons}
+      </Sheet>
+      <Sheet
+        open={sheet === 'advice'}
+        title="アドバイス"
+        onClose={() => setSheet(undefined)}
+        actions={<Button onClick={() => setSheet(undefined)}>閉じる</Button>}
+      >
+        <div class={s['adviceList']}>{notes.slice(notes.length - advices.length)}</div>
       </Sheet>
       <Sheet open={sheet === 'settings'} title="この画面の設定" onClose={() => setSheet(undefined)}>
         <div class={g['stack']}>

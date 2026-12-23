@@ -7,17 +7,21 @@ import s from './screens.module.css';
 export function Page({
   title,
   home = false,
+  scene,
   children,
 }: {
   readonly title: string;
   readonly home?: boolean;
+  /** 見出しの後ろに敷く絵（UX-20）。 */
+  readonly scene?: ComponentChildren;
   readonly children?: ComponentChildren;
 }) {
   useEffect(() => {
     document.title = home ? 'Village Log' : `${title} | Village Log`;
   }, [title, home]);
   return (
-    <main class={s['page']}>
+    <main class={scene ? `${s['page']} ${s['pageScene']}` : s['page']}>
+      {scene}
       <h1 class={s['title']}>{title}</h1>
       {children}
       {!home && (

@@ -297,15 +297,34 @@
   margin: 0;
   padding: 0;
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-2);
 }
 .buttons + .seatList {
   margin-top: var(--space-3);
 }
 .seatList li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: 34px minmax(0, 1fr) minmax(0, 1fr);
+  align-items: end;
   gap: var(--space-2);
+}
+.seatList .field > span {
+  font-size: var(--font-size-small);
+}
+.form .cast {
+  margin-top: var(--space-2);
+}
+/* 欄の左の、席の番号（UX-20） */
+.seatNo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-min);
+  color: var(--color-primary);
+  font-family: var(--font-heading);
+  font-size: 18px;
+  font-weight: 700;
+  white-space: nowrap;
 }
 .form .seatList .field {
   margin-top: 0;
@@ -466,4 +485,35 @@
 .list {
   margin: 0;
   padding-left: var(--space-4);
+}
+
+/* リアルの村の設定（UX-20。ADR 0031）: 見出しの後ろに、月の出た村を敷く */
+.pageScene {
+  position: relative;
+  isolation: isolate;
+}
+.pageScene > .title {
+  min-height: 112px;
+  font-size: 27px;
+}
+.setupSky {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 200px;
+  -webkit-mask-image: linear-gradient(#000000 72%, transparent);
+  mask-image: linear-gradient(#000000 72%, transparent);
+}
+/* 見出しの字に重なる星は出さない */
+.setupSky circle[fill='#efe8da'] {
+  display: none;
+}
+.rules {
+  margin-top: var(--space-3);
+  border-bottom: none;
+}
+.rules .moreBody {
+  padding-bottom: 0;
 }

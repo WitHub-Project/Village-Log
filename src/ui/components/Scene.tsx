@@ -1,16 +1,11 @@
 import { useId } from 'preact/hooks';
 
 /**
- * 村の絵（UX-11。ADR 0020）。ホーム・朝の知らせ・夜・決着の画面の飾りで、読み上げない。
- * 画像を取りに行かず、色を変えるだけで夜と夜明けを描き分ける。
+ * 村の絵（UX-11。ADR 0020）。ホーム・朝の知らせ・夜・決着の画面と、リアルの村の空（UX-20。ADR 0031）の飾りで、読み上げない。
+ * 画像を取りに行かず、色を変えるだけで時刻を描き分ける。
  */
-const LOOK = {
-  night: { sky: ['#0c1024', '#2a3157'], far: '#232a4b', mid: '#171c36', near: '#0a0b12', lit: '#f0c46a' },
-  dawn: { sky: ['#33405f', '#d98f6a'], far: '#6a5b72', mid: '#463f59', near: '#1d1b2b', lit: '#ffe2ad' },
-} as const;
-
 /** 星: 横・縦・大きさ。 */
-const STARS = [
+const HIGH_STARS = [
   [40, 96, 1.4],
   [92, 60, 1],
   [150, 112, 1.2],
@@ -20,6 +15,80 @@ const STARS = [
   [362, 40, 1.2],
   [120, 168, 1.1],
 ] as const;
+/** 低い空の星（上に帯や文字を重ねる画面で使う）。 */
+const LOW_STARS = [
+  [30, 184, 1.4],
+  [92, 176, 1],
+  [150, 186, 1.2],
+  [206, 178, 1.5],
+  [236, 196, 1],
+  [372, 182, 1.2],
+] as const;
+
+interface Look {
+  /** 空の色（上から下へ）。 */
+  readonly sky: readonly string[];
+  readonly far: string;
+  readonly mid: string;
+  readonly near: string;
+  readonly lit: string;
+  /** 月か太陽: 横・縦・大きさ・色。 */
+  readonly orb?: readonly [x: number, y: number, r: number, color: string];
+  readonly stars?: readonly (readonly [x: number, y: number, r: number])[];
+  /** 明かりのついた窓: 一部だけか、全部（なければ、どの家も暗い）。 */
+  readonly windows?: 'some' | 'all';
+}
+
+/** 夜・夜明け（ソロ）と、日暮れ・かがり火・月の出（リアルの議論・投票・夜。UX-20）。 */
+const LOOK = {
+  night: {
+    sky: ['#0c1024', '#2a3157'],
+    far: '#232a4b',
+    mid: '#171c36',
+    near: '#0a0b12',
+    lit: '#f0c46a',
+    orb: [292, 92, 54, '#f0d595'],
+    stars: HIGH_STARS,
+    windows: 'some',
+  },
+  dawn: {
+    sky: ['#33405f', '#d98f6a'],
+    far: '#6a5b72',
+    mid: '#463f59',
+    near: '#1d1b2b',
+    lit: '#ffe2ad',
+    orb: [196, 214, 46, '#ffe2ad'],
+  },
+  dusk: {
+    sky: ['#27304f', '#6d5570', '#d98f6a'],
+    far: '#574a66',
+    mid: '#3a3450',
+    near: '#171522',
+    lit: '#f0c46a',
+    windows: 'all',
+    orb: [196, 226, 40, '#ffe2ad'],
+  },
+  fire: {
+    sky: ['#1a0f1d', '#5a1c2c', '#b5532f'],
+    far: '#4a2031',
+    mid: '#2e1624',
+    near: '#140b13',
+    lit: '#f0c46a',
+    windows: 'all',
+    stars: LOW_STARS,
+  },
+  moonrise: {
+    sky: ['#070a1a', '#16204a', '#2f3f78'],
+    far: '#1d2750',
+    mid: '#141b3a',
+    near: '#080a16',
+    lit: '#f0c46a',
+    orb: [330, 192, 30, '#f0d595'],
+    stars: LOW_STARS,
+    windows: 'some',
+  },
+} as const satisfies Readonly<Record<string, Look>>;
+
 /** 家: 左・上・幅・高さ・明かりのついた窓（左・右）。 */
 const HOUSES = [
   [40, 250, 44, 36, false, true],
@@ -41,33 +110,33 @@ export function VillageScene({
   time,
   class: cls,
 }: {
-  readonly time: 'night' | 'dawn';
+  readonly time: keyof typeof LOOK;
   readonly class?: string | undefined;
 }) {
   const sky = useId();
-  const c = LOOK[time];
-  const night = time === 'night';
+  const c: Look = LOOK[time];
+  const [ox, oy, r, color] = c.orb ?? [0, 0, 0, ''];
   return (
     <svg class={cls} aria-hidden="true" viewBox="0 0 390 340" preserveAspectRatio="xMidYMax slice">
       <defs>
         <linearGradient id={sky} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color={c.sky[0]} />
-          <stop offset="1" stop-color={c.sky[1]} />
+          {c.sky.map((stop, i) => (
+            <stop key={stop} offset={i / (c.sky.length - 1)} stop-color={stop} />
+          ))}
         </linearGradient>
       </defs>
       <rect width="390" height="340" fill={`url(#${sky})`} />
-      {night ? (
-        <>
-          {STARS.map(([x, y, r]) => (
-            <circle key={x} cx={x} cy={y} r={r} fill="#efe8da" />
-          ))}
-          <circle cx="292" cy="92" r="54" fill="#f0d595" />
-          <circle cx="274" cy="82" r="9" fill="#dcbc78" />
-          <circle cx="306" cy="108" r="13" fill="#dcbc78" />
-          <circle cx="304" cy="72" r="5" fill="#dcbc78" />
-        </>
-      ) : (
-        <circle cx="196" cy="214" r="46" fill="#ffe2ad" />
+      {c.stars?.map(([sx, sy, sr]) => (
+        <circle key={sx} cx={sx} cy={sy} r={sr} fill="#efe8da" />
+      ))}
+      {c.orb && <circle cx={ox} cy={oy} r={r} fill={color} />}
+      {/* 月の模様（大きさに合わせる） */}
+      {c.stars && c.orb && (
+        <g fill="#dcbc78">
+          <circle cx={ox - r / 3} cy={oy - r * 0.185} r={r / 6} />
+          <circle cx={ox + r * 0.26} cy={oy + r * 0.296} r={r * 0.24} />
+          <circle cx={ox + r * 0.222} cy={oy - r * 0.37} r={r * 0.093} />
+        </g>
       )}
       <path d="M0 232C60 180 110 214 170 196S290 168 390 218V340H0Z" fill={c.far} />
       <path d="M192 226l16-34 16 34z" fill={c.near} />
@@ -84,7 +153,7 @@ export function VillageScene({
               y={y + h * 0.28}
               width={w * 0.2}
               height={h * 0.32}
-              fill={night && on ? c.lit : c.near}
+              fill={c.windows === 'all' || (c.windows === 'some' && on) ? c.lit : c.near}
             />
           ))}
         </g>

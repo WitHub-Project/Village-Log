@@ -9,6 +9,7 @@ const PATHS = {
   settings: 'M4 7h10M18 7h2M4 17h2M10 17h10M14 7a2 2 0 104 0 2 2 0 10-4 0M6 17a2 2 0 104 0 2 2 0 10-4 0',
   mic: 'M12 3a3 3 0 00-3 3v5a3 3 0 006 0V6a3 3 0 00-3-3zM5 11a7 7 0 0014 0M12 18v3',
   pen: 'M4 20l1-4L16 5l3 3L8 19z',
+  undo: 'M9 6L4 11l5 5M4 11h10a5 5 0 010 10h-3',
 } as const;
 
 export type IconName = keyof typeof PATHS;

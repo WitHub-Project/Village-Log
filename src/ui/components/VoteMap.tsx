@@ -1,7 +1,18 @@
 import type { SeatModel } from '@app/real/seatmap';
 import { NO_PICK, pressable, pressName, type VotePick, type Votes } from '@app/real/votecircle';
 import { calledName } from '@app/shared/names';
-import { seatStyle, TableShape, type SeatMapPlayer } from './SeatMap';
+import type { SeatMapPlayer } from './SeatMap';
+import {
+  deadLabel,
+  innerRim,
+  markLabel,
+  SeatMarks,
+  SeatNote,
+  squareProps,
+  squareSeat,
+  WoodTable,
+  type SquareLook,
+} from './square';
 import s from './seatmap.module.css';
 
 /**
@@ -16,6 +27,7 @@ export function VoteMap({
   seats,
   players,
   votes,
+  look,
   rotation = 0,
   pick,
   onPick,
@@ -26,6 +38,8 @@ export function VoteMap({
   readonly players: readonly SeatMapPlayer[];
   /** きょう記録した票。 */
   readonly votes: Votes;
+  /** テーブルの形と席の印（UX-20）。 */
+  readonly look: SquareLook;
   readonly rotation?: number;
   readonly pick: VotePick;
   readonly onPick: (pick: VotePick) => void;
@@ -40,6 +54,14 @@ export function VoteMap({
   const count = alive.filter((p) => votes.has(p.id)).length;
   const fixing = pick.step === 'fixWho' || pick.step === 'fixTo';
   const target = pick.step === 'voters' ? pick.target : pick.step === 'fixTo' ? pick.to : undefined;
+  const box = squareProps(seats, look);
+  /** いま選んでいる票の向きを、テーブルの上に線で出す。 */
+  const lines =
+    pick.step === 'voters'
+      ? pick.by.map((by) => [by, pick.target] as const)
+      : pick.step === 'fixTo' && target
+        ? [[pick.who, target] as const]
+        : [];
   const { hint, note, center } = guide(pick, called, votes, `${count}/${alive.length}`);
 
   return (
@@ -48,8 +70,11 @@ export function VoteMap({
         {hint}
         <small>{note}</small>
       </p>
-      <div class={`${s['map']} ${s['vote']}`} data-no-swipe>
-        <TableShape rot={rotation} />
+      <div class={s['voteBar']} aria-hidden="true">
+        <span style={{ width: `${(count / Math.max(alive.length, 1)) * 100}%` }} />
+      </div>
+      <div {...box} class={`${s['map']} ${s['vote']} ${box.class}`} data-no-swipe>
+        <WoodTable look={look} rot={rotation} seats={seats} lines={lines} />
         {seats.map((seat) => {
           const p = byId.get(seat.id);
           const dead = !p?.alive;
@@ -57,27 +82,33 @@ export function VoteMap({
           const fixed = pick.step === 'fixTo' && seat.id === pick.who;
           const picked = fixed || (pick.step === 'voters' && pick.by.includes(seat.id));
           const to = votes.get(seat.id);
-          const label = `${nameOf(seat.id)}${p?.mark ? ` ${p.mark}` : ''}`;
+          const name = nameOf(seat.id);
+          const label = `${name}${p?.mark ? ` ${p.mark}` : ''}`;
           const arrow = to !== undefined && (!dead || fixing) ? `→${nameOf(to)}` : '';
+          const mark = look.marks[seat.id];
           const badge = isTarget ? '投票先' : fixed ? '直す人' : '';
           return (
             <button
               key={seat.id}
               type="button"
               class={`${s['seat']} ${isTarget ? s['voteTarget'] : ''} ${picked ? s['selected'] : ''}`}
-              style={seatStyle(seat, rotation)}
+              style={squareSeat(seat, rotation, look)}
               data-seat={seat.id}
               disabled={!pressable(pick, seat.id, !dead, votes)}
               aria-pressed={isTarget || picked}
-              aria-label={[label, arrow, badge, dead && '（死亡）'].filter(Boolean).join(' ')}
+              aria-label={[label, arrow, badge, dead && deadLabel(mark), markLabel(mark)]
+                .filter(Boolean)
+                .join(' ')}
               onClick={() => onPick(pressName(pick, seat.id, votes))}
             >
               <span class={s['seatName']} aria-hidden="true">
-                {label}
+                {name}
               </span>
               {arrow && <small aria-hidden="true">{arrow}</small>}
+              <SeatNote mark={arrow ? undefined : mark} {...(p?.mark ? { you: p.mark } : {})} />
+              <SeatMarks look={look} seat={seat} rot={rotation} />
               {badge && (
-                <span class={s['targetMark']} aria-hidden="true">
+                <span class={s['targetMark']} aria-hidden="true" style={innerRim(seat, rotation, look)}>
                   {badge}
                 </span>
               )}
