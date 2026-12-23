@@ -1,0 +1,15 @@
+[WebServer] $ vite build --mode e2e
+[WebServer] 
+[WebServer]  WARN  inlineDynamicImports option is deprecated, please use codeSplitting: false instead.
+[WebServer] 
+[WebServer] $ vite preview --port 4173 --strictPort
+
+Running 5 tests using 2 workers
+
+  ✓  2 [chromium] › tests/e2e/tts.spec.ts:154:1 › 読み上げ: 日本語の声が Kyoko だけの端末では選択肢を出さず、「声を試す」で確かめられる（ADR 0034） (1.7s)
+  ✓  3 [chromium] › tests/e2e/tts.spec.ts:167:1 › 読み上げ: 外した方の Kyoko を選んであった人は、残した Kyoko が選ばれている（ADR 0034） (675ms)
+  ✓  4 [chromium] › tests/e2e/zz-shots.spec.ts:81:3 › shot one (559ms)
+  ✓  5 [chromium] › tests/e2e/zz-shots.spec.ts:81:3 › shot two (948ms)
+  ✓  1 [chromium] › tests/e2e/tts.spec.ts:80:1 › 読み上げ: 設定で種類と日本語の声を選び、リアルは通知の先頭を1日1回、ソロは CPU のセリフを性格の声で読む（UX-01） (4.0s)
+
+  5 passed (7.7s)
