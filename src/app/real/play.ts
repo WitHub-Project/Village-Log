@@ -364,11 +364,11 @@ function createPlay(
     };
   });
 
-  // 読み上げ: 通知の先頭1件を、同じ内容は1日に1回
+  // 読み上げ: 通知の先頭1件を、同じ内容は1日に1回（話している間は待つ。マイクが拾うため）
   const stopSpeak = effect(() => {
     const sc = screen.value;
     const head = sc.notifications[0];
-    if (opts.speaker && head) opts.speaker.speakOnce(sc.view.day, head.text);
+    if (opts.speaker && head && !sc.view.recording) opts.speaker.speakOnce(sc.view.day, head.text);
   });
 
   const toFacts = (m: ManualInput): Fact[] => {
@@ -395,7 +395,10 @@ function createPlay(
 
   return {
     screen,
-    press: (sp) => void session.press(sp),
+    press(sp) {
+      opts.speaker?.stop();
+      void session.press(sp);
+    },
     setSpeaker: (sp) => session.setSpeaker(sp),
     release: () => void session.release(),
     assign: (seat) => void session.assign(seat),

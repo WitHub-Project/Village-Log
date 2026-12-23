@@ -488,9 +488,13 @@ function createPlay(opts: {
     !voice.value.recording &&
     pending.value.length === 0;
   const step = () => {
-    if (opts.speaker?.speaking() && Date.now() - shownAt < SPEAKING_LIMIT_MS) {
-      timer = setTimeout(step, 250);
-      return;
+    if (opts.speaker?.speaking()) {
+      if (Date.now() - shownAt < SPEAKING_LIMIT_MS) {
+        timer = setTimeout(step, 250);
+        return;
+      }
+      // 終わりを知らせないまま残ると、次のセリフが読まれない
+      opts.speaker.stop();
     }
     queue = queue.then(async () => {
       if (!canFlow()) return;
@@ -808,6 +812,8 @@ function createPlay(opts: {
     voicePress() {
       const sp = opts.speech;
       if (!sp || voice.value.recording) return;
+      // 読み上げの声をマイクが拾わないように止める
+      opts.speaker?.stop();
       voice.value = { recording: true, target: null };
       starting = sp.start().then(
         () => true,

@@ -176,7 +176,7 @@ function SoloSetupForm({ data }: { readonly data: SoloSetupData }) {
                 void saveTts(next);
               }}
             />
-            CPU のセリフを読み上げる（声は設定の画面で選べます）
+            CPU のセリフを読み上げる（声は設定の画面で試せます）
           </label>
           <label class={s['choice']}>
             <input

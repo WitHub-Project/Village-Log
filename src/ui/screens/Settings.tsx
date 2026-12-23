@@ -18,6 +18,8 @@ import {
 } from '@app/settings';
 import { analyticsStopped, setAnalyticsStopped } from '@app/shared/analytics';
 import {
+  chosenVoiceId,
+  createSpeaker,
   japaneseVoices,
   loadTts,
   onVoicesChanged,
@@ -30,6 +32,9 @@ import { FAIR_PLAY_NOTICE, PRIVACY_NOTICE } from './Home';
 import { Page } from './Page';
 import { SiteLinks } from './SiteInfo';
 import s from './screens.module.css';
+
+/** 「声を試す」で読む文。 */
+const VOICE_SAMPLE = '夜が明けました。昨日の夜の話から始めましょう。';
 
 /** 設定（UI-10・REAL-06。仕様 8）。 */
 export function Settings() {
@@ -83,6 +88,7 @@ export function Settings() {
     setTts(next);
     void saveTts(next).then(() => notify('読み上げを変えました'));
   };
+  const speaker = createSpeaker(tts.voice);
   const onTts = (patch: Partial<TtsSettings>) => applyTts({ ...tts, ...patch });
   const [analytics, setAnalytics] = useState(() => !analyticsStopped());
   const onAnalytics = (on: boolean) => {
@@ -174,26 +180,41 @@ export function Settings() {
               />
               ソロで CPU のセリフを読み上げる
             </label>
-            <label class={s['field']}>
-              声
-              <select
-                value={tts.voice ?? ''}
-                onChange={(e) => {
-                  const v = e.currentTarget.value;
-                  const { voice: _v, ...rest } = tts;
-                  applyTts(v ? { ...rest, voice: v } : rest);
-                }}
-              >
-                <option value="">自動（日本語の声）</option>
-                {voices.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {v.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            {voices.length > 1 && (
+              <label class={s['field']}>
+                声
+                <select
+                  value={chosenVoiceId(tts.voice)}
+                  onChange={(e) => {
+                    const v = e.currentTarget.value;
+                    const { voice: _v, ...rest } = tts;
+                    applyTts(v ? { ...rest, voice: v } : rest);
+                  }}
+                >
+                  <option value="">自動（日本語の声）</option>
+                  {voices.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {voices.length === 1 && (
+              <p class={s['help']}>声: {voices[0]!.name}（この端末で使える日本語の声は1つです）</p>
+            )}
             {voices.length === 0 && (
               <p class={s['help']}>この端末には日本語の読み上げの声が見つかりません。</p>
+            )}
+            {speaker.available && (
+              <>
+                <Button variant="ghost" onClick={() => speaker.tryOut(VOICE_SAMPLE)}>
+                  声を試す
+                </Button>
+                <p class={s['help']}>
+                  音が出ないときは、端末の音量と、消音（マナー）モードになっていないかを確かめてください。
+                </p>
+              </>
             )}
           </Card>
           <Card title="電池">
