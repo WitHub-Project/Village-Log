@@ -120,6 +120,22 @@ export function moveItem<T>(items: readonly T[], from: number, to: number): T[] 
 export const moveSeat = (choice: RealChoice, from: number, to: number): RealChoice =>
   reseat(choice, youFirst(choice.mode, moveItem(numberedSeats(choice.seats), from, to)));
 
+/** 名前か読みを書いた席があるか。 */
+export const hasNames = (choice: RealChoice): boolean =>
+  choice.seats.some((s) => s.name.trim() !== '' || Boolean(s.reading?.trim()));
+
+/** 全部の席の名前と読みを消す。番号・並び・仲間はそのまま（UX-17。ADR 0028）。 */
+export const clearNames = (choice: RealChoice): RealChoice => ({
+  ...choice,
+  seats: numberedSeats(choice.seats).map(({ no }) => ({ name: '', no })),
+});
+
+/** 消す前の名前と読みを、同じ番号の席に戻す（消した後に席を動かしていてもよい）。 */
+export function restoreNames(choice: RealChoice, before: readonly RealSeatInput[]): RealChoice {
+  const byNo = new Map(numberedSeats(before).map((s) => [s.no, s]));
+  return { ...choice, seats: numberedSeats(choice.seats).map((s) => byNo.get(s.no) ?? s) };
+}
+
 /** 席の名前（書かなければ番号）。 */
 export const seatName = (s: RealSeatInput, i: number): string => s.name.trim() || String(s.no ?? i + 1);
 

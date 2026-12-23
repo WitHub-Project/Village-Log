@@ -3,12 +3,15 @@ import { useLocation } from 'wouter-preact';
 import { loadRealSetup, startRealSetup, type RealSetupData } from '@app/real/start';
 import {
   changeMode,
+  clearNames,
+  hasNames,
   MANUAL,
   moveSeat,
   prepareRealGame,
   REAL_ROLES,
   regulationOf,
   resizeChoice,
+  restoreNames,
   roleLabel,
   type RealChoice,
   type RealSeatInput,
@@ -52,6 +55,9 @@ function RealSetupForm({ data }: { readonly data: RealSetupData }) {
   const reg = regulationOf(choice, options);
   const n = reg ? REAL_ROLES.reduce((k, r) => k + reg.roles[r], 0) : choice.seats.length;
   const check = useMemo(() => prepareRealGame(choice, options), [choice, options]);
+  /** 「名前を全部消す」で消す前の席。名前を書き始めるまでは戻せる（UX-17）。 */
+  const [wiped, setWiped] = useState<readonly RealSeatInput[] | undefined>();
+  const named = hasNames(choice);
   /** 始めようとしたか。それまでは、まだ書いていない欄を誤りとして出さない（UX-11）。 */
   const [tried, setTried] = useState(false);
   const errors = useRef<HTMLDivElement>(null);
@@ -220,6 +226,22 @@ function RealSetupForm({ data }: { readonly data: RealSetupData }) {
           onMove={(from, to) => setChoice((c) => moveSeat(c, from, to))}
         />
         <p class={s['help']}>名前は書かなくてもかまいません。書かない席は番号で呼びます。</p>
+        <div class={s['buttons']}>
+          <Button
+            disabled={!named}
+            onClick={() => {
+              setWiped(choice.seats);
+              setChoice(clearNames(choice));
+            }}
+          >
+            名前を全部消す
+          </Button>
+          {wiped && !named && (
+            <Button variant="ghost" onClick={() => setChoice(restoreNames(choice, wiped))}>
+              元に戻す
+            </Button>
+          )}
+        </div>
         <ul class={s['seatList']}>
           {choice.seats.map((seat, i) => (
             <li key={seatNo(seat, i)}>

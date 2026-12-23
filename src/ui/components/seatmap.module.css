@@ -108,6 +108,74 @@
   color: var(--color-muted);
   font-size: 12px;
 }
+/* 円で投票する（UX-17） */
+.vote {
+  touch-action: manipulation;
+}
+.vote .seat,
+.vote .center {
+  flex-direction: column;
+  line-height: 1.25;
+  touch-action: manipulation;
+}
+.vote .center {
+  padding: 0;
+  font-size: var(--font-size-small);
+}
+.vote small {
+  max-width: 46px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-muted);
+  font-size: 11px;
+}
+.vote .selected small,
+.vote .center small {
+  color: inherit;
+}
+.vote .center span,
+.vote .center small {
+  display: block;
+  max-width: none;
+}
+.vote .center:not(:disabled) {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+.voteTarget {
+  border-color: var(--color-danger);
+  background: var(--color-danger);
+  color: var(--color-on-primary);
+}
+.vote .voteTarget small {
+  color: inherit;
+}
+.targetMark {
+  position: absolute;
+  top: -12px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--color-text-strong);
+  color: var(--color-on-primary);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.voteHint {
+  box-sizing: border-box;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 var(--space-4);
+  color: var(--color-text-strong);
+  font-size: var(--font-size-small);
+  line-height: 1.5;
+  text-align: center;
+}
+.voteHint small {
+  display: block;
+  color: var(--color-muted);
+  font-size: 12px;
+}
 .center:disabled {
   border-color: var(--color-border);
   color: var(--color-muted);

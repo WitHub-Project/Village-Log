@@ -299,6 +299,9 @@
   display: grid;
   gap: var(--space-3);
 }
+.buttons + .seatList {
+  margin-top: var(--space-3);
+}
 .seatList li {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

@@ -11,6 +11,7 @@ import {
 import { REAL_ROLES, roleLabel } from '@app/real/setup';
 import { Button, ChatLog, Sheet, Tag } from '../components';
 import { SeatMap } from '../components/SeatMap';
+import { VoteMap } from '../components/VoteMap';
 import { SpeechSetup } from '../components/SpeechSetup';
 import { GameFrame, GameHead, HeadButton } from '../components/GameFrame';
 import { Icon } from '../components/Icon';
@@ -77,6 +78,12 @@ function Table({
     return () => play.setOnScreen(false);
   }, [play]);
   const v = screen.view;
+  /** 投票の段階で、円を投票と会話のどちらに使うか（選ぶまでは投票。UX-17）。 */
+  const [circle, setCircle] = useState<'vote' | 'talk' | undefined>();
+  useEffect(() => setCircle(undefined), [v.day, v.phase]);
+  const inVote = v.phase === 'vote';
+  // 話した人の席のタップを待っている間は、先にそれを済ませる
+  const voting = inVote && !v.recording && (circle ?? (v.awaitingSpeaker ? 'talk' : 'vote')) === 'vote';
   const voiceOff = screen.light || !screen.voice || screen.speech.kind !== 'ready';
   const run = (f: () => Promise<void>) => void f().catch(() => undefined);
   const gid = encodeURIComponent(id);
@@ -154,7 +161,7 @@ function Table({
             </Button>
           </section>
         )}
-        <section aria-label="通知" aria-live="polite" class={s['notices']} tabIndex={0}>
+        <section aria-label="通知" aria-live="polite" class={s['notices']} data-voting={voting} tabIndex={0}>
           {screen.noticeText && (
             <p role="alert" class={s['mishear']}>
               {screen.noticeText}
@@ -170,29 +177,49 @@ function Table({
           ))}
         </section>
 
-        <div class={s['seats']}>
-          <SeatMap
-            seats={screen.seats}
-            players={screen.players}
-            next={v.next}
-            recording={v.recording}
-            speaker={v.speaker}
-            awaitingSpeaker={v.awaitingSpeaker}
-            voiceOff={voiceOff}
-            rotation={screen.rotation}
-            onHold={(on) => play.hold(on)}
-            {...(last
-              ? { lastCard: { text: last.text, ...(last.speaker ? { speaker: last.speaker } : {}) } }
-              : {})}
-            onStart={(sp) => play.press(sp)}
-            onSpeaker={(sp) => play.setSpeaker(sp)}
-            onEnd={() => play.release()}
-            onAssign={(seat) => play.assign(seat)}
-            onReassign={(seat) => last && play.reassign(last.id, seat)}
-          />
-        </div>
+        {voting ? (
+          <div class={s['votes']}>
+            <VoteMap
+              seats={screen.seats}
+              players={screen.players}
+              votes={v.votes}
+              rotation={screen.rotation}
+              onRecord={(by, target) => run(() => play.manual({ kind: 'vote', by, target }))}
+            />
+          </div>
+        ) : (
+          <div class={s['seats']}>
+            <SeatMap
+              seats={screen.seats}
+              players={screen.players}
+              next={v.next}
+              recording={v.recording}
+              speaker={v.speaker}
+              awaitingSpeaker={v.awaitingSpeaker}
+              voiceOff={voiceOff}
+              rotation={screen.rotation}
+              onHold={(on) => play.hold(on)}
+              {...(last
+                ? { lastCard: { text: last.text, ...(last.speaker ? { speaker: last.speaker } : {}) } }
+                : {})}
+              onStart={(sp) => {
+                if (inVote) setCircle('talk');
+                play.press(sp);
+              }}
+              onSpeaker={(sp) => play.setSpeaker(sp)}
+              onEnd={() => play.release()}
+              onAssign={(seat) => play.assign(seat)}
+              onReassign={(seat) => last && play.reassign(last.id, seat)}
+            />
+          </div>
+        )}
         <div class={s['tapHint']}>
-          {v.awaitingSpeaker && <p class={s['muted']}>話した人の席をタップしてください。</p>}
+          {!voting && v.awaitingSpeaker && <p class={s['muted']}>話した人の席をタップしてください。</p>}
+          {inVote && !(voting && voiceOff) && (
+            <Button variant="ghost" onClick={() => setCircle(voting ? 'talk' : 'vote')}>
+              {voting ? '声で話す' : '投票に戻る'}
+            </Button>
+          )}
         </div>
 
         <section aria-label="記録" class={s['realLog']} tabIndex={0}>

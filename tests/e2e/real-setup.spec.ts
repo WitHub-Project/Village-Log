@@ -199,6 +199,53 @@ test('座席: ドラッグで席を動かすと、選んだ形の並びに自動
   expect(await order(page)).toEqual([1, 5, 6, 7, 8, 2, 9, 3, 4]);
 });
 
+test('名前を全部消す: 前のゲームから引き継いだ名前と読みを一度に消し、書き始めるまでは元に戻せる（UX-17）', async ({
+  page,
+}) => {
+  await page.goto('/#/real/new');
+  const inputs = page.getByRole('textbox', { name: /^席\d+.*の名前$/ });
+  const reading = page.getByRole('textbox', { name: '読み（任意）' }).first();
+  const clear = page.getByRole('button', { name: '名前を全部消す' });
+  const undo = page.getByRole('button', { name: '元に戻す' });
+  await expect(clear).toBeDisabled();
+  for (let i = 0; i < NAMES.length; i++) await inputs.nth(i).fill(NAMES[i]!);
+  await reading.fill('タク');
+  await page.getByRole('radio', { name: /^記録係/ }).check();
+  await page.getByRole('button', { name: 'この村で始める' }).click();
+  await expect(page).toHaveURL(/#\/real\/[0-9a-f-]{36}$/);
+
+  await page.goto('/#/real/new');
+  await expect(inputs.nth(8)).toHaveValue('なな');
+  await dragSeat(page, 2, 5);
+  const values = () => inputs.evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value));
+  const names = await values();
+  await clear.click();
+  expect(await values()).toEqual(NAMES.map(() => ''));
+  await expect(reading).toHaveValue('');
+  await expect(clear).toBeDisabled();
+  // 席の並びは残り、図は番号になる
+  expect(await order(page)).toEqual([1, 3, 4, 5, 2, 6, 7, 8, 9]);
+  await expect(dot(page, 2)).toHaveText('2');
+  await expectNoA11yViolations(page);
+
+  await undo.click();
+  expect(await values()).toEqual(names);
+  await expect(reading).toHaveValue('タク');
+  await expect(undo).toHaveCount(0);
+
+  // 書き始めたら、前の名前で上書きしない
+  await clear.click();
+  await page.getByRole('textbox', { name: '席3の名前' }).fill('さき');
+  await expect(undo).toHaveCount(0);
+  await page.getByRole('button', { name: 'この村で始める' }).click();
+  await expect(page.getByRole('button', { name: 'さき' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '2', exact: true })).toBeVisible();
+  // 次のゲームにも、消した後の名前を引き継ぐ
+  await page.goto('/#/real/new');
+  await expect(page.getByRole('textbox', { name: '席3の名前' })).toHaveValue('さき');
+  await expect(page.getByRole('textbox', { name: '席2の名前' })).toHaveValue('');
+});
+
 test.describe('指での操作', () => {
   test.use({ hasTouch: true });
   test('席を指でドラッグしている間、ページは動かない（UX-16）', async ({ page, browserName }) => {

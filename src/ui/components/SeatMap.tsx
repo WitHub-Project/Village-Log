@@ -44,6 +44,27 @@ export interface SeatMapProps {
 
 const VIEW = 2.7;
 const pos = (v: number) => `${((v + VIEW / 2) / VIEW) * 100}%`;
+/** 回転した円の上の、席の位置（投票の円と同じ場所に置く。UX-17）。 */
+export function seatStyle(seat: SeatModel, rot: number): { readonly left: string; readonly top: string } {
+  const t = (rot * Math.PI) / 180;
+  return {
+    left: pos(seat.x * Math.cos(t) - seat.y * Math.sin(t)),
+    top: pos(seat.x * Math.sin(t) + seat.y * Math.cos(t)),
+  };
+}
+/** 円卓の絵。 */
+export function TableShape({ rot }: { readonly rot: number }) {
+  return (
+    <svg
+      class={s['table']}
+      style={{ transform: `rotate(${rot}deg)` }}
+      viewBox={`${-VIEW / 2} ${-VIEW / 2} ${VIEW} ${VIEW}`}
+      aria-hidden="true"
+    >
+      <circle r="0.85" class={s['tableShape']} />
+    </svg>
+  );
+}
 const LONG_PRESS_MS = 500;
 const vibrate = (ms: number) => {
   if (typeof navigator !== 'undefined' && 'vibrate' in navigator) navigator.vibrate(ms);
@@ -59,11 +80,6 @@ export function SeatMap(props: SeatMapProps) {
   const dragStart = useRef<{ x: number; y: number } | null>(null);
 
   const rot = props.rotation ?? 0;
-  const t = (rot * Math.PI) / 180;
-  const place = (x: number, y: number) => ({
-    x: x * Math.cos(t) - y * Math.sin(t),
-    y: x * Math.sin(t) + y * Math.cos(t),
-  });
   const select = (seat: string | null) => {
     if (seat) vibrate(seats.find((x) => x.id === seat)?.vibrateMs ?? 30);
     props.onSpeaker(seat);
@@ -71,14 +87,7 @@ export function SeatMap(props: SeatMapProps) {
 
   return (
     <div class={s['map']} data-recording={props.recording} data-rotation={Math.round(rot)} data-no-swipe>
-      <svg
-        class={s['table']}
-        style={{ transform: `rotate(${rot}deg)` }}
-        viewBox={`${-VIEW / 2} ${-VIEW / 2} ${VIEW} ${VIEW}`}
-        aria-hidden="true"
-      >
-        <circle r="0.85" class={s['tableShape']} />
-      </svg>
+      <TableShape rot={rot} />
 
       {seats.map((seat) => {
         const p = byId.get(seat.id);
@@ -90,7 +99,7 @@ export function SeatMap(props: SeatMapProps) {
             key={seat.id}
             type="button"
             class={`${s['seat']} ${next ? s['next'] : ''} ${selected ? s['selected'] : ''}`}
-            style={{ left: pos(place(seat.x, seat.y).x), top: pos(place(seat.x, seat.y).y) }}
+            style={seatStyle(seat, rot)}
             data-seat={seat.id}
             data-selected={selected ? 'true' : undefined}
             disabled={dead}

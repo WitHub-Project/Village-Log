@@ -262,3 +262,105 @@ test('アドバイスは3つとも、中を送らずに見える。「話す」�
   const dock = (await page.getByRole('button', { name: '投票へ' }).boundingBox())!;
   expect(talk.y + talk.height).toBeLessThanOrEqual(dock.y);
 });
+
+test('円で投票: 投票の段階では、円の名前を押すだけで投票先と投票した人を選び、続けて記録できる（UX-17）', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await startVillage(page);
+  const circle = page.getByRole('group', { name: '円で投票' });
+  const name = (n: string) => circle.getByRole('button', { name: new RegExp(`^${n}`) });
+  const hint = circle.getByRole('status');
+  const talk = page.getByRole('button', { name: /押して話す/ });
+  await expect(talk).toBeEnabled();
+  await expect(circle).toHaveCount(0);
+  await page.getByRole('button', { name: '投票へ' }).click();
+  await expect(hint).toContainText('投票先の名前を押してください');
+  await expect(circle.getByRole('button', { name: '投票先を選ぶ' })).toBeDisabled();
+
+  // Safari の下のバーが出た高さ（664px）でも、円の名前が全部、下の帯に隠れない
+  await page.evaluate(() => document.querySelector('[data-game]')!.scrollIntoView({ block: 'start' }));
+  const dock = (await page.getByRole('button', { name: '夜へ' }).boundingBox())!;
+  for (const n of NAMES) {
+    const b = (await name(n).boundingBox())!;
+    expect(b.y + b.height, n).toBeLessThanOrEqual(dock.y);
+  }
+
+  // 投票先 → 投票した人（何人でも・選び直せる） → 真ん中の「記録する」
+  await name('そう').click();
+  await expect(name('そう')).toHaveAccessibleName('そう 投票先');
+  await expect(hint).toContainText('そうに投票した人を押してください');
+  await expect(circle.getByRole('button', { name: '投票した人を選ぶ' })).toBeDisabled();
+  for (const n of ['たく', 'あや', 'けん', 'けん']) await name(n).click();
+  await expect(name('あや')).toHaveAttribute('aria-pressed', 'true');
+  await expect(name('けん')).toHaveAttribute('aria-pressed', 'false');
+  await expectNoA11yViolations(page);
+  await circle.getByRole('button', { name: /^記録する/ }).click();
+
+  // そのまま次の投票先へ。記録した人には投票先が出る
+  await expect(hint).toContainText('2/9人');
+  await expect(name('あや')).toHaveAccessibleName('あや →そう');
+  await expect(name('あや')).toHaveAttribute('aria-pressed', 'false');
+  // 投票先の選び直し
+  await name('みお').click();
+  await name('りく').click();
+  await name('みお').click();
+  await expect(hint).toContainText('投票先の名前を押してください');
+  // たくは入れ直すと、後の票になる
+  await name('あや').click();
+  for (const n of ['そう', 'たく']) await name(n).click();
+  await circle.getByRole('button', { name: /^記録する/ }).click();
+  await expect(name('たく')).toHaveAccessibleName('たく ★ →あや');
+  await expect(hint).toContainText('3/9人');
+  const log = page.getByRole('list', { name: '発言のログ' });
+  await expect(log).toContainText('たく・あや: 投票: そう');
+  await expect(log).toContainText('そう・たく: 投票: あや');
+  await expectNoA11yViolations(page);
+
+  // 投票の間も声で話せて、投票に戻れる
+  await page.getByRole('button', { name: '声で話す' }).click();
+  await expect(talk).toBeEnabled();
+  await speakTo(page, 'けん');
+  await expect(log).toContainText('占い師COします');
+  await expect(talk).toBeVisible();
+  await page.getByRole('button', { name: '投票に戻る' }).click();
+  await expect(name('たく')).toHaveAccessibleName('たく ★ →あや');
+
+  // 開き直しても票は残る。亡くなった人は選べず、次の日の投票は空から
+  await page.reload();
+  await expect(hint).toContainText('3/9人');
+  await record(page, '処刑');
+  const ex = page.getByRole('dialog', { name: '処刑を記録する' });
+  await ex.getByRole('combobox', { name: '処刑された人' }).selectOption({ label: 'そう' });
+  await ex.getByRole('button', { name: '記録する' }).click();
+  await expect(name('そう')).toBeDisabled();
+  await page.getByRole('button', { name: '夜へ' }).click();
+  await expect(circle).toHaveCount(0);
+  await page.getByRole('button', { name: '2日目の朝へ' }).click();
+  await page.getByRole('button', { name: '投票へ' }).click();
+  await expect(hint).toContainText('0/8人');
+
+  // 音声入力をオフにしても、円で投票できる
+  await withRealSettings(page, (sheet) => sheet.getByRole('checkbox', { name: '音声入力' }).uncheck());
+  await expect(page.getByRole('button', { name: '声で話す' })).toHaveCount(0);
+  await name('りく').click();
+  await name('ゆい').click();
+  await circle.getByRole('button', { name: /^記録する/ }).click();
+  await expect(name('ゆい')).toHaveAccessibleName('ゆい →りく');
+});
+
+test('円で投票: 話した人が決まっていない発言があれば、先に席のタップを待つ（UX-17）', async ({ page }) => {
+  await startVillage(page);
+  const c = (await page.getByRole('button', { name: /押して話す/ }).boundingBox())!;
+  await page.mouse.move(c.x + c.width / 2, c.y + c.height / 2);
+  await page.mouse.down();
+  await expect(page.getByRole('button', { name: /録音中/ })).toBeVisible();
+  await page.mouse.up();
+  const hint = page.getByText('話した人の席をタップしてください。');
+  await expect(hint).toBeVisible();
+  await page.getByRole('button', { name: '投票へ' }).click();
+  await expect(hint).toBeVisible();
+  await seat(page, 'あや').click();
+  await expect(page.getByRole('list', { name: '発言のログ' })).toContainText('占い師CO');
+  await expect(page.getByRole('group', { name: '円で投票' })).toBeVisible();
+});

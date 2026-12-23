@@ -189,6 +189,14 @@
   --map-size: max(42 * var(--svh), 300px);
   padding-top: 44px;
 }
+/* 円で投票する間は、同じ高さの場所に次に押すものを書く（円は動かない。UX-17） */
+.votes {
+  --map-size: max(42 * var(--svh), 300px);
+}
+/* 円の上の名前が、手前の席まで下の帯に隠れない高さにする。282px は、上の帯・すき間・円の上の文・切り替えのボタン・下の帯の高さ */
+.notices[data-voting='true'] {
+  max-height: max(64px, 100 * var(--svh) - 282px - max(42 * var(--svh), 300px));
+}
 /* 帯と下の操作は端まで、ほかは左右をあける */
 .table > section {
   margin-inline: var(--space-4);
@@ -237,6 +245,10 @@
 }
 .tapHint > p {
   margin: 0;
+}
+.tapHint > button {
+  display: flex;
+  margin: 0 auto;
 }
 .roleCounts {
   list-style: none;

@@ -4,6 +4,8 @@ import type { RegulationsContent } from '@domain/content';
 import { roleCounts } from '@domain/types';
 import {
   changeMode,
+  clearNames,
+  hasNames,
   MANUAL,
   moveSeat,
   numberedSeats,
@@ -12,6 +14,7 @@ import {
   regulationOf,
   resizeChoice,
   resizeSeats,
+  restoreNames,
   type RealChoice,
 } from './setup';
 
@@ -153,5 +156,27 @@ describe('名前を書かない席と、席の移動（UX-16）', () => {
     expect(four.mates).toEqual([3]);
     expect(nos(resizeChoice(four, 6))).toEqual([1, 3, 4, 2, 5, 6]);
     expect(numberedSeats([{ name: 'a' }, { name: 'b', no: 1 }]).map((s) => s.no)).toEqual([1, 2]);
+  });
+});
+
+describe('名前を全部消す（UX-17）', () => {
+  const seats = NAMES.map((name, i) => (i ? { name, no: i + 1 } : { name, no: 1, reading: 'タク' }));
+
+  it('名前と読みだけを消し、席の番号と並びと人狼の仲間は残す', () => {
+    const moved = moveSeat(base({ seats, yourRole: 'werewolf', mates: [3] }), 1, 4);
+    const cleared = clearNames(moved);
+    expect(cleared.seats).toEqual(numberedSeats(moved.seats).map(({ no }) => ({ name: '', no })));
+    expect(cleared.mates).toEqual(moved.mates);
+    expect([hasNames(moved), hasNames(cleared)]).toEqual([true, false]);
+    expect(hasNames(base({ seats: [{ name: ' ' }, { name: '', reading: 'タク' }] }))).toBe(true);
+    const r = prepareRealGame(cleared, opts);
+    expect(r.ok && r.game.players.map((p) => p.name)).toEqual(['1', '3', '4', '5', '2', '6', '7', '8', '9']);
+  });
+
+  it('消した後に席を動かしたり増やしたりしても、同じ番号の席に名前を戻す', () => {
+    const before = base({ seats });
+    const back = restoreNames(resizeChoice(moveSeat(clearNames(before), 1, 2), 10), before.seats);
+    expect(back.seats.map((s) => s.name)).toEqual(['たく', 'けん', 'あや', ...NAMES.slice(3), '']);
+    expect(back.seats[0]!.reading).toBe('タク');
   });
 });
