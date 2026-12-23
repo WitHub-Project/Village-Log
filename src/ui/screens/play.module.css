@@ -472,12 +472,6 @@
   grid-template-columns: repeat(3, 1fr);
   gap: var(--space-2);
 }
-.endLink {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--touch-min);
-  color: var(--color-primary);
-}
 /* 座席マップを少し小さくして、議論と一緒に見えるようにする（UX-11） */
 .voice {
   --map-size: max(38 * var(--svh), 280px);

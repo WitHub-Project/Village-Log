@@ -10,7 +10,7 @@ import {
 } from '@app/real/play';
 import { REAL_ROLES, roleLabel } from '@app/real/setup';
 import { canCorrect, NO_PICK, pressCorrect, type VotePick } from '@app/real/votecircle';
-import { Button, ChatLog, Sheet, Tag } from '../components';
+import { Button, ChatLog, LinkButton, Sheet, Tag } from '../components';
 import { NightMap } from '../components/NightMap';
 import { VillageScene } from '../components/Scene';
 import { LastCard, SeatMap } from '../components/SeatMap';
@@ -301,9 +301,7 @@ function Table({
           )}
           {/* 声が使えないときは、手入力をすぐ押せる所に並べる（使えるときは「手で記録」から） */}
           {voiceOff && manualButtons}
-          <Link href={`/game/${gid}/review`} class={s['endLink']}>
-            ゲームを終える（役職を入れて振り返る）
-          </Link>
+          <LinkButton href={`/game/${gid}/review`}>ゲームを終える（役職を入れて振り返る）</LinkButton>
         </section>
 
         <div class={`${g['dock']} ${g['dockSticky']} ${s['realDock']}`}>

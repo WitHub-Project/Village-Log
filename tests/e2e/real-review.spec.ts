@@ -61,7 +61,11 @@ test('リアルの振り返り: ゲームの後に実際の役職を入れ、人
   await manual(page, '襲撃', [['襲撃された人', 'あや']]);
 
   // ゲームを終える → 役職を入れる（あなたと仲間は入っている）
-  await page.getByRole('link', { name: 'ゲームを終える（役職を入れて振り返る）' }).click();
+  const end = page.getByRole('link', { name: 'ゲームを終える（役職を入れて振り返る）' });
+  // ボタンの形で、指で押せる高さがある
+  await expect(end).toHaveCSS('border-top-style', 'solid');
+  expect((await end.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+  await end.click();
   await expect(page).toHaveURL(new RegExp(`#/game/${id}/review$`));
   // 役職が出る前に確かめる（押し間違いなら戻れる）
   const gate = page.getByRole('region', { name: 'ゲームを終える' });
