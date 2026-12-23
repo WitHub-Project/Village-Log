@@ -6,7 +6,7 @@ const L={day:{s:['#27304f','#6d5570','#d98f6a'],far:'#574a66',mid:'#3a3450',near
 const H=[[40,250,44,36],[98,238,34,48],[254,246,50,40],[320,254,38,34]],T=[[-8,310,40,84],[18,316,34,60],[212,300,26,50],[346,316,42,92],[372,320,34,64],[140,302,22,40]];
 function scene(k,dy=-70){const c=L[k];let o=`<svg class="sky" width="390" height="750"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.s[0]}"/><stop offset=".55" stop-color="${c.s[1]}"/><stop offset="1" stop-color="${c.s[2]}"/></linearGradient><linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.near}"/><stop offset="1" stop-color="${c.g}"/></linearGradient><radialGradient id="fire"><stop offset="0" stop-color="#ffb45a" stop-opacity=".55"/><stop offset="1" stop-color="#ff6b3a" stop-opacity="0"/></radialGradient></defs><rect width="390" height="750" fill="${c.g}"/><g transform="translate(0 ${dy})"><rect y="0" width="390" height="340" fill="url(#g)"/>`;
 if(k!=='day')for(const[x,y,r]of[[30,184,1.4],[92,176,1],[150,186,1.2],[206,178,1.5],[236,196,1],[64,200,1],[372,182,1.2],[122,200,1.1]])o+=`<circle cx="${x}" cy="${y}" r="${r}" fill="#efe8da"/>`;
-if(k==='night')o+=`<circle cx="292" cy="182" r="80" fill="#f0d59518"/><circle cx="292" cy="182" r="50" fill="#f0d595"/><circle cx="276" cy="172" r="8" fill="#dcbc78"/><circle cx="306" cy="196" r="12" fill="#dcbc78"/>`;
+if(k==='night')o+=`<circle cx="300" cy="196" r="52" fill="#f0d59518"/><circle cx="300" cy="196" r="32" fill="#f0d595"/><circle cx="290" cy="189" r="5" fill="#dcbc78"/><circle cx="309" cy="204" r="8" fill="#dcbc78"/>`;
 if(k==='day')o+=`<circle cx="196" cy="226" r="70" fill="#ffe2ad30"/><circle cx="196" cy="226" r="40" fill="#ffe2ad"/>`;
 o+=`<path d="M0 232C60 180 110 214 170 196S290 168 390 218V340H0Z" fill="${c.far}"/><path d="M192 226l16-34 16 34z" fill="${c.near}"/><path d="M196 226h24v90h-24z" fill="${c.mid}"/><path d="M204 238h8v14h-8z" fill="#f0c46a"/>`;
 H.forEach(([x,y,w,h],i)=>{o+=`<path d="M${x-6} ${y}L${x+w/2} ${y-h*.62}L${x+w+6} ${y}Z" fill="${c.near}"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c.mid}"/>`;[0,1].forEach(j=>o+=`<rect x="${x+w*(.18+.4*j)}" y="${y+h*.28}" width="${w*.2}" height="${h*.32}" fill="${k==='night'&&(i+j)%3?c.near:'#f0c46a'}"/>`)});
@@ -30,13 +30,13 @@ ${tips()}
 <div class="last ask"><p><small>確認</small>けん: 騎士CO</p><span class="sb">違う</span><span class="sb go">確定</span></div>
 <div class="dock"><div class="row" style="grid-template-columns:auto 1fr"><div class="btn" style="padding:0 16px">${I('pen',20)}手で記録</div><div class="btn pri">投票へ</div></div></div></div>`],
 A2:['案A','月夜の広場　投票',()=>`<div class="ph">${scene('vote')}${head('1日目・投票','支援')}${steps(1)}
-${fold()}<div class="hint">そうに投票した人を押してください<small>何人でも選べます</small></div>
+${fold()}<div class="hint hb">そうに投票した人を押してください</div>
 <div class="map m2">${table(`<defs><marker id="ar" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#ffb3a0"/></marker></defs>`+[1,2,0].map(f=>arrow(f,6)).join(''))}${N.map((_,i)=>seat(i,{c:i===6?'tg':[0,1,2].includes(i)?'pk':'',sub:i===6?'3票':i===3||i===4?'→はる':'',x:i===6||i===1?fd('占'):''})).join('')}<div class="ctr"><span>記録する</span><small>3人</small></div></div>
 <div style="margin:2px 18px 0;display:grid;gap:5px;font-size:14px"><div style="display:flex;justify-content:space-between"><span>きょうの票</span><b>2 / 9人</b></div><div class="bar"><i style="width:22%"></i></div></div>
 <div class="row" style="grid-template-columns:1fr 1fr;margin:9px 12px 0"><div class="btn">${I('undo',20)}訂正</div><div class="btn">${I('mic',20)}声で話す</div></div>
 <div class="dock"><div class="row" style="grid-template-columns:auto 1fr"><div class="btn" style="padding:0 16px">${I('pen',20)}手で記録</div><div class="btn pri">夜へ</div></div></div></div>`],
-A3:['案A','月夜の広場　夜',()=>`<div class="ph">${scene('night',-90)}${head('1日目・夜','支援')}${steps(2)}
-<div class="map" style="margin-top:138px">${table().replace('id="lt"><stop offset="0" stop-color="#ffc56b" stop-opacity=".55"/>','id="lt"><stop offset="0" stop-color="#7f9dff" stop-opacity=".3"/>')}${N.map((_,i)=>seat(i,{c:i===6?'dd':i===0?'me':'',sub:i===6?'処刑':'',x:i===6?'':mk[i]||''})).join('')}<div class="ctr" style="background:radial-gradient(circle at 50% 38%,#3b4a86,#1a2350);color:#efe8da;box-shadow:0 0 0 6px #7f9dff22,0 0 40px #7f9dff44"><span>襲撃なし</span></div></div>
+A3:['案A','月夜の広場　夜',()=>`<div class="ph">${scene('night',-62)}${head('1日目・夜','支援')}${steps(2)}
+<div class="map" style="margin-top:150px">${table().replace('id="lt"><stop offset="0" stop-color="#ffc56b" stop-opacity=".55"/>','id="lt"><stop offset="0" stop-color="#7f9dff" stop-opacity=".3"/>')}${N.map((_,i)=>seat(i,{c:i===6?'dd':i===0?'me':'',sub:i===6?'処刑':'',x:i===6?'':mk[i]||''})).join('')}<div class="ctr" style="background:radial-gradient(circle at 50% 38%,#3b4a86,#1a2350);color:#efe8da;box-shadow:0 0 0 6px #7f9dff22,0 0 40px #7f9dff44"><span>襲撃なし</span></div></div>
 <div class="hint" style="margin-top:4px">襲撃された人を押してください<small>誰も襲撃されなかったら、まん中を押します</small></div>
 <div class="dock"><div class="row" style="grid-template-columns:auto 1fr"><div class="btn" style="padding:0 16px">${I('pen',20)}手で記録</div><div class="btn pri">2日目の朝へ</div></div></div></div>`],
 B1:['案B','村の記録帳　議論',()=>{const w=['次はみおさんに聞きたい','占い師COします','あやさんを信じます','まだ話していない','投票先はそうかな','迷っています','はるは黒でした','違います、村人です','りくさんと同じです'],s=['','<span class="st bl">占い師</span>','<span class="st wh">白</span>','','','','<span class="st bl">占い師</span>','<span class="st bk">黒</span>',''];
@@ -53,9 +53,9 @@ C2:['案C','名札カード　投票',()=>`<div class="ph C">${head('1日目・�
 };
 const cast=[['村人','村',3,'#323956'],['占い師','占',1,'#254b6e'],['霊能者','霊',1,'#254b6e'],['騎士','騎',1,'#254b6e'],['人狼','狼',2,'#8e1f2f'],['狂人','狂',1,'#5c2438']];
 const seg=(a,k)=>`<div class="seg">${a.map((t,i)=>`<span class="${i===k?'on':''}">${t}</span>`).join('')}</div>`;
-V.A4=['案A','月夜の広場　設定',()=>`<div class="ph">${scene('night',-92)}<div style="height:56px;padding:7px 14px"><img src="../public/brand/logo-header.webp" height="40"></div>
+V.A4=['案A','月夜の広場　設定',()=>`<div class="ph">${scene('night',-92).replace(/<circle[^>]*#efe8da"\/>/g,'')}<div style="height:56px;padding:7px 14px"><img src="../public/brand/logo-header.webp" height="40"></div>
 <h1 style="font:700 26px/1.4 var(--serif);margin:6px 16px 82px;text-shadow:0 2px 8px #000">リアルの村の準備</h1>
-<div style="margin:0 14px;display:grid;gap:10px">${seg(['自分も参加（支援）','記録係'],0)}
+<div style="margin:0 14px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px">${seg(['自分も参加（支援）','記録係'],0)}
 <div class="box"><div class="bh"><b>9人村</b><span class="sb">構成を変える</span></div><div class="cast">${cast.map(c=>`<div><p>${`<i style="background:${c[3]}">${c[1]}</i>`.repeat(c[2])}</p>${c[0]}</div>`).join('')}</div></div>
 <div class="box" style="padding-bottom:6px"><div class="bh"><b>座席</b><span style="width:200px">${seg(['円卓','長机','コの字'],0).replace('class="seg"','class="seg sm"')}</span></div>
 <div style="height:236px"><div class="map" style="transform:scale(.65);transform-origin:50% 0;margin-left:-15px">${table('<text x="181" y="176" text-anchor="middle" fill="#efe8da" font-size="21" font-weight="700">席を押すと名前</text><text x="181" y="204" text-anchor="middle" fill="#efe8da" font-size="21" font-weight="700">ドラッグで移動</text>')}${N.map((n,i)=>seat(i,{c:i===0?'me':''}).replace(n,[0,1,2,3].includes(i)?n:i+1)).join('')}</div></div></div></div>
