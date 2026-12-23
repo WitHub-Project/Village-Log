@@ -105,17 +105,27 @@ test('練習モードは推理（人狼度）を見ながら遊べる', async ({
   await expect(page.getByRole('meter', { name: /の人狼度 \d+%$/ })).toHaveCount(8);
 });
 
-test('CPU は間をあけて1人ずつ、何も押さなくても話し続ける（UX-15）', async ({ page }) => {
+test('CPU は「みんなの話を聞く」を押すまで話さず、押すと間をあけて1人ずつ話し続ける（UX-15・UX-18）', async ({
+  page,
+}) => {
   test.setTimeout(90_000);
-  await seed(page, 'e2e-interval', { lineIntervalMs: 1500, autoTalk: true });
-  // 開くと自動で始まり、最初の発言まで少し間がある
+  // 止めて始めることと話す間は、アプリの既定のまま
+  await seed(page, 'e2e-interval', { lineIntervalMs: undefined, autoTalk: undefined });
+  const start = page.getByRole('button', { name: 'みんなの話を聞く' });
+  const hint = page.getByText('「みんなの話を聞く」で話し合いが始まります');
+  await expect(start).toBeEnabled();
+  await expect(hint).toBeInViewport({ ratio: 1 });
   await expect(chat(page)).toBeAttached();
+  await page.waitForTimeout(3000);
+  await expect(chat(page).getByRole('listitem')).toHaveCount(0);
   await page.evaluate(() => {
     const w = window as unknown as { arrivals: number[] };
     w.arrivals = [];
     const list = document.querySelector('[aria-label="議論のログ"]')!;
     new MutationObserver(() => w.arrivals.push(performance.now())).observe(list, { childList: true });
   });
+  await start.click();
+  await expect(hint).toHaveCount(0);
   await expect
     .poll(() => page.evaluate(() => (window as unknown as { arrivals: number[] }).arrivals.length), {
       timeout: 30_000,
@@ -124,7 +134,8 @@ test('CPU は間をあけて1人ずつ、何も押さなくても話し続ける
   const [a, b] = await page.evaluate(() =>
     (window as unknown as { arrivals: number[] }).arrivals.slice(0, 2),
   );
-  expect(b! - a!).toBeGreaterThanOrEqual(1000);
+  // いちばん短い発言（2文字）のあとでも、間は約1.6秒
+  expect(b! - a!).toBeGreaterThanOrEqual(1500);
 });
 
 test('書いている間とシートを開いている間は待ち、やめると続きを話す（UX-15）', async ({ page }) => {

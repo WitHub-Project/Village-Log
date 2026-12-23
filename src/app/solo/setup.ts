@@ -93,9 +93,9 @@ export interface PendingSoloGame {
   /** あなたのニックネーム（なければ「あなた」）。 */
   readonly nickname?: string;
   readonly seed: number;
-  /** CPU のセリフの間（ミリ秒。既定 1500。画面テストで縮める）。 */
+  /** CPU のセリフの間（ミリ秒。既定 2100。画面テストで縮める）。 */
   readonly lineIntervalMs?: number;
-  /** 議論を自動で進めるか（既定 true。画面テストで止めて始める）。 */
+  /** 開いたときから議論を自動で進めるか（既定 false。画面テストで変える。ADR 0029）。 */
   readonly autoTalk?: boolean;
 }
 

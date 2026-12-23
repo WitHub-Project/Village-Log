@@ -28,7 +28,7 @@ import type { ScriptedUtterance } from '@domain/ports/fakes';
 import { appDb } from '../shell';
 import { soloSetupKey } from './pending';
 import { summarize, type Claim, type MorningNews } from './summary';
-import { SoloSession, type CpuPort, type NewSoloGame, type SoloView } from './session';
+import { LINE_INTERVAL_MS, SoloSession, type CpuPort, type NewSoloGame, type SoloView } from './session';
 import type { PendingSoloGame } from './setup';
 
 /**
@@ -90,7 +90,7 @@ export interface SoloScreen {
   readonly players: readonly SoloPlayer[];
   readonly awaiting: Awaiting;
   readonly busy: boolean;
-  /** 議論が自動で進む設定か（「話を止める」で止まる）。 */
+  /** 議論が自動で進んでいるか（「みんなの話を聞く」で進み、「話を止める」で止まる）。 */
   readonly flowing: boolean;
   /** 議論の発言がすべて終わり、次は投票。 */
   readonly talkOver: boolean;
@@ -188,8 +188,6 @@ const RELATION_LABEL = {
   answer: '回答',
 } as const;
 
-/** CPU の発言の間の基準（ミリ秒）。 */
-const LINE_INTERVAL_MS = 1500;
 /** 読み上げが終わるのを待つ上限（終わりを知らせない端末がある）。 */
 const SPEAKING_LIMIT_MS = 15_000;
 
@@ -466,7 +464,8 @@ function createPlay(opts: {
 
   // ---- 議論の流れ（ADR 0025）。CPU は自分たちで話し続け、あなたはいつでも割り込める ----
   const base = setup.lineIntervalMs ?? LINE_INTERVAL_MS;
-  const flowing = signal(setup.autoTalk ?? true);
+  /** 開いたときは止めておき、「みんなの話を聞く」で始まる（ADR 0029）。 */
+  const flowing = signal(setup.autoTalk ?? false);
   /** 画面が出るまでは待つ。 */
   const held = signal(true);
   const visible = signal(document.visibilityState !== 'hidden');

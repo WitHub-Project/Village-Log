@@ -456,6 +456,10 @@ function Board({ play, id }: { readonly play: Play; readonly id: string }) {
               </div>
             </section>
           )}
+          {/* CPU がまだ話していない間だけ、始め方を示す。音声入力の間は画面の長さを変えない（UX-13） */}
+          {!screen.flowing && !voice && screen.chat.every((c) => c.you) && (
+            <p class={`${g['muted']} ${g['startHint']}`}>「みんなの話を聞く」で話し合いが始まります</p>
+          )}
           <div class={g['advance']}>
             <Button disabled={busy} onClick={() => run(() => play.toVote())}>
               投票へ

@@ -28,6 +28,9 @@ import type { SecretVault } from '@storage/secret-vault';
 import type { VillageLogDb } from '@storage/schema';
 import { recordSoloGame } from '../stats/solo-stats';
 
+/** CPU の発言の間の基準（ミリ秒。ADR 0029）。 */
+export const LINE_INTERVAL_MS = 2100;
+
 /**
  * app/solo（APP-02。設計 5.2、DEC-06、ADR 0009）。1つのソロのゲームの進行をまとめる。
  * - GM の秘匿状態（本当の役職・CPU の知識・夜の行動・シード）の正本はこの中だけに持ち、画面には公開の状態だけを Signals で渡す
@@ -53,7 +56,7 @@ export interface SoloDeps {
   readonly versions: GameVersions;
   /** いまの時刻（エポックミリ秒）。 */
   readonly now: () => number;
-  /** 1つの操作で CPU が続けて話すときに、1件ずつ出す間（みんなへの質問の答えなど。既定 1.5 秒。テストでは 0）。 */
+  /** 1つの操作で CPU が続けて話すときに、1件ずつ出す間（みんなへの質問の答えなど。既定は LINE_INTERVAL_MS。テストでは 0）。 */
   readonly wait?: (ms: number) => Promise<void>;
   readonly lineIntervalMs?: number;
   /** 自由入力の分類と抽出（brain Worker の understand）。なければ自由入力は使えない。 */
@@ -304,7 +307,8 @@ export class SoloSession {
       if (before.clock.day !== this.#state.clock.day || this.#state.clock.phase === 'night')
         await this.#saveSecrets();
       for (const [i, u] of result.utterances.entries()) {
-        if (i > 0 && !opts.quiet) await (this.deps.wait ?? sleep)(this.deps.lineIntervalMs ?? 1500);
+        if (i > 0 && !opts.quiet)
+          await (this.deps.wait ?? sleep)(this.deps.lineIntervalMs ?? LINE_INTERVAL_MS);
         this.#utterances.push(u);
         await this.#saveUtterance(u);
         this.#publish();

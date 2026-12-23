@@ -324,6 +324,10 @@ button.person {
   color: var(--color-muted);
   opacity: 1;
 }
+/* CPU の話の始め方（始まるまで、進むボタンのすぐ上に出す。UX-18） */
+.startHint {
+  text-align: center;
+}
 /* 「投票へ」は左に小さく、進むボタンは右に広く（UX-10） */
 .advance {
   display: grid;
