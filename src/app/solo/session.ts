@@ -27,9 +27,7 @@ import { finishGame, recordFacts, startGame, type GameVersions } from '@storage/
 import type { SecretVault } from '@storage/secret-vault';
 import type { VillageLogDb } from '@storage/schema';
 import { recordSoloGame } from '../stats/solo-stats';
-
-/** CPU の発言の間の基準（ミリ秒。ADR 0029）。 */
-export const LINE_INTERVAL_MS = 2100;
+import { LINE_INTERVAL_MS, pauseAfter } from './pace';
 
 /**
  * app/solo（APP-02。設計 5.2、DEC-06、ADR 0009）。1つのソロのゲームの進行をまとめる。
@@ -56,7 +54,7 @@ export interface SoloDeps {
   readonly versions: GameVersions;
   /** いまの時刻（エポックミリ秒）。 */
   readonly now: () => number;
-  /** 1つの操作で CPU が続けて話すときに、1件ずつ出す間（みんなへの質問の答えなど。既定は LINE_INTERVAL_MS。テストでは 0）。 */
+  /** 1つの操作で CPU が続けて話すときに、1件ずつ出す間（みんなへの質問の答えなど。長さは pace.ts。テストでは 0）。 */
   readonly wait?: (ms: number) => Promise<void>;
   readonly lineIntervalMs?: number;
   /** 自由入力の分類と抽出（brain Worker の understand）。なければ自由入力は使えない。 */
@@ -306,9 +304,12 @@ export class SoloSession {
       await this.#persist();
       if (before.clock.day !== this.#state.clock.day || this.#state.clock.phase === 'night')
         await this.#saveSecrets();
+      const base = this.deps.lineIntervalMs ?? LINE_INTERVAL_MS;
       for (const [i, u] of result.utterances.entries()) {
-        if (i > 0 && !opts.quiet)
-          await (this.deps.wait ?? sleep)(this.deps.lineIntervalMs ?? LINE_INTERVAL_MS);
+        const prev = result.utterances[i - 1];
+        // 続けて答えるときも、前の発言を読み終えるだけの間をあける
+        if (prev && !opts.quiet)
+          await (this.deps.wait ?? sleep)(pauseAfter({ text: prev.text, toYou: false }, base));
         this.#utterances.push(u);
         await this.#saveUtterance(u);
         this.#publish();

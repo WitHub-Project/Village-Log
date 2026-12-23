@@ -28,7 +28,8 @@ import type { ScriptedUtterance } from '@domain/ports/fakes';
 import { appDb } from '../shell';
 import { soloSetupKey } from './pending';
 import { summarize, type Claim, type MorningNews } from './summary';
-import { LINE_INTERVAL_MS, SoloSession, type CpuPort, type NewSoloGame, type SoloView } from './session';
+import { afterYou, beforeVote, LINE_INTERVAL_MS, pauseAfter } from './pace';
+import { SoloSession, type CpuPort, type NewSoloGame, type SoloView } from './session';
 import type { PendingSoloGame } from './setup';
 
 /**
@@ -190,12 +191,6 @@ const RELATION_LABEL = {
 
 /** 読み上げが終わるのを待つ上限（終わりを知らせない端末がある）。 */
 const SPEAKING_LIMIT_MS = 15_000;
-
-/** 次の人が話し始めるまでの間。長い発言は読む時間を取り、あなたへの問いかけには答える時間を取る。 */
-export function pauseAfter(line: { readonly text: string; readonly toYou: boolean }, base: number): number {
-  const read = Math.min(2.2, 0.7 + [...line.text].length / 25);
-  return base * read * (line.toYou ? 2.5 : 1);
-}
 
 const opening = new Map<string, Promise<OpenResult>>();
 
@@ -504,7 +499,7 @@ function createPlay(opts: {
         lastMine.value = undefined;
         await session.nextLine();
         // 議論が終わったら、投票の前に話す時間を取る
-        if (!over && talkOver(view.value)) pause(base * 4);
+        if (!over && talkOver(view.value)) pause(beforeVote(base));
       } catch {
         flowing.value = false;
       } finally {
@@ -687,7 +682,7 @@ function createPlay(opts: {
     };
     chat.value = [...chat.value, line];
     // 訂正できるように、少し待ってから返事が来る
-    pause(base * 2);
+    pause(afterYou(base));
     await db.utterances.put({
       id: `${view.value.gameId}:${line.id}`,
       gameId: view.value.gameId,

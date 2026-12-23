@@ -134,8 +134,8 @@ test('CPU は「みんなの話を聞く」を押すまで話さず、押すと�
   const [a, b] = await page.evaluate(() =>
     (window as unknown as { arrivals: number[] }).arrivals.slice(0, 2),
   );
-  // いちばん短い発言（2文字）のあとでも、間は約1.6秒
-  expect(b! - a!).toBeGreaterThanOrEqual(1500);
+  // いちばん短い発言（2文字）のあとでも、間は約2.5秒
+  expect(b! - a!).toBeGreaterThanOrEqual(2400);
 });
 
 test('書いている間とシートを開いている間は待ち、やめると続きを話す（UX-15）', async ({ page }) => {
