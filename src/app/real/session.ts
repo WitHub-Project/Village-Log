@@ -164,6 +164,10 @@ export class RealSession {
   #seq = 0;
   #mishears = 0;
   #waiting: Waiting | undefined;
+  /** 取り消していない票（訂正で取り消す事実を探す。UX-19）。 */
+  #votes: readonly FactEntry[] = [];
+  /** 手入力の行と、その行の事実（訂正した票を行から外す。UX-19）。 */
+  readonly #manualFacts = new Map<string, readonly FactEntry[]>();
   #queue: Promise<unknown> = Promise.resolve();
   readonly #names: Map<string, string>;
 
@@ -250,9 +254,10 @@ export class RealSession {
     const lastPhase = [...live].reverse().find((e) => e.fact.kind === 'phase');
     const phase = lastPhase?.fact.kind === 'phase' ? toRealPhase(lastPhase.fact.phase) : 'day';
     const day = Math.max(1, ...days);
+    this.#votes = live.filter((e) => e.fact.kind === 'vote');
     this.#set({
       day,
-      votes: addVotes([], live, day),
+      votes: addVotes([], this.#votes, day),
       phase,
       dead: live.filter((e) => DEATHS.has(e.fact.kind)).map((e) => ('target' in e.fact ? e.fact.target : '')),
       lines,
@@ -276,6 +281,7 @@ export class RealSession {
       tags.length === 1 && voters.length === entries.length
         ? `${voters.join('・')}: ${tags[0]!}`
         : entries.map((e) => this.#pendingLabel(e)).join('、');
+    this.#manualFacts.set(entries[0]!.id, entries);
     return { id: entries[0]!.id, day, name: '手入力', text, tags };
   }
 
@@ -467,12 +473,49 @@ export class RealSession {
         .filter((e) => DEATHS.has(e.fact.kind))
         .map((e) => ('target' in e.fact ? e.fact.target : ''));
       const shown = entries.filter((e) => e.fact.kind !== 'phase');
+      this.#votes = [...this.#votes, ...entries.filter((e) => e.fact.kind === 'vote')];
       this.#set({
         dead: [...new Set([...this.#view.value.dead, ...deaths])],
         votes: addVotes(this.#view.value.votes, entries, this.#view.value.day),
         ...(shown.length
           ? { lines: [...this.#view.value.lines, this.#manualLine(shown, this.#view.value.day)] }
           : {}),
+      });
+      await this.#refresh();
+    });
+  }
+
+  /**
+   * きょうの票の訂正（UX-19。ADR 0030）。その人の票を取り消し、投票先があれば入れ直す（なければ票を消すだけ）。
+   * 入れ直して隠れていた前の票も一緒に取り消す。残すと、消したときに前の票が戻る。
+   */
+  correctVote(by: string, target?: string): Promise<void> {
+    return this.#act(async () => {
+      const day = this.#view.value.day;
+      const old = this.#votes.filter(
+        ({ fact }) => fact.kind === 'vote' && fact.day === day && fact.by === by,
+      );
+      const last = old.at(-1)?.fact;
+      if (last?.kind !== 'vote' || last.target === target) return;
+      const at = this.deps.now();
+      const entries: FactEntry[] = [];
+      for (const e of old) entries.push(await this.deps.brain.retract(e.id, at));
+      const added = target
+        ? await this.deps.brain.addFacts([{ ...last, target: target as PlayerId }], at)
+        : [];
+      await recordFacts(this.deps.db, this.deps.gameId, [...entries, ...added]);
+      const gone = new Set(old.map((e) => e.id));
+      this.#votes = [...this.#votes.filter((e) => !gone.has(e.id)), ...added];
+      const lines = this.#view.value.lines.flatMap((l) => {
+        const facts = this.#manualFacts.get(l.id);
+        const rest = facts?.filter((e) => !gone.has(e.id));
+        if (!facts || !rest || rest.length === facts.length) return [l];
+        this.#manualFacts.delete(l.id);
+        return rest.length ? [this.#manualLine(rest, l.day)] : [];
+      });
+      this.#set({
+        votes: addVotes([], this.#votes, day),
+        lines: added.length ? [...lines, this.#manualLine(added, day)] : lines,
       });
       await this.#refresh();
     });

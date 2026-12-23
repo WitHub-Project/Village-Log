@@ -147,6 +147,12 @@
   background: var(--color-primary);
   color: var(--color-on-primary);
 }
+/* 記録した票の訂正で、投票先を選ばずに押すと票を消す（UX-19） */
+.vote .erase:not(:disabled) {
+  border-color: var(--color-danger);
+  background: var(--color-surface-2);
+  color: var(--color-text-strong);
+}
 .voteTarget {
   border-color: var(--color-danger);
   background: var(--color-danger);

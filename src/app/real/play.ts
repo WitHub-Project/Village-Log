@@ -95,6 +95,8 @@ export interface RealPlay {
   confirm(factId: string, yes: boolean): Promise<void>;
   undo(factId: string): Promise<void>;
   manual(input: ManualInput): Promise<void>;
+  /** きょうの票を直す。投票先を渡さなければ、その人の票を消す（UX-19）。 */
+  correctVote(by: string, target?: string): Promise<void>;
   advance(): Promise<void>;
   setVoice(on: boolean): Promise<void>;
   /** 「音声入力を始める」（モデルを取って読み込む。REAL-11）。 */
@@ -371,6 +373,7 @@ function createPlay(
     confirm: (f, yes) => session.confirm(f, yes),
     undo: (f) => session.undo(f),
     manual: (m) => session.manual(toFacts(m)),
+    correctVote: (by, target) => session.correctVote(by, target),
     advance: () => session.advance(),
     setOnScreen(on) {
       onScreen.value = on;

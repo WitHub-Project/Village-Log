@@ -9,6 +9,7 @@ import {
   type RealScreen,
 } from '@app/real/play';
 import { REAL_ROLES, roleLabel } from '@app/real/setup';
+import { canCorrect, NO_PICK, pressCorrect, type VotePick } from '@app/real/votecircle';
 import { Button, ChatLog, Sheet, Tag } from '../components';
 import { SeatMap } from '../components/SeatMap';
 import { VoteMap } from '../components/VoteMap';
@@ -84,6 +85,10 @@ function Table({
   const inVote = v.phase === 'vote';
   // 話した人の席のタップを待っている間は、先にそれを済ませる
   const voting = inVote && !v.recording && (circle ?? (v.awaitingSpeaker ? 'talk' : 'vote')) === 'vote';
+  /** 投票の円で選んでいるもの。段階が変わるか、話すほうの円に切り替えたら選び直す（UX-19）。 */
+  const [pick, setPick] = useState<VotePick>(NO_PICK);
+  useEffect(() => setPick(NO_PICK), [v.day, v.phase, voting]);
+  const votes = new Map(v.votes.map((x) => [x.by, x.target]));
   const voiceOff = screen.light || !screen.voice || screen.speech.kind !== 'ready';
   const run = (f: () => Promise<void>) => void f().catch(() => undefined);
   const gid = encodeURIComponent(id);
@@ -182,9 +187,12 @@ function Table({
             <VoteMap
               seats={screen.seats}
               players={screen.players}
-              votes={v.votes}
+              votes={votes}
               rotation={screen.rotation}
+              pick={pick}
+              onPick={setPick}
               onRecord={(by, target) => run(() => play.manual({ kind: 'vote', by, target }))}
+              onCorrect={(by, target) => run(() => play.correctVote(by, target))}
             />
           </div>
         ) : (
@@ -215,10 +223,24 @@ function Table({
         )}
         <div class={s['tapHint']}>
           {!voting && v.awaitingSpeaker && <p class={s['muted']}>話した人の席をタップしてください。</p>}
-          {inVote && !(voting && voiceOff) && (
-            <Button variant="ghost" onClick={() => setCircle(voting ? 'talk' : 'vote')}>
-              {voting ? '声で話す' : '投票に戻る'}
-            </Button>
+          {inVote && (
+            <div class={s['voteTools']}>
+              {voting && (
+                <Button
+                  key="correct"
+                  variant="ghost"
+                  disabled={!canCorrect(pick, votes)}
+                  onClick={() => setPick(pressCorrect(pick, votes))}
+                >
+                  {pick.step === 'fixWho' || pick.step === 'fixTo' ? '訂正をやめる' : '訂正'}
+                </Button>
+              )}
+              {!(voting && voiceOff) && (
+                <Button key="switch" variant="ghost" onClick={() => setCircle(voting ? 'talk' : 'vote')}>
+                  {voting ? '声で話す' : '投票に戻る'}
+                </Button>
+              )}
+            </div>
           )}
         </div>
 

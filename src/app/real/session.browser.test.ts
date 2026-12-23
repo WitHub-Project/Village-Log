@@ -52,7 +52,15 @@ function fakes(
       return Promise.resolve({ understanding: {} as never, entries, ms: { understand: 1, record: 1 } });
     },
     setStatus: () => Promise.resolve(),
-    retract: () => Promise.reject(new Error('unused')),
+    retract: (id, at) => {
+      calls.push(`retract:${id}`);
+      return Promise.resolve({
+        id: `x${f++}` as FactId,
+        at,
+        fact: { kind: 'retract', factId: id },
+        status: 'confirmed' as const,
+      });
+    },
     infer: () => Promise.resolve(undefined),
     summary: () => Promise.resolve(undefined),
     appendEntries: () => Promise.resolve(),
@@ -202,6 +210,52 @@ describe('RealSession（REAL-05）', () => {
     expect(s.view.value.votes).toHaveLength(3);
     await s.advance();
     expect(s.view.value).toMatchObject({ day: 2, votes: [] });
+  });
+
+  it('票を訂正すると、前の票を取り消して入れ直すか消し、ログの行も合わせ、再開しても同じに戻す（UX-19）', async () => {
+    const f = fakes([]);
+    const s = await session(f);
+    const vote = (by: PlayerId, target: PlayerId) => ({
+      kind: 'vote' as const,
+      day: 1,
+      by,
+      target,
+      runoff: false,
+    });
+    const texts = () => s.view.value.lines.map((l) => l.text);
+    const same = async () => {
+      const log = (await db!.facts.where('gameId').equals(G).toArray()) as unknown as FactEntry[];
+      const again = await session(fakes([]), { utterances: [], log });
+      expect(again.view.value.votes).toEqual(s.view.value.votes);
+      expect(again.view.value.lines).toEqual(s.view.value.lines);
+      return again;
+    };
+    await s.advance();
+    await s.manual([vote(P[0]!, P[2]!), vote(P[1]!, P[2]!)]);
+
+    // まとめて入れた票のうち、1人だけ直す
+    await s.correctVote('p1', 'p2');
+    expect(s.view.value.votes).toEqual([
+      { by: 'p2', target: 'p3' },
+      { by: 'p1', target: 'p2' },
+    ]);
+    expect(texts()).toEqual(['タク: 投票: レン', 'あなた: 投票: タク']);
+    await same();
+
+    // 入れ直して隠れていた票も、消すときに一緒に取り消す（前の票が戻らない）
+    await s.manual([vote(P[0]!, P[2]!)]);
+    await s.correctVote('p1');
+    expect(s.view.value.votes).toEqual([{ by: 'p2', target: 'p3' }]);
+    expect(texts()).toEqual(['タク: 投票: レン']);
+    expect(f.calls.filter((c) => c.startsWith('retract'))).toHaveLength(3);
+    const again = await same();
+
+    // 票のない人・同じ投票先は何もしない。開き直した後も訂正できる
+    await s.correctVote('p1', 'p2');
+    await s.correctVote('p2', 'p3');
+    expect(f.calls.filter((c) => c.startsWith('retract'))).toHaveLength(3);
+    await again.correctVote('p2');
+    expect(again.view.value).toMatchObject({ votes: [], lines: [] });
   });
 
   it('再開では保存した発言・確認待ち・話者未定を戻し、発言の番号を続ける', async () => {

@@ -1,6 +1,5 @@
-import { useState } from 'preact/hooks';
 import type { SeatModel } from '@app/real/seatmap';
-import type { RealVote } from '@app/real/session';
+import { NO_PICK, pressable, pressName, type VotePick, type Votes } from '@app/real/votecircle';
 import { calledName } from '@app/shared/names';
 import { seatStyle, TableShape, type SeatMapPlayer } from './SeatMap';
 import s from './seatmap.module.css';
@@ -9,49 +8,45 @@ import s from './seatmap.module.css';
  * 投票の段階の円（UX-17。ADR 0028）。話すときと同じ場所に並ぶ名前を押して、票の記録まで済ませる。
  * 1. 投票先の名前を押す（もう一度押すと選び直し） 2. その人に投票した人を何人でも押す 3. 真ん中の「記録する」を押す。
  * 記録すると1に戻り、続けて入れられる。記録した人の席には「→ 投票先」を出す。入れ直した票は後のものになる。
+ *
+ * 「訂正」（UX-19。ADR 0030）のボタンは円の下に置くので、選んでいるもの（pick）は画面が持つ。
+ * 記録した票の訂正では、直す人を押す → 正しい投票先を押して真ん中の「直す」。投票先を選ばずに真ん中を押すと票を消す。
  */
 export function VoteMap({
   seats,
   players,
   votes,
   rotation = 0,
+  pick,
+  onPick,
   onRecord,
+  onCorrect,
 }: {
   readonly seats: readonly SeatModel[];
   readonly players: readonly SeatMapPlayer[];
   /** きょう記録した票。 */
-  readonly votes: readonly RealVote[];
+  readonly votes: Votes;
   readonly rotation?: number;
+  readonly pick: VotePick;
+  readonly onPick: (pick: VotePick) => void;
   readonly onRecord: (by: readonly string[], target: string) => void;
+  /** 票の訂正。投票先がなければ、その人の票を消す。 */
+  readonly onCorrect: (by: string, target?: string) => void;
 }) {
-  const [target, setTarget] = useState<string | undefined>();
-  const [by, setBy] = useState<readonly string[]>([]);
   const byId = new Map(players.map((p) => [p.id, p]));
   const nameOf = (id: string) => byId.get(id)?.name ?? id;
-  const voted = new Map(votes.map((v) => [v.by, v.target]));
+  const called = (id: string) => calledName(nameOf(id));
   const alive = players.filter((p) => p.alive);
-  const count = alive.filter((p) => voted.has(p.id)).length;
-  const reset = () => {
-    setTarget(undefined);
-    setBy([]);
-  };
-  const press = (id: string) => {
-    if (target === undefined) setTarget(id);
-    else if (id === target) reset();
-    else setBy(by.includes(id) ? by.filter((x) => x !== id) : [...by, id]);
-  };
+  const count = alive.filter((p) => votes.has(p.id)).length;
+  const fixing = pick.step === 'fixWho' || pick.step === 'fixTo';
+  const target = pick.step === 'voters' ? pick.target : pick.step === 'fixTo' ? pick.to : undefined;
+  const { hint, note, center } = guide(pick, called, votes, `${count}/${alive.length}`);
 
   return (
     <div role="group" aria-label="円で投票">
       <p role="status" class={s['voteHint']}>
-        {target === undefined
-          ? '投票先の名前を押してください'
-          : `${calledName(nameOf(target))}に投票した人を押してください`}
-        <small>
-          {target === undefined
-            ? `きょうの票: ${count}/${alive.length}人を記録しました`
-            : '何人でも選べます。投票先をもう一度押すと選び直し'}
-        </small>
+        {hint}
+        <small>{note}</small>
       </p>
       <div class={`${s['map']} ${s['vote']}`} data-no-swipe>
         <TableShape rot={rotation} />
@@ -59,10 +54,12 @@ export function VoteMap({
           const p = byId.get(seat.id);
           const dead = !p?.alive;
           const isTarget = seat.id === target;
-          const picked = by.includes(seat.id);
-          const to = voted.get(seat.id);
+          const fixed = pick.step === 'fixTo' && seat.id === pick.who;
+          const picked = fixed || (pick.step === 'voters' && pick.by.includes(seat.id));
+          const to = votes.get(seat.id);
           const label = `${nameOf(seat.id)}${p?.mark ? ` ${p.mark}` : ''}`;
-          const arrow = to !== undefined && !dead ? `→${nameOf(to)}` : '';
+          const arrow = to !== undefined && (!dead || fixing) ? `→${nameOf(to)}` : '';
+          const badge = isTarget ? '投票先' : fixed ? '直す人' : '';
           return (
             <button
               key={seat.id}
@@ -70,18 +67,18 @@ export function VoteMap({
               class={`${s['seat']} ${isTarget ? s['voteTarget'] : ''} ${picked ? s['selected'] : ''}`}
               style={seatStyle(seat, rotation)}
               data-seat={seat.id}
-              disabled={dead}
+              disabled={!pressable(pick, seat.id, !dead, votes)}
               aria-pressed={isTarget || picked}
-              aria-label={[label, arrow, isTarget && '投票先', dead && '（死亡）'].filter(Boolean).join(' ')}
-              onClick={() => press(seat.id)}
+              aria-label={[label, arrow, badge, dead && '（死亡）'].filter(Boolean).join(' ')}
+              onClick={() => onPick(pressName(pick, seat.id, votes))}
             >
               <span class={s['seatName']} aria-hidden="true">
                 {label}
               </span>
               {arrow && <small aria-hidden="true">{arrow}</small>}
-              {isTarget && (
+              {badge && (
                 <span class={s['targetMark']} aria-hidden="true">
-                  投票先
+                  {badge}
                 </span>
               )}
             </button>
@@ -89,39 +86,78 @@ export function VoteMap({
         })}
         <button
           type="button"
-          class={s['center']}
-          aria-label={
-            target === undefined
-              ? '投票先を選ぶ'
-              : by.length === 0
-                ? '投票した人を選ぶ'
-                : `記録する ${by.length}人`
-          }
-          disabled={target === undefined || by.length === 0}
+          class={`${s['center']} ${pick.step === 'fixTo' && !pick.to ? s['erase'] : ''}`}
+          aria-label={center.label}
+          disabled={!center.ready}
           onClick={() => {
-            if (target === undefined || by.length === 0) return;
-            onRecord(by, target);
-            reset();
+            if (pick.step === 'voters') onRecord(pick.by, pick.target);
+            else if (pick.step === 'fixTo') onCorrect(pick.who, pick.to);
+            onPick(NO_PICK);
           }}
         >
-          {target === undefined ? (
-            <>
-              <span>投票先を</span>
-              <span>選ぶ</span>
-            </>
-          ) : by.length === 0 ? (
-            <>
-              <span>投票した</span>
-              <span>人を選ぶ</span>
-            </>
-          ) : (
-            <>
-              <span>記録する</span>
-              <small>{by.length}人</small>
-            </>
-          )}
+          {center.lines.map((line) => (
+            <span key={line}>{line}</span>
+          ))}
+          {center.small && <small>{center.small}</small>}
         </button>
       </div>
     </div>
   );
+}
+
+interface Guide {
+  /** 円の上に出す、次に押すもの。 */
+  readonly hint: string;
+  readonly note: string;
+  /** 真ん中のボタン。 */
+  readonly center: {
+    readonly label: string;
+    readonly lines: readonly string[];
+    readonly small?: string;
+    readonly ready: boolean;
+  };
+}
+
+/** いま選んでいるものに合わせた案内と、真ん中のボタンの文。 */
+function guide(pick: VotePick, called: (id: string) => string, votes: Votes, count: string): Guide {
+  switch (pick.step) {
+    case 'target':
+      return {
+        hint: '投票先の名前を押してください',
+        note: `きょうの票: ${count}人を記録しました`,
+        center: { label: '投票先を選ぶ', lines: ['投票先を', '選ぶ'], ready: false },
+      };
+    case 'voters': {
+      const n = pick.by.length;
+      return {
+        hint: `${called(pick.target)}に投票した人を押してください`,
+        note: '何人でも選べます。「訂正」で1つ前に戻ります',
+        center: n
+          ? { label: `記録する ${n}人`, lines: ['記録する'], small: `${n}人`, ready: true }
+          : { label: '投票した人を選ぶ', lines: ['投票した', '人を選ぶ'], ready: false },
+      };
+    }
+    case 'fixWho':
+      return {
+        hint: '票を直す人の名前を押してください',
+        note: '記録した票がある人を選べます',
+        center: { label: '直す人を選ぶ', lines: ['直す人を', '選ぶ'], ready: false },
+      };
+    case 'fixTo': {
+      const who = called(pick.who);
+      const now = votes.get(pick.who);
+      const from = now === undefined ? '' : called(now);
+      return pick.to
+        ? {
+            hint: `${who}の票を ${from} → ${called(pick.to)} に直します`,
+            note: '真ん中の「直す」で決まります',
+            center: { label: '直す', lines: ['直す'], ready: true },
+          }
+        : {
+            hint: `${who}の正しい投票先を押してください`,
+            note: `今は「${from}」。票をなくすときは「票を消す」`,
+            center: { label: '票を消す', lines: ['票を', '消す'], ready: true },
+          };
+    }
+  }
 }

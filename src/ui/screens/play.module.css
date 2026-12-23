@@ -246,9 +246,11 @@
 .tapHint > p {
   margin: 0;
 }
-.tapHint > button {
+/* 円の下のボタン: 訂正（UX-19）と、投票・会話の切り替え */
+.voteTools {
   display: flex;
-  margin: 0 auto;
+  justify-content: center;
+  gap: var(--space-2);
 }
 .roleCounts {
   list-style: none;
