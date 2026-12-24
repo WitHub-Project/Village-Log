@@ -36,6 +36,6 @@ test('ヘッダーにロゴがあり、下へ読み進めると隠れ、上へ�
   await expect.poll(() => headerBottom(page)).toBeGreaterThanOrEqual(56);
 
   await logo.click();
-  await expect(page).toHaveURL(/#\/$/);
+  await expect(page).toHaveURL('/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Village Log');
 });

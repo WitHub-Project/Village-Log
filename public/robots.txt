@@ -1,0 +1,5 @@
+# 検索と AI のクローラーに、すべてのページを読んでよいと伝える（ADR 0036）
+User-agent: *
+Allow: /
+
+Sitemap: https://village-log.withub.jp/sitemap.xml

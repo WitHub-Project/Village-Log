@@ -22,9 +22,9 @@ test('遊び方: 下のメニューから開き、ルールと2つの遊び方�
   const tabs = page.getByRole('tablist', { name: '遊び方の種類' });
   await expect(tabs.getByRole('tab')).toHaveText(['人狼のルール', '一人で遊ぶ', 'リアルで使う']);
   for (const [tab, heading, link, href] of [
-    ['人狼のルール', '1日の流れ', '役職ガイドを見る', '#/roles'],
-    ['一人で遊ぶ', '話すときのボタン', '一人で遊ぶ', '#/solo/new'],
-    ['リアルで使う', '使う流れ', 'リアルで使う', '#/real/new'],
+    ['人狼のルール', '1日の流れ', '役職ガイドを見る', '/roles'],
+    ['一人で遊ぶ', '話すときのボタン', '一人で遊ぶ', '/#/solo/new'],
+    ['リアルで使う', '使う流れ', 'リアルで使う', '/#/real/new'],
   ] as const) {
     await tabs.getByRole('tab', { name: tab }).click();
     const panel = page.getByRole('tabpanel', { name: tab });

@@ -11,6 +11,7 @@ const ROUTES: [string, string][] = [
   ['#/game/g1/log', 'ログ'],
   ['#/game/g1/review', '振り返り'],
   ['#/guide', '遊び方'],
+  ['#/guide/solo', '遊び方'],
   ['#/roles', '役職ガイド'],
   ['#/settings', '設定'],
   ['#/about', 'このサイトについて'],
@@ -29,7 +30,7 @@ test('11の画面とサイトの情報の5つのページ、見つからない�
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('ページが見つかりません');
   await expectNoA11yViolations(page);
   await page.getByRole('button', { name: 'ホームへ戻る' }).click();
-  await expect(page).toHaveURL(/#\/$/);
+  await expect(page).toHaveURL('/');
 });
 
 test('進行中のゲームは、戻る操作のあとも「続きから」で戻れる', async ({ page }) => {

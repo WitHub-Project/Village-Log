@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect } from 'preact/hooks';
-import { Link } from 'wouter-preact';
+import { Link, useLocation } from 'wouter-preact';
+import { documentTitle } from '../location';
 import s from './screens.module.css';
 
 /** 画面の枠（見出しとタイトル、ホームへの道）。 */
@@ -19,9 +20,10 @@ export function Page({
   readonly scene?: ComponentChildren;
   readonly children?: ComponentChildren;
 }) {
+  const [route] = useLocation();
   useEffect(() => {
-    document.title = home ? 'Village Log' : `${title} | Village Log`;
-  }, [title, home]);
+    document.title = home ? 'Village Log' : documentTitle(route, title);
+  }, [title, home, route]);
   return (
     <main class={scene ? `${s['page']} ${s['pageScene']}` : s['page']}>
       {scene}

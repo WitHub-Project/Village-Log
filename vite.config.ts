@@ -8,6 +8,7 @@ import { contentPlugin } from './scripts/vite/content-plugin.ts';
 import { modelsFetched, modelsPlugin } from './scripts/vite/models-plugin.ts';
 import { ortMemoryCap } from './scripts/vite/ort-memory-cap.ts';
 import { pagesHeadersPlugin, previewHeadersPlugin, securityHeaders } from './scripts/vite/headers.ts';
+import { staticPagesPlugin } from './scripts/vite/static-pages.ts';
 import { witcoreVersion } from './scripts/vite/witcore-version.ts';
 
 const src = (dir: string): string => fileURLToPath(new URL(`./src/${dir}`, import.meta.url));
@@ -57,6 +58,8 @@ export default defineConfig(({ mode, command, isPreview }) => {
       // 本番の配信先（Cloudflare Pages）のヘッダー（REL-01）。preview と同じものを dist/_headers に書く
       pagesHeadersPlugin(),
       previewHeadersPlugin(),
+      // 検索と AI に見せる、本文入りのページと sitemap.xml（UX-24。ADR 0036）
+      staticPagesPlugin(),
       ...(mode === 'https' ? [basicSsl({ name: 'village-log-dev' })] : []),
       // PWA（REL-02。設計 11.3）。Service Worker は src/sw.ts（injectManifest）。登録は main.tsx が本番だけで行う
       VitePWA({
@@ -84,6 +87,8 @@ export default defineConfig(({ mode, command, isPreview }) => {
         },
         injectManifest: {
           globPatterns: ['**/*.{js,css,html,webp,png,svg,json,woff2}'],
+          // 共有の画像は、アプリの中では使わない
+          globIgnores: ['**/node_modules/**/*', 'brand/og.png'],
           maximumFileSizeToCacheInBytes: 2 * 1024 * 1024,
         },
         devOptions: { enabled: false },

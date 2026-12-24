@@ -23,6 +23,8 @@ export const SCREENS = [
   ['/game/:id/log', 'ログ'],
   ['/game/:id/review', '振り返り'],
   ['/guide', '遊び方'],
+  ['/guide/solo', '遊び方（一人で遊ぶ）'],
+  ['/guide/real', '遊び方（リアルで使う）'],
   ['/roles', '役職ガイド'],
   ['/settings', '設定'],
   ['/about', 'このサイトについて'],

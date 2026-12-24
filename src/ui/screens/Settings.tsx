@@ -16,6 +16,7 @@ import {
   type UserLevel,
   type VersionsInfo,
 } from '@app/settings';
+import { FAIR_PLAY_NOTICE } from '@app/guide-text';
 import { analyticsStopped, setAnalyticsStopped } from '@app/shared/analytics';
 import {
   chosenVoiceId,
@@ -28,7 +29,7 @@ import {
   type TtsSettings,
 } from '@app/shared/tts';
 import { Button, Card, Dialog, ToastRegion, type ToastItem } from '../components';
-import { FAIR_PLAY_NOTICE, PRIVACY_NOTICE } from './Home';
+import { PRIVACY_NOTICE } from './Home';
 import { Page } from './Page';
 import { SiteLinks } from './SiteInfo';
 import s from './screens.module.css';

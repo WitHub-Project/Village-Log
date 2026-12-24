@@ -1,3 +1,5 @@
+import { PUBLIC_PAGES } from '../../src/app/site/pages';
+
 /**
  * 配信ヘッダー（TV-03。設計 11.4、仕様 10、PLAN §3.4）。`vite preview` と開発サーバーに付け、本番の配信も同じにする（docs/hosting.md）。
  * - CSP: 通信先を自サイトに限る（モデルも自サイトから配る。ADR 0018）。例外は Google アナリティクスの送り先（ADR-0015）と
@@ -60,7 +62,9 @@ export function pagesHeadersFile(opts: HeaderOptions = {}): string {
   return (
     [
       block('/*', securityHeaders(opts)),
-      ...['/', '/index.html'].map((p) => block(p, { 'Cache-Control': HTML_CACHE })),
+      ...['/index.html', ...PUBLIC_PAGES.map((p) => p.path)].map((p) =>
+        block(p, { 'Cache-Control': HTML_CACHE }),
+      ),
       block('/sw.js', { 'Cache-Control': 'no-cache' }),
       block('/content/manifest.json', { 'Cache-Control': 'no-cache' }),
       block('/assets/*', { 'Cache-Control': 'public, max-age=31536000, immutable' }),

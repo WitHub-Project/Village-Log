@@ -37,7 +37,7 @@ test('ホーム: 2つの入口・続きから・過去の対局・役職ガイ�
   await page.reload();
   await expect(page.getByRole('link', { name: 'ソロの対局を続ける' })).toHaveAttribute(
     'href',
-    '#/solo/playing-1',
+    '/#/solo/playing-1',
   );
   await expect(page.getByRole('link', { name: 'ソロの対局を続ける' })).toContainText('続きから');
   const past = page.getByRole('region', { name: '過去の対局' }).getByRole('listitem');

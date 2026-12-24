@@ -109,6 +109,31 @@
   outline-offset: 4px;
   scroll-margin-top: var(--space-4);
 }
+.intro {
+  margin-top: var(--space-2);
+}
+.intro p {
+  margin: 0;
+}
+.intro ul {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 0;
+  padding-left: 1.25em;
+}
+.intro .introLinks {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+  padding: 0;
+}
+.introLinks a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min);
+}
+.intro h2,
 .past h2 {
   margin: 0 0 var(--space-2);
   font-family: var(--font-body);

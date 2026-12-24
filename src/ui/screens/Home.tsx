@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Link } from 'wouter-preact';
+import { FAIR_PLAY_NOTICE } from '@app/guide-text';
+import { CATCH, INTRO } from '@app/site/intro';
 import { gamePath, homeState, type HomeState } from '@app/shell';
 import { Avatar } from '../components';
 import { HomeTabs, TO_PAST } from '../components/HomeTabs';
 import { Icon } from '../components/Icon';
 import { VillageScene } from '../components/Scene';
+import { documentTitle } from '../location';
 import { SiteLinks } from './SiteInfo';
 import h from './home.module.css';
 import s from './screens.module.css';
-
-/** ツールを禁止する卓では使わない旨（仕様 2.1。起動画面と設定に出す）。 */
-export const FAIR_PLAY_NOTICE = '大会や、ツールの使用を禁止している卓では使わないでください。';
 
 /** プライバシーの説明（仕様 10）。 */
 export const PRIVACY_NOTICE =
@@ -29,7 +29,7 @@ export function Home() {
   const [state, setState] = useState<HomeState | undefined>();
   const past = useRef<HTMLElement>(null);
   useEffect(() => {
-    document.title = 'Village Log';
+    document.title = documentTitle('/', 'ホーム');
     void homeState().then(setState, () => setState({ past: [] }));
   }, []);
   const toPast = () => {
@@ -50,9 +50,9 @@ export function Home() {
         <div class={h['hero']}>
           <VillageScene time="night" class={h['scene']} />
           <p class={h['lead']}>
-            今夜も、
+            {CATCH[0]}
             <br />
-            村に人狼がいる
+            {CATCH[1]}
           </p>
         </div>
         <div class={h['body']}>
@@ -113,6 +113,22 @@ export function Home() {
                 ))}
               </ul>
             )}
+          </section>
+          <section aria-labelledby="intro" class={h['intro']}>
+            <h2 id="intro">{INTRO.heading}</h2>
+            <p>{INTRO.lead}</p>
+            <ul>
+              {INTRO.points.map((p) => (
+                <li key={p}>{p}</li>
+              ))}
+            </ul>
+            <ul class={h['introLinks']}>
+              {INTRO.links.map((l) => (
+                <li key={l.href}>
+                  <Link href={l.href}>{l.label}</Link>
+                </li>
+              ))}
+            </ul>
           </section>
           <p class={s['notice']} role="note">
             {FAIR_PLAY_NOTICE}

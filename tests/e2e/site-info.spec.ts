@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { PUBLIC_PAGES } from '../../src/app/site/pages';
 import { expectNoA11yViolations } from './fixtures';
 
 /**
@@ -22,7 +23,7 @@ test('ホームの下から5つのページを開け、先頭から読める', a
     await expect(nav.getByRole('link')).toHaveText(LINKS);
     await nav.getByRole('link', { name }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
-    await expect(page).toHaveTitle(`${name} | Village Log`);
+    await expect(page).toHaveTitle(PUBLIC_PAGES.find((p) => p.name === name)!.title);
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
     await expect(nav.getByRole('link', { name })).toHaveAttribute('aria-current', 'page');
     await expectNoA11yViolations(page);

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ANALYTICS_ORIGIN } from '../../src/app/shared/analytics';
 import { CONTACT_ORIGINS } from '../../src/app/site/contact';
+import { PUBLIC_PAGES } from '../../src/app/site/pages';
 import { contentSecurityPolicy, pagesHeadersFile, parseHeadersFile, securityHeaders } from './headers';
 
 describe('配信ヘッダー（TV-03・REL-01）', () => {
@@ -24,8 +25,8 @@ describe('配信ヘッダー（TV-03・REL-01）', () => {
     expect(parsed['/*']).toEqual(securityHeaders());
     expect(parsed['/sw.js']).toEqual({ 'Cache-Control': 'no-cache' });
     // ページは Cloudflare に書き換えさせない（解析のスクリプトを差し込ませない）
-    expect(parsed['/']?.['Cache-Control']).toContain('no-transform');
-    expect(parsed['/index.html']?.['Cache-Control']).toContain('no-transform');
+    for (const path of ['/index.html', ...PUBLIC_PAGES.map((p) => p.path)])
+      expect(parsed[path]?.['Cache-Control'], path).toContain('no-transform');
     expect(parsed['/assets/*']?.['Cache-Control']).toContain('immutable');
   });
 });
