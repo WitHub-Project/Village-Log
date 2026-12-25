@@ -12,6 +12,8 @@ export type ReaderState =
   /** 声を取っている・読み込んでいる。downloadBytes は取る大きさ（端末にあれば0、調べる前は undefined）。 */
   | { readonly kind: 'preparing'; readonly downloadBytes?: number }
   | { readonly kind: 'ready' }
+  /** 声はあるが、端末の音の出口が動いていない。次に画面を押したら、最後のセリフから読む（UX-27）。 */
+  | { readonly kind: 'muted' }
   /** 声のモデルを使えない（端末の声で読む）。 */
   | { readonly kind: 'device' };
 
@@ -63,6 +65,11 @@ function openVoiceEngine(): VoiceEngine {
   };
 }
 
+/** 1つのセリフを声にするのを待つ長さ。これを過ぎたら、声を作る処理が止まったとみなす。 */
+const SPEAK_LIMIT_MS = 10_000;
+/** 続けてこれだけ声にできなければ、端末の声に切り替える（読むところのない文が1つあるだけなら切り替えない）。 */
+const MISSES = 3;
+
 export interface CastReaderOptions {
   /** 話す人ごとの声。 */
   readonly voices: Readonly<Record<string, CharacterVoice>>;
@@ -71,6 +78,7 @@ export interface CastReaderOptions {
   /** テストで差し替える。 */
   readonly engine?: VoiceEngine;
   readonly output?: VoiceOutput;
+  readonly speakLimitMs?: number;
 }
 
 interface Line {
@@ -87,18 +95,52 @@ export function castReader(opts: CastReaderOptions): LineReader & { unlock(): vo
   let closed = false;
   let queue: Line[] = [];
   let busy = false;
+  /** 続けて声にできなかった数。 */
+  let misses = 0;
   /** 止めるたびに増やす（作りかけの声を捨てる）。 */
   let round = 0;
 
+  /** 声のモデルをあきらめ、残りを端末の声で読む。 */
+  const giveUp = (rest: readonly Line[]) => {
+    state.value = { kind: 'device' };
+    engine.close();
+    queue = [];
+    for (const l of rest) fallback.say(l.by, l.text);
+  };
+
+  /** 声にする。できなければ undefined、処理が止まっていれば 'hung'。 */
+  const make = async (line: Line, voice: CharacterVoice) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const limit = new Promise<'hung'>((resolve) => {
+      timer = setTimeout(() => resolve('hung'), opts.speakLimitMs ?? SPEAK_LIMIT_MS);
+    });
+    const clip = await Promise.race([engine.speak(line.text, voice).catch(() => undefined), limit]);
+    clearTimeout(timer);
+    return clip;
+  };
+
   const run = async () => {
-    if (busy) return;
+    if (busy || state.value.kind !== 'ready') return;
     busy = true;
     for (let line = queue.shift(); line; line = queue.shift()) {
       const mine = round;
       const voice = voices[line.by];
+      if (!voice) continue;
+      const clip = await make(line, voice);
+      if (closed) return;
+      misses = clip === undefined ? misses + 1 : 0;
+      // 画面を離れて止めたときは、時間切れだけでは決めない（戻るまで処理が進まないため）
+      if ((clip === 'hung' && mine === round) || misses >= MISSES) {
+        busy = false;
+        return giveUp(mine === round ? [line, ...queue] : queue);
+      }
       // 読むところのない文などは飛ばす（1つの失敗で、あとのセリフを止めない）
-      const clip = voice && (await engine.speak(line.text, voice).catch(() => undefined));
-      if (clip && mine === round) await output.play(clip, voice.size).catch(() => undefined);
+      if (!clip || clip === 'hung' || mine !== round) continue;
+      const played = await output.play(clip, voice.size).catch(() => false);
+      if (played || mine !== round) continue;
+      queue = [queue.at(-1) ?? line];
+      state.value = { kind: 'muted' };
+      break;
     }
     busy = false;
   };
@@ -113,12 +155,7 @@ export function castReader(opts: CastReaderOptions): LineReader & { unlock(): vo
       state.value = { kind: 'ready' };
       void run();
     } catch {
-      if (closed) return;
-      state.value = { kind: 'device' };
-      engine.close();
-      const waiting = queue;
-      queue = [];
-      for (const l of waiting) fallback.say(l.by, l.text);
+      if (!closed) giveUp(queue);
     }
   };
   void prepare();
@@ -129,8 +166,14 @@ export function castReader(opts: CastReaderOptions): LineReader & { unlock(): vo
     output.stop();
     fallback.stop();
   };
+  const unlock = () => {
+    output.unlock();
+    if (state.value.kind !== 'muted') return;
+    state.value = { kind: 'ready' };
+    void run();
+  };
   const onClick = (e: MouseEvent) => {
-    if (e.isTrusted) output.unlock();
+    if (e.isTrusted) unlock();
   };
   const onVisibility = () => {
     if (document.visibilityState === 'hidden') stop();
@@ -145,20 +188,20 @@ export function castReader(opts: CastReaderOptions): LineReader & { unlock(): vo
     say(by, text) {
       const { kind } = state.value;
       if (kind === 'device') return fallback.say(by, text);
-      // 用意ができる前のセリフは、最後の1つだけ取っておく（追いかけて読み続けないように）
-      if (kind === 'preparing') queue = [];
+      // 読めない間のセリフは、最後の1つだけ取っておく（追いかけて読み続けないように）
+      if (kind !== 'ready') queue = [];
       queue.push({ by, text });
-      if (kind === 'ready') void run();
+      void run();
     },
     speaking() {
       const s = state.value;
       if (s.kind === 'device') return fallback.speaking();
       if (s.kind === 'ready') return busy || queue.length > 0;
-      // 取っている間は、議論を待たせない
-      return queue.length > 0 && !s.downloadBytes;
+      // 取っている間と、音を出せない間は、議論を待たせない
+      return s.kind === 'preparing' && queue.length > 0 && !s.downloadBytes;
     },
     stop,
-    unlock: () => output.unlock(),
+    unlock,
     close() {
       if (closed) return;
       closed = true;

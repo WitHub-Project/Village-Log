@@ -304,7 +304,7 @@ function Board({ play, id }: { readonly play: Play; readonly id: string }) {
           <ChatFrame chat={screen.chat}>
             {screen.day <= 1 && <div class={g['intro']}>{roles}</div>}
             {screen.chat.length === 0 && <p class={g['muted']}>まだ発言はありません。</p>}
-            {screen.reader && screen.reader.kind !== 'ready' && (
+            {screen.reader && screen.reader.kind !== 'ready' && screen.reader.kind !== 'muted' && (
               <p class={g['muted']} role="status">
                 {screen.reader.kind === 'device'
                   ? 'CPU の声を用意できなかったので、端末の声で読み上げます。'
@@ -328,6 +328,11 @@ function Board({ play, id }: { readonly play: Play; readonly id: string }) {
             )}
             {w.kind === 'ended' && screen.lastVote && <VoteResult vote={screen.lastVote} />}
           </ChatFrame>
+          {screen.reader?.kind === 'muted' && (
+            <p class={g['muted']} role="status">
+              音を出せなくなりました。画面のどこかを押すと、また話します。
+            </p>
+          )}
           {screen.pending.length > 0 && (
             <div class={s['pendingList']}>
               {screen.pending.map((p) => (

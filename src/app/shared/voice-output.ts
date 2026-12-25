@@ -2,31 +2,43 @@ import type { VoiceClip } from '@workers/voice.worker';
 
 /** 声を鳴らす口（UX-25）。1度に1つだけ鳴らす。 */
 export interface VoiceOutput {
-  /** 画面を押した操作の中で呼ぶ（それまで音を出せないブラウザがある）。 */
+  /** 画面を押した操作の中で呼ぶ（それまで音を出せないブラウザがある）。音の出口が止まっていれば作り直す。 */
   unlock(): void;
-  /** 鳴らす。rate は再生の速さの倍率。終わるか、止めるか、音を出せないと分かると解決する。 */
-  play(clip: VoiceClip, rate: number): Promise<void>;
+  /**
+   * 鳴らす。rate は再生の速さの倍率。終わるか止めると true、音の出口が動いていなければ false で解決する。
+   * false のときは、次に画面を押したとき（unlock）に出口を作り直す。
+   */
+  play(clip: VoiceClip, rate: number): Promise<boolean>;
   stop(): void;
   close(): void;
 }
 
-/** 音を出せるようになるのを待つ長さ。画面を押すまで音を出せないとき、議論を待たせ続けない。 */
-const RESUME_MS = 1000;
+/** 鳴らし始めてから、音の出口が動いているかを見るまでの長さ。 */
+const CHECK_MS = 1000;
 
-export function openVoiceOutput(resumeMs = RESUME_MS): VoiceOutput {
+export function openVoiceOutput(checkMs = CHECK_MS): VoiceOutput {
   let ctx: AudioContext | undefined;
-  let finish: (() => void) | undefined;
-  const context = () => (ctx ??= new AudioContext());
-  // 電話などで止められたあとも、次に押したときか鳴らすときに戻す
+  /** 音の出口が動いていない。iPhone は、画面を離れて戻ると、起こしても動かない出口を残すことがある（UX-27）。 */
+  let stuck = false;
+  let finish: ((played: boolean) => void) | undefined;
+  const drop = () => {
+    void ctx?.close().catch(() => undefined);
+    ctx = undefined;
+    stuck = false;
+  };
   const resume = () => {
-    const c = context();
+    const c = (ctx ??= new AudioContext());
     if (c.state !== 'running') void c.resume().catch(() => undefined);
     return c;
   };
   return {
-    unlock: () => void resume(),
+    unlock() {
+      // 'interrupted' は、電話や画面を離れたことで iPhone が止めた状態
+      if (stuck || (ctx?.state as string | undefined) === 'interrupted') drop();
+      resume();
+    },
     play(clip, rate) {
-      finish?.();
+      finish?.(true);
       const c = resume();
       const buffer = c.createBuffer(1, clip.audio.length, clip.sampleRate);
       buffer.copyToChannel(clip.audio, 0);
@@ -35,29 +47,32 @@ export function openVoiceOutput(resumeMs = RESUME_MS): VoiceOutput {
       source.playbackRate.value = rate;
       source.connect(c.destination);
       return new Promise((resolve) => {
-        // 止まっている AudioContext では onended が来ないので、止めたときはこちらで終える
-        const end = () => {
+        // 止まっている出口では onended が来ないので、止めたときはこちらで終える
+        const end = (played: boolean) => {
           if (finish !== end) return;
           finish = undefined;
+          clearTimeout(check);
           source.onended = null;
           source.stop();
           source.disconnect();
-          resolve();
+          resolve(played);
         };
+        const from = c.currentTime;
+        // 「動いている」と答えながら時計が進まないこともあるので、時計も見る
+        const check = setTimeout(() => {
+          if (finish !== end || (c.state === 'running' && c.currentTime > from)) return;
+          stuck = true;
+          end(false);
+        }, checkMs);
         finish = end;
-        source.onended = end;
+        source.onended = () => end(true);
         source.start();
-        if (c.state !== 'running')
-          setTimeout(() => {
-            if (c.state !== 'running') end();
-          }, resumeMs);
       });
     },
-    stop: () => finish?.(),
+    stop: () => finish?.(true),
     close() {
-      finish?.();
-      void ctx?.close().catch(() => undefined);
-      ctx = undefined;
+      finish?.(true);
+      drop();
     },
   };
 }

@@ -22,6 +22,7 @@ export interface VoiceTest {
 const NOTE = {
   preparing: '声を用意しています…',
   ready: '',
+  muted: '音を出せませんでした。もう一度押してください。',
   device: '声を用意できませんでした。通信を確かめて、設定を開き直してください。',
 } as const;
 
@@ -38,7 +39,7 @@ export function openVoiceTest(onStatus: (text: string) => void): VoiceTest {
   return {
     play(m) {
       reader.stop();
-      reader.unlock();
+      reader.unlock(); // 音の出口が止まっていれば作り直す
       reader.say(m.id, `${m.name}です。夜が明けました。昨日の夜の話から始めましょう。`);
     },
     close() {

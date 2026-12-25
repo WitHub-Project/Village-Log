@@ -26,13 +26,18 @@ test('止めると、音を出せない間（画面を押す前）でも待た�
   await last;
 });
 
-test('画面を押すまで音を出せないブラウザでも、鳴らし終えるまで待たせない', async () => {
-  // 押す前の iPhone のように、起こしても動かない AudioContext にする
+test('音の出口が動いていなければ待たせずに知らせ、次に画面を押したときに作り直す（UX-27）', async () => {
+  // 画面を離れて戻った iPhone のように、起こしても動かない AudioContext にする
   const state = vi.spyOn(AudioContext.prototype, 'state', 'get').mockReturnValue('suspended');
   const out = openVoiceOutput(50);
   const start = performance.now();
-  await out.play(clip(30), 1);
+  const close = vi.spyOn(AudioContext.prototype, 'close');
+  expect(await out.play(clip(30), 1)).toBe(false);
   expect(performance.now() - start).toBeLessThan(5000);
+  expect(close).not.toHaveBeenCalled();
+  out.unlock();
+  expect(close).toHaveBeenCalledTimes(1);
+  close.mockRestore();
   out.close();
   state.mockRestore();
 });

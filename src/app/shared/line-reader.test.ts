@@ -26,16 +26,19 @@ const HARU: CharacterVoice = {
 const settle = () => new Promise((r) => setTimeout(r, 0));
 
 function setup(opts: { downloadBytes?: number; fail?: boolean } = {}) {
+  /** 音の出口が動いているか。 */
+  const sound = { ok: true };
   let loaded!: () => void;
   const loading = new Promise<void>((resolve) => (loaded = resolve));
   const made: string[] = [];
   const played: { text: string; rate: number }[] = [];
-  let finish: (() => void) | undefined;
+  let finish: ((played: boolean) => void) | undefined;
   const engine = {
     status: () => Promise.resolve({ downloadBytes: opts.downloadBytes ?? 0 }),
     prepare: () => loading.then(() => (opts.fail ? Promise.reject(new Error('通信できません')) : undefined)),
     speak: (text: string, voice: CharacterVoice) => {
       made.push(`${voice.voice}:${text}`);
+      if (text === '固まる') return new Promise<never>(() => undefined);
       return text === '…'
         ? Promise.reject(new Error('読むところがない'))
         : Promise.resolve({ audio: new Float32Array(text.length), sampleRate: 24000, text });
@@ -43,12 +46,13 @@ function setup(opts: { downloadBytes?: number; fail?: boolean } = {}) {
     close: vi.fn(),
   } satisfies VoiceEngine;
   const output = {
-    unlock: vi.fn(),
+    unlock: vi.fn(() => void (sound.ok = true)),
     play: (clip: object, rate: number) => {
       played.push({ text: (clip as { text: string }).text, rate });
-      return new Promise<void>((r) => (finish = r));
+      if (!sound.ok) return Promise.resolve(false);
+      return new Promise<boolean>((r) => (finish = r));
     },
-    stop: () => finish?.(),
+    stop: () => finish?.(true),
     close: vi.fn(),
   };
   const said: string[] = [];
@@ -58,8 +62,8 @@ function setup(opts: { downloadBytes?: number; fail?: boolean } = {}) {
     stop: vi.fn(),
     close: vi.fn(),
   };
-  const reader = castReader({ voices: { ren: REN, haru: HARU }, fallback, engine, output });
-  return { reader, engine, output, made, played, said, loaded, end: () => finish?.() };
+  const reader = castReader({ voices: { ren: REN, haru: HARU }, fallback, engine, output, speakLimitMs: 20 });
+  return { reader, engine, output, made, played, said, loaded, sound, end: () => finish?.(true) };
 }
 
 describe('CPU のセリフを読む（UX-25）', () => {
@@ -138,6 +142,45 @@ describe('CPU のセリフを読む（UX-25）', () => {
     t.reader.close();
     expect(t.engine.close).toHaveBeenCalledTimes(1);
     expect(t.output.close).toHaveBeenCalledTimes(1);
+  });
+
+  it('音の出口が止まったら知らせ、画面を押したら最後のセリフから読む（UX-27）', async () => {
+    const t = setup();
+    t.loaded();
+    await settle();
+    t.sound.ok = false;
+    t.reader.say('ren', '鳴らない');
+    await settle();
+    expect(t.reader.state.value).toEqual({ kind: 'muted' });
+    // 議論は待たせない
+    expect(t.reader.speaking()).toBe(false);
+    t.reader.say('ren', '古い');
+    t.reader.say('haru', '最後');
+    await settle();
+    expect(t.played.map((p) => p.text)).toEqual(['鳴らない']);
+    t.reader.unlock();
+    await settle();
+    expect(t.reader.state.value).toEqual({ kind: 'ready' });
+    expect(t.played.map((p) => p.text)).toEqual(['鳴らない', '最後']);
+  });
+
+  it('声を作る処理が止まったら、そのセリフから端末の声で読む', async () => {
+    const t = setup();
+    t.loaded();
+    await settle();
+    t.reader.say('ren', '固まる');
+    t.reader.say('haru', '次');
+    await vi.waitFor(() => expect(t.reader.state.value).toEqual({ kind: 'device' }));
+    expect(t.said).toEqual(['ren:固まる', 'haru:次']);
+    expect(t.engine.close).toHaveBeenCalled();
+  });
+
+  it('続けて声にできなければ、端末の声に切り替える', async () => {
+    const t = setup();
+    t.loaded();
+    await settle();
+    for (let i = 0; i < 3; i++) t.reader.say('ren', '…');
+    await vi.waitFor(() => expect(t.reader.state.value).toEqual({ kind: 'device' }));
   });
 
   it('用意の間に閉じたら、あとから読まない', async () => {
