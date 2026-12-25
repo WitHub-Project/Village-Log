@@ -5,28 +5,53 @@ import { speakingPitch, speakingSpeed, type CharacterVoice } from '@domain/voice
 import { deliver, stretchTail } from '@domain/voice/delivery';
 import { READINGS } from '@domain/voice/readings';
 import { finishVoice } from '@domain/voice/shape';
+import { withSpeaker } from '@domain/voice/speaker';
 
 /**
- * セリフを声にする（UX-26。ADR 0039）。witcore の `speak` は高さと抑揚を渡せないので、その下の chibi-runtime を
- * 直に使う。モデルのファイルは witcore の一覧（chibiTtsModels）のもの。
+ * セリフを声にする（UX-26・UX-28。ADR 0039・0040）。witcore の `speak` は高さと抑揚を渡せないので、その下の
+ * chibi-runtime を直に使う。モデルのファイルは witcore の一覧（chibiTtsModels）のもの。
  */
 export type ReadModel = (f: (typeof chibiTtsModels)[number]) => Promise<Uint8Array<ArrayBuffer>>;
 
-export async function openVoices(read: ReadModel): Promise<Speaker> {
-  const [voice, yomi, words] = await Promise.all(
+export interface Voices {
+  /** 声にする。鳴らすときは `voice.size` を再生の速さに掛ける。 */
+  speak(line: string, voice: CharacterVoice): Promise<VoiceAudio>;
+}
+/** モノラル・[-1,1]。 */
+export interface VoiceAudio {
+  readonly audio: Float32Array<ArrayBuffer>;
+  readonly sampleRate: number;
+}
+
+export async function openVoices(read: ReadModel): Promise<Voices> {
+  const [model, yomi, words] = await Promise.all(
     ['chibi-tts', 'chibi-yomi', 'chibi-yomi-words'].map((id) =>
       read(chibiTtsModels.find((f) => f.id === id)!),
     ),
   );
   // reader と words を渡さないと、chibi-runtime が外のサーバーへ取りに行く
   const reader = await loadReader(yomi, { words: new TextDecoder().decode(words) });
-  return load(voice, { reader });
+  /** 個性を書き換えたモデル（1人約3MB）。話した人の分だけ持つ。 */
+  const cast = new Map<string, Promise<Speaker>>();
+  const speakerOf = (v: CharacterVoice) => {
+    const key = [v.blend, v.breath, v.clarity, v.rough, v.quirk].join();
+    let speaker = cast.get(key);
+    if (!speaker) {
+      speaker = load(withSpeaker(model!, v), { reader });
+      cast.set(key, speaker);
+      speaker.catch(() => cast.delete(key));
+    }
+    return speaker;
+  };
+  return {
+    async speak(line, voice) {
+      const speaker = await speakerOf(voice);
+      return { audio: speakLine(speaker, line, voice), sampleRate: speaker.sampleRate };
+    },
+  };
 }
 
-/** 声にする。鳴らすときは `voice.size` を再生の速さに掛ける。 */
-export function speakLine(tts: Speaker, line: string, voice: CharacterVoice): Float32Array<ArrayBuffer> {
-  const index = tts.voices.indexOf(voice.voice);
-  if (index < 0) throw new Error(`声がない: ${voice.voice}`);
+function speakLine(tts: Speaker, line: string, voice: CharacterVoice): Float32Array<ArrayBuffer> {
   const none = new Float32Array(0);
   const names = tts.synthesizer.symbols();
   const parts = deliver(line, voice.mood).flatMap((d) =>
@@ -35,7 +60,7 @@ export function speakLine(tts: Speaker, line: string, voice: CharacterVoice): Fl
       return tts.synthesizer.synthesize(
         Uint32Array.from(u.ids),
         Uint32Array.from(u.stress),
-        index,
+        0,
         speakingSpeed(voice) * d.speed,
         speakingPitch(voice) + d.lift,
         voice.range * d.range,

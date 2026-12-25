@@ -1,28 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { CharacterVoice } from '@domain/voice/cast';
+import { CHARACTER_VOICES, type CharacterVoice } from '@domain/voice/cast';
 import { castReader, deviceReader, type VoiceEngine } from './line-reader';
 import type { Speaker } from './tts';
 
-const REN: CharacterVoice = {
-  voice: 'yamato',
-  pitch: 0.7,
-  size: 0.9,
-  speed: 1.1,
-  range: 1.2,
-  tone: 3,
-  mood: 1,
-  tail: 1,
-};
-const HARU: CharacterVoice = {
-  voice: 'mio',
-  pitch: 0.8,
-  size: 1,
-  speed: 0.9,
-  range: 0.9,
-  tone: -3,
-  mood: 1,
-  tail: 1,
-};
+const REN = CHARACTER_VOICES['ren']!;
+const HARU = CHARACTER_VOICES['haru']!;
 const settle = () => new Promise((r) => setTimeout(r, 0));
 
 function setup(opts: { downloadBytes?: number; fail?: boolean } = {}) {
@@ -37,7 +19,7 @@ function setup(opts: { downloadBytes?: number; fail?: boolean } = {}) {
     status: () => Promise.resolve({ downloadBytes: opts.downloadBytes ?? 0 }),
     prepare: () => loading.then(() => (opts.fail ? Promise.reject(new Error('通信できません')) : undefined)),
     speak: (text: string, voice: CharacterVoice) => {
-      made.push(`${voice.voice}:${text}`);
+      made.push(`${voice === REN ? 'ren' : 'haru'}:${text}`);
       if (text === '固まる') return new Promise<never>(() => undefined);
       return text === '…'
         ? Promise.reject(new Error('読むところがない'))
@@ -75,12 +57,12 @@ describe('CPU のセリフを読む（UX-25）', () => {
     t.reader.say('ren', '一つ目');
     t.reader.say('haru', '二つ目');
     await settle();
-    expect(t.played).toEqual([{ text: '一つ目', rate: 0.9 }]);
+    expect(t.played).toEqual([{ text: '一つ目', rate: REN.size }]);
     expect(t.reader.speaking()).toBe(true);
     t.end();
     await settle();
     expect(t.played.map((p) => p.text)).toEqual(['一つ目', '二つ目']);
-    expect(t.made).toEqual(['yamato:一つ目', 'mio:二つ目']);
+    expect(t.made).toEqual(['ren:一つ目', 'haru:二つ目']);
     t.end();
     await settle();
     expect(t.reader.speaking()).toBe(false);

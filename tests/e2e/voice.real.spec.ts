@@ -104,10 +104,12 @@ test('ソロの CPU が一人ずつ違う声で話す。設定で12人の声を�
   ]);
   const inGame = await played(page);
   const speakers = await items.evaluateAll((l) => l.map((e) => e.textContent));
-  // 鳴らした順に、その人の声の響きになっている（はじめの方は用意の間に飛ばすことがある）
+  // 話した人（行の先頭の名前）の声の響きで鳴る（はじめの方は用意の間に飛ばすことがある）
   const sizes = speakers.map(
     (t) =>
-      CHARACTER_VOICES[characters.find((c) => t.includes(c.name) && cast.includes(c.id))?.id ?? '']?.size,
+      CHARACTER_VOICES[
+        characters.find((c) => t.trimStart().startsWith(c.name) && cast.includes(c.id))?.id ?? ''
+      ]?.size,
   );
   expect(new Set(inGame.map((p) => p.rate.toFixed(2))).size).toBeGreaterThan(3);
   for (const p of inGame) {
@@ -134,14 +136,13 @@ test('ソロの CPU が一人ずつ違う声で話す。設定で12人の声を�
   expect((await played(page)).map((p) => p.rate.toFixed(2))).toEqual(
     characters.map((c) => CHARACTER_VOICES[c.id]!.size.toFixed(2)),
   );
-  // 鳴った声そのものの高さが、狙いどおり人ごとに違う（男性の声は約190Hz、女性の声は約460Hz に、高さの倍率を掛ける）
+  // 鳴った声そのものの高さが、狙いどおり人ごとに違う
   const audio = await page.evaluate(() => (window as unknown as { audio: number[][] }).audio);
   for (const [i, c] of characters.entries()) {
     const v = CHARACTER_VOICES[c.id]!;
     const hz = medianPitch(trackPitch(Float32Array.from(audio[i]!), 24000)) * v.size;
-    const aim = (v.voice === 'yamato' ? 190 : 460) * v.pitch;
-    console.info(`${c.name}: ${Math.round(hz)}Hz（狙い ${Math.round(aim)}Hz）`);
-    expect(Math.abs(12 * Math.log2(hz / aim)), c.name).toBeLessThan(3);
+    console.info(`${c.name}: ${Math.round(hz)}Hz（狙い ${v.hz}Hz）`);
+    expect(Math.abs(12 * Math.log2(hz / v.hz)), c.name).toBeLessThan(3);
   }
   await context.setOffline(false);
   expect(models).toHaveLength(3);
