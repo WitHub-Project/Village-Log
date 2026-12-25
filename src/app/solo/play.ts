@@ -27,6 +27,7 @@ import { openSpeech, type SpeechInput, type SpeechState } from '../real/speech';
 import type { ScriptedUtterance } from '@domain/ports/fakes';
 import { appDb } from '../shell';
 import { soloSetupKey } from './pending';
+import { profileOf } from './setup';
 import { summarize, type Claim, type MorningNews } from './summary';
 import { afterYou, beforeVote, LINE_INTERVAL_MS, pauseAfter } from './pace';
 import { SoloSession, type CpuPort, type NewSoloGame, type SoloView } from './session';
@@ -236,13 +237,7 @@ async function openNow(id: string): Promise<OpenResult> {
   const players = names.map((_, i) => `p${i + 1}` as PlayerId);
   const profiles: Record<PlayerId, CpuProfile> = {};
   chars.forEach((c, i) => {
-    const params = personalities.find((p) => p.id === c!.personality) ?? personalities[0]!;
-    profiles[players[i + 1]!] = {
-      personality: c!.personality,
-      params,
-      gender: c!.gender,
-      subtitle: c!.subtitle,
-    };
+    profiles[players[i + 1]!] = profileOf(c!, personalities);
   });
   const game: NewSoloGame = {
     id: gid,

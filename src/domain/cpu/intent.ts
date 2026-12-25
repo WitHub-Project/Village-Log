@@ -1,4 +1,4 @@
-import { activeCos, alivePlayers, isAlive, resultsBy, type Board } from '../board';
+import { activeCos, alivePlayers, isAlive, resultsBy, type Board, type ResultRecord } from '../board';
 import type { CpuLineCategory, UtteranceCategory } from '../content';
 import { pick, weightedIndex } from '../gm/rng';
 import type { Ballot } from '../rules/progress';
@@ -49,7 +49,7 @@ export interface CpuIntent {
   readonly prefer?: readonly string[];
   /** prefer のどれも当てはまらないときに使うセット（なければ話さない）。 */
   readonly force?: string;
-  /** force をきょう自分がもう言っていたら、代わりに使うセット（同じ文で言い直さない）。 */
+  /** あると、きょう自分がもう言ったセットは使わない。force も言っていたら、代わりにこのセットを使う。 */
   readonly spare?: string;
   /** 使わないセット（言われていないことへの言い訳など）。 */
   readonly avoid?: readonly string[];
@@ -234,6 +234,16 @@ export function dueIntent(ctx: PolicyContext, input: DueInput = {}): CpuIntent |
   return undefined;
 }
 
+/** 自分が出した結果を、もう一度言う。 */
+const restate = (ctx: PolicyContext, base: Partial<CpuIntent>, r: ResultRecord): CpuIntent => ({
+  ...intent(ctx, 'resultReport', {
+    ...base,
+    target: r.target,
+    result: { kind: r.kind, target: r.target, color: r.result },
+  }),
+  utterance: r.kind === 'medium' ? 'mediumReport' : 'divineReport',
+});
+
 /** 疑いの理由を言うセット（理由を聞かれたときの答えになる）。 */
 export const REASON_SETS: readonly string[] = [
   'L-057',
@@ -330,7 +340,12 @@ export function replyIntent(ctx: PolicyContext, to: Addressed, you?: PlayerId): 
     return intent(ctx, 'object', { ...base, topic, prefer: ['L-118'], force: 'L-118' });
   if (topic === 'reason') {
     const stance = lastStance(board, self, ['suspect', 'defend']);
-    if (stance?.type === 'suspect' && isAlive(board, stance.to))
+    if (stance?.type === 'suspect' && isAlive(board, stance.to)) {
+      // 自分がきょう黒を出した人なら、その結果が理由になる
+      const black = resultsBy(board, self).findLast(
+        (r) => r.day === board.day && r.target === stance.to && r.result === 'black',
+      );
+      if (black) return restate(ctx, base, black);
       return intent(ctx, 'suspect', {
         ...base,
         target: stance.to,
@@ -338,20 +353,13 @@ export function replyIntent(ctx: PolicyContext, to: Addressed, you?: PlayerId): 
         force: 'L-063',
         spare: 'L-077',
       });
+    }
     if (stance?.type === 'defend') return intent(ctx, 'answer', { ...base, topic: 'defendReason' });
     return intent(ctx, 'answer', { ...base, topic, prefer: ['L-156'], force: 'L-157' });
   }
   if (topic === 'result') {
     const last = resultsBy(board, self).findLast((r) => r.day === board.day);
-    if (last)
-      return {
-        ...intent(ctx, 'resultReport', {
-          ...base,
-          target: last.target,
-          result: { kind: last.kind, target: last.target, color: last.result },
-        }),
-        utterance: last.kind === 'medium' ? 'mediumReport' : 'divineReport',
-      };
+    if (last) return restate(ctx, base, last);
   }
   return intent(ctx, 'answer', { ...base, topic });
 }

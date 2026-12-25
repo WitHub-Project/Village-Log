@@ -68,6 +68,20 @@ const seerCo: Fact[] = [
   { kind: 'divine', day: 1, by: A, target: D, result: 'black' },
 ];
 
+describe('疑った理由を聞かれたとき（CPU-18）', () => {
+  it('自分がきょう黒を出した人なら、その結果を理由にする', () => {
+    const suspect: Fact = { kind: 'relation', day: 1, from: A, to: D, type: 'suspect' };
+    const ask = { from: H, kind: 'question', topic: 'reason' } as const;
+    const said = replyIntent(ctx(A, [...seerCo, suspect], { day: 1 }), ask);
+    expect(said).toMatchObject({ category: 'resultReport', target: D, result: { color: 'black' } });
+    expect(replyIntent(ctx(H, [...seerCo, { ...suspect, from: H }], { day: 1 }), ask)).toMatchObject({
+      category: 'suspect',
+      target: D,
+      spare: 'L-077',
+    });
+  });
+});
+
 describe('必ず話すこと（dueIntent）', () => {
   it('占い師は初日に CO', () => {
     expect(dueIntent(ctx(A, [], { day: 1 }))).toMatchObject({

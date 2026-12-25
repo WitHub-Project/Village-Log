@@ -506,6 +506,7 @@ function speak(
     return at === undefined ? undefined : memory.total - at;
   };
   const mine = (id: string) => (ago(`${cpu.id}|${id}`) ?? Infinity) < memory.talks;
+  if (intent.spare !== undefined) candidates = candidates.filter((c) => !mine(c.set.id));
   if (candidates.length === 0 && intent.force !== undefined) {
     const id = intent.spare !== undefined && mine(intent.force) ? intent.spare : intent.force;
     const set = sets.find((s) => s.id === id);

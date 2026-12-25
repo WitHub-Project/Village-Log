@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { roleCounts } from '@domain/types';
 import { readFileSync } from 'node:fs';
-import type { CharactersContent, RegulationsContent } from '@domain/content/types';
-import { MANUAL, prepareSoloGame, regulationOf, soloOptions, type SoloChoice } from './setup';
+import type { CharactersContent, PersonalitiesContent, RegulationsContent } from '@domain/content/types';
+import { MANUAL, prepareSoloGame, profileOf, regulationOf, soloOptions, type SoloChoice } from './setup';
 
 // 本物の配信データ（content/）で確かめる
 const read = <T>(name: string) =>
@@ -13,6 +13,26 @@ const opts = soloOptions(
 );
 const run = (patch: Partial<SoloChoice>, seed = 1) =>
   prepareSoloGame({ ...opts.defaults, ...patch }, opts, 'g1', seed);
+
+describe('CPU のプロフィール（CPU-18）', () => {
+  it('性格の数値と、話し方を分ける副題を渡す', () => {
+    const { characters } = read<CharactersContent>('characters.v1.json');
+    const { personalities } = read<PersonalitiesContent>('personalities.v1.json');
+    for (const c of characters)
+      expect(profileOf(c, personalities)).toEqual({
+        personality: c.personality,
+        params: personalities.find((p) => p.id === c.personality),
+        gender: c.gender,
+        subtitle: c.subtitle,
+      });
+    expect(
+      profileOf(
+        characters.find((c) => c.name === 'ガク')!,
+        personalities,
+      ).subtitle,
+    ).toBe('Bold');
+  });
+});
 
 describe('ソロの設定（UI-04）', () => {
   it('初期値は 9人村・おまかせ・初級・5ラウンド・対戦（仕様 6.2）で、ソロのプリセットだけ', () => {

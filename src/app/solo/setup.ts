@@ -1,14 +1,26 @@
 import type {
   Character,
   CharactersContent,
+  PersonalityParams,
   RegulationPreset,
   RegulationsContent,
 } from '@domain/content/types';
+import type { CpuProfile } from '@domain/cpu';
 import { DIFFICULTIES, type Difficulty } from '@domain/content/names';
 import { shuffle } from '@domain/gm/rng';
 import { validateRegulation } from '@domain/rules/regulation';
 import { ROLE_LABELS, ROLES, totalPlayers, type Regulation, type Role, type RoleCounts } from '@domain/types';
 import { createRng } from '@workers/rng';
+
+/** CPU の席ごとのプロフィール。副題は、同じ性格のキャラの話し方を変えるのに使う（ADR 0037）。 */
+export function profileOf(c: Character, personalities: readonly PersonalityParams[]): CpuProfile {
+  return {
+    personality: c.personality,
+    params: personalities.find((p) => p.id === c.personality) ?? personalities[0]!,
+    gender: c.gender,
+    subtitle: c.subtitle,
+  };
+}
 
 /**
  * ソロの設定（UI-04。仕様 6.2）。画面の選択から、始めるゲームの設定を作る。
