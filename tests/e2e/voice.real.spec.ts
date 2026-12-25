@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { CHARACTER_VOICES } from '../../src/domain/voice/cast';
-import { medianPitch, trackPitch } from '../../src/domain/voice/shape';
+import { medianPitch, trackPitch } from '../pitch';
 import { putRecords, storedSetting } from './db';
 import { expectNoA11yViolations } from './fixtures';
 
@@ -140,7 +140,7 @@ test('ソロの CPU が一人ずつ違う声で話す。設定で12人の声を�
     const v = CHARACTER_VOICES[c.id]!;
     const hz = medianPitch(trackPitch(Float32Array.from(audio[i]!), 24000)) * v.size;
     const aim = (v.voice === 'yamato' ? 190 : 460) * v.pitch;
-    console.log(`${c.name}: ${Math.round(hz)}Hz（狙い ${Math.round(aim)}Hz）`);
+    console.info(`${c.name}: ${Math.round(hz)}Hz（狙い ${Math.round(aim)}Hz）`);
     expect(Math.abs(12 * Math.log2(hz / aim)), c.name).toBeLessThan(3);
   }
   await context.setOffline(false);

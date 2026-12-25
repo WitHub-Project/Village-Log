@@ -1,11 +1,11 @@
 /// <reference lib="webworker" />
-import { chibiTtsModels, loadChibiTts, type ChibiTts } from '@withub-project/witcore/chibi/tts';
-import { speakingSpeed, type CharacterVoice } from '@domain/voice/cast';
-import { READINGS } from '@domain/voice/readings';
-import { shapeVoice } from '@domain/voice/shape';
+import { chibiTtsModels } from '@withub-project/witcore/chibi/tts';
+import type { Speaker } from 'chibi-runtime/tts';
+import type { CharacterVoice } from '@domain/voice/cast';
 import { exposeWorkerApi, transfer } from './client';
 import { VOICE_CACHE } from './model-cache';
 import { ModelStore, type OnProgress } from './model-store';
+import { openVoices, speakLine } from './voice-engine';
 
 /**
  * voice Worker（UX-25。ADR 0038）。CPU のセリフを、キャラごとの声にする。
@@ -18,7 +18,7 @@ export interface VoiceClip {
 }
 
 const store = new ModelStore(self.location.origin, chibiTtsModels, VOICE_CACHE);
-let tts: ChibiTts | undefined;
+let tts: Speaker | undefined;
 
 export const voiceApi = {
   /** 使えるようにするのに、あと何バイト取るか。 */
@@ -29,14 +29,13 @@ export const voiceApi = {
   async prepare(onProgress: OnProgress): Promise<void> {
     if (tts) return;
     await store.download(onProgress);
-    tts = await loadChibiTts({ loadModel: (f) => store.read(f) });
+    tts = await openVoices((f) => store.read(f));
   },
   /** 声にする。鳴らすときは `voice.size` を再生の速さに掛ける。 */
   speak(text: string, voice: CharacterVoice): VoiceClip {
     if (!tts) throw new Error('voice Worker が初期化されていない（prepare を先に呼ぶ）');
-    const raw = tts.speak(text, { voice: voice.voice, speed: speakingSpeed(voice), words: READINGS });
-    const audio = shapeVoice(raw.audio, raw.sampleRate, voice);
-    return transfer({ audio, sampleRate: raw.sampleRate }, [audio.buffer]);
+    const audio = speakLine(tts, text, voice);
+    return transfer({ audio, sampleRate: tts.sampleRate }, [audio.buffer]);
   },
 };
 

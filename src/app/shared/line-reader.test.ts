@@ -3,8 +3,26 @@ import type { CharacterVoice } from '@domain/voice/cast';
 import { castReader, deviceReader, type VoiceEngine } from './line-reader';
 import type { Speaker } from './tts';
 
-const REN: CharacterVoice = { voice: 'yamato', pitch: 0.7, size: 0.9, speed: 1.1, range: 1.2, tone: 3 };
-const HARU: CharacterVoice = { voice: 'mio', pitch: 0.8, size: 1, speed: 0.9, range: 0.9, tone: -3 };
+const REN: CharacterVoice = {
+  voice: 'yamato',
+  pitch: 0.7,
+  size: 0.9,
+  speed: 1.1,
+  range: 1.2,
+  tone: 3,
+  mood: 1,
+  tail: 1,
+};
+const HARU: CharacterVoice = {
+  voice: 'mio',
+  pitch: 0.8,
+  size: 1,
+  speed: 0.9,
+  range: 0.9,
+  tone: -3,
+  mood: 1,
+  tail: 1,
+};
 const settle = () => new Promise((r) => setTimeout(r, 0));
 
 function setup(opts: { downloadBytes?: number; fail?: boolean } = {}) {

@@ -191,6 +191,9 @@ importers:
       '@withub-project/witcore':
         specifier: file:vendor/withub-project-witcore-0.3.0.tgz
         version: file:vendor/withub-project-witcore-0.3.0.tgz(onnxruntime-web@1.31.1)
+      chibi-runtime:
+        specifier: 0.6.0
+        version: 0.6.0
       comlink:
         specifier: 4.4.2
         version: 4.4.2

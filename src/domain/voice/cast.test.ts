@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import characters from '../../../content/characters.v1.json';
 import lines from '../../../content/cpu-lines.v2.json';
-import { CHARACTER_VOICES, speakingSpeed } from './cast';
+import { CHARACTER_VOICES, speakingPitch, speakingSpeed } from './cast';
 import { READINGS } from './readings';
 
 const cast = characters.characters.map((c) => ({ ...c, v: CHARACTER_VOICES[c.id]! }));
@@ -27,8 +27,11 @@ describe('CPU の声（UX-25）', () => {
       }
   });
 
-  it('響きを再生の速さで変える分を、読む速さで打ち消す', () => {
-    for (const { v } of cast) expect(speakingSpeed(v) * v.size).toBeCloseTo(v.speed);
+  it('響きを再生の速さで変える分を、読む速さと高さで打ち消す', () => {
+    for (const { v } of cast) {
+      expect(speakingSpeed(v) * v.size).toBeCloseTo(v.speed);
+      expect(Math.exp(speakingPitch(v)) * v.size).toBeCloseTo(v.pitch);
+    }
   });
 
   it('読みを決めた語はカタカナで、セリフに出てくる', () => {
