@@ -21,6 +21,22 @@ const summary = (preset: string, rate: number): ComboSummary => ({
 });
 
 describe('毎夜の自動対戦の比較（OPS-02）', () => {
+  it('性格ごとの話し方を、性格の順に並べる（CPU-18）', () => {
+    const styled = (n: number) => ({
+      ...summary('9人村', 0.5),
+      counts: {
+        'style:bold/Bold:free': 10,
+        'style:bold/Bold:suspect': n,
+        'style:calm/Mild:free': 10,
+        'style:calm/Mild:suspect': 1,
+      },
+    });
+    const t = compareTable([styled(2)], [styled(4)]);
+    expect(t).toContain('| 性格ごとの話し方 | 穏やか Mild | 強気 Bold |');
+    expect(t).toContain('| 疑う | 10.0%（10.0%） | 40.0%（20.0%） |');
+    expect(t).toContain('| 反論を受け入れる | — | — |');
+    expect(compareTable([], [summary('9人村', 0.5)])).not.toContain('性格ごとの話し方');
+  });
   it('前回との差を表にする', () => {
     const t = compareTable([summary('9人村', 0.5)], [summary('9人村', 0.55), summary('12人村', 0.4)]);
     expect(t).toContain('| 9人村 | 中級 | 100 | 55.0% | +5.0 | 0 |');

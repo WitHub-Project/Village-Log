@@ -27,7 +27,7 @@ import {
   type QuestionTopic,
 } from './intent';
 import { chooseLine, OTHERS_PENALTY, OWN_PENALTY, recencyPenalty, type ChosenLine } from './lines';
-import type { PolicyContext } from './policy';
+import { temperOf, type PolicyContext } from './policy';
 import { reactionIntent, reactionWeight } from './reaction';
 import {
   OPEN_QUESTIONS,
@@ -37,6 +37,7 @@ import {
   type Cue,
   type SituationEvents,
 } from './situations';
+import { reactFactor, temperamentOf, type Temperament } from './temperament';
 import { cpuView, type CpuView, type ViewOptions } from './view';
 
 /**
@@ -51,6 +52,8 @@ export interface CpuSeat {
   readonly personality: Personality;
   readonly params: PersonalityParams;
   readonly gender: Gender;
+  /** キャラの副題（同じ性格の中での話し方の違い）。 */
+  readonly subtitle?: string;
   readonly knowledge: Knowledge;
   /** 騙りの方針（planFakeClaims）。 */
   readonly fakeAs?: ClaimableRole | null;
@@ -392,20 +395,21 @@ const THREAD_LIFE: Readonly<Record<Addressed['kind'], number>> = {
   object: 2,
   defend: 1,
 };
-/** 同じ2人の言い合いは、これを超えたら切り上げる。 */
-const EXCHANGE_LIMIT = 6;
 
-export function threadUrgency(memory: TalkMemory, t: Thread): number {
+export function threadUrgency(memory: TalkMemory, t: Thread, temper: Temperament): number {
   const { kind, from } = t.item;
   const firm = kind === 'question' || kind === 'black';
   if (memory.talks - t.at > THREAD_LIFE[kind]) return 0;
   const n = memory.objections.get(t.to) ?? 0;
   const fade = kind === 'suspect' ? OBJECTION_FADE[Math.min(n, 3)]! : 1;
-  const tired = !firm && (memory.exchanges.get(pairOf(t.to, from)) ?? 0) >= EXCHANGE_LIMIT ? 0.2 : 1;
+  const tired = !firm && (memory.exchanges.get(pairOf(t.to, from)) ?? 0) >= temper.exchanges ? 0.2 : 1;
+  const retort = kind === 'suspect' || kind === 'object' ? temper.retort : 1;
   // 「考えは変えない」が続くとくどいので、少し間を空ける
   const held = memory.used.get('L-170');
-  const again = kind === 'object' && held !== undefined && memory.total - held < 6 ? 0.3 : 1;
-  return REPLY_URGENCY[kind] * fade * tired * again;
+  const recent = held !== undefined && memory.total - held < 6;
+  // 同じ人が前にも「変えない」と言っていれば、また言うのは控えめにする
+  const again = kind !== 'object' ? 1 : recent ? 0.3 : memory.used.has(`${t.to}|L-170`) ? 0.5 : 1;
+  return REPLY_URGENCY[kind] * fade * tired * again * retort;
 }
 
 type Purpose = 'reply' | 'due' | 'morning' | 'open' | 'reaction' | 'opener';
@@ -456,6 +460,7 @@ function contexts(
           ),
         ),
         personality: cpu.params,
+        temperament: temperamentOf(cpu.personality, cpu.subtitle),
         rng: input.rngOf(cpu.id),
         ...(difficulty ? { difficulty } : {}),
       };
@@ -496,17 +501,18 @@ function speak(
   );
   if (intent.prefer) candidates = candidates.filter((c) => intent.prefer!.includes(c.set.id));
   if (intent.avoid) candidates = candidates.filter((c) => !intent.avoid!.includes(c.set.id));
-  if (candidates.length === 0 && intent.force !== undefined) {
-    const set = sets.find((s) => s.id === intent.force);
-    if (set) candidates = [{ set, match: { strength: 0.3 }, fallback: true }];
-  }
   const ago = (key: string) => {
     const at = memory.used.get(key);
     return at === undefined ? undefined : memory.total - at;
   };
+  const mine = (id: string) => (ago(`${cpu.id}|${id}`) ?? Infinity) < memory.talks;
+  if (candidates.length === 0 && intent.force !== undefined) {
+    const id = intent.spare !== undefined && mine(intent.force) ? intent.spare : intent.force;
+    const set = sets.find((s) => s.id === id);
+    if (set) candidates = [{ set, match: { strength: 0.3 }, fallback: true }];
+  }
   // 必ず返すことと投票宣言のほかは、きょう自分が使った言い回しと、もう出た文を繰り返さない
   const free = !intent.mustSpeak && intent.category !== 'voteDeclare';
-  const mine = (id: string) => (ago(`${cpu.id}|${id}`) ?? Infinity) < memory.talks;
   // CO・結果・投票宣言は、ほかの人と同じ形でよい。話題の決まった質問への答えは、言い回しの重なりより、かみ合うことを優先する
   const plain = PLAIN.has(intent.category);
   const weight = intent.topic !== undefined ? 0.3 : 1;
@@ -517,6 +523,7 @@ function speak(
     gender: cpu.gender,
     rng: ctx.rng,
     nameOf: input.nameOf,
+    tastes: temperOf(ctx).tastes,
     penaltyOf: (id) =>
       weight *
       Math.max(
@@ -563,6 +570,7 @@ function proposalsOf(input: TalkInput): Proposal[] {
   };
   for (const cpu of input.cpus) {
     const id = cpu.id;
+    const temper = temperamentOf(cpu.personality, cpu.subtitle);
     const add = (purpose: Purpose, score: number, make: Proposal['make']) => {
       if (score > 0) out.push({ cpu, purpose, score, make });
     };
@@ -573,7 +581,7 @@ function proposalsOf(input: TalkInput): Proposal[] {
 
     for (const t of memory.threads)
       if (t.to === id && isAlive(board, t.item.from))
-        add('reply', threadUrgency(memory, t), (ctx) => replyIntent(ctx, t.item, you));
+        add('reply', threadUrgency(memory, t, temper), (ctx) => replyIntent(ctx, t.item, you));
 
     // CO と結果報告。朝のあいさつのあと、順に名乗る
     add('due', 8, (ctx) =>
@@ -599,12 +607,15 @@ function proposalsOf(input: TalkInput): Proposal[] {
       }));
 
     if (cue)
-      add('reaction', reactionWeight(cue, id, you) * 0.6 ** memory.since * rested, (ctx) =>
-        reactionIntent(ctx, cue, {
-          ...(you !== undefined ? { you } : {}),
-          ballots: input.ballots ?? [],
-          askedCount: (p) => memory.asked.get(p) ?? 0,
-        }),
+      add(
+        'reaction',
+        reactionWeight(cue, id, you) * reactFactor(temper, cue.act) * 0.6 ** memory.since * rested,
+        (ctx) =>
+          reactionIntent(ctx, cue, {
+            ...(you !== undefined ? { you } : {}),
+            ballots: input.ballots ?? [],
+            askedCount: (p) => memory.asked.get(p) ?? 0,
+          }),
       );
 
     // 自分から話を出す。よく話す性格ほど、また黙っている時間が長いほど出しやすい

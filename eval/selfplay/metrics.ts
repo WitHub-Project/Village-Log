@@ -73,6 +73,35 @@ export const METRICS: readonly MetricDef[] = [
   rate('divineHit', '占いで人狼を当てた割合', '戦い方', 'divineBlack', 'divines', 'higher'),
 ];
 
+/** 性格ごとの話し方（CPU-18）。数の名前は `style:<性格と副題>:<num>`。良し悪しでなく、性格の説明どおりの向きかを見る。 */
+export const STYLE_METRICS: readonly { label: string; num: string; den: string }[] = [
+  { label: '1ラウンドあたりの発言', num: 'lines', den: 'seatRounds' },
+  { label: '疑う', num: 'suspect', den: 'free' },
+  { label: '質問する', num: 'question', den: 'free' },
+  { label: '進め方を決める', num: 'lead', den: 'free' },
+  { label: '整理・考察する', num: 'sort', den: 'free' },
+  { label: '庇う・声をかける', num: 'care', den: 'free' },
+  { label: '賛成する・乗る', num: 'agree', den: 'free' },
+  { label: '迷う・様子を見る', num: 'hold', den: 'free' },
+  { label: '雑談・相づち', num: 'chat', den: 'free' },
+  { label: '反論を受け入れる', num: 'concede', den: 'rebuttals' },
+  { label: '受け入れた相手に、その日投票する', num: 'concedeVote', den: 'concede' },
+  { label: '処刑される（1戦あたり）', num: 'executed', den: 'seats' },
+  { label: '襲撃される（1戦あたり）', num: 'attacked', den: 'seats' },
+];
+const LEAD = new Set(['proposeProgress', 'requestTarget']);
+const SORT = new Set(['summarize', 'lineAnalysis', 'breakdownAnalysis', 'truthAnalysis']);
+/** 静かな人に声をかける・励ます・落ち着かせるセット。 */
+const CARE_SETS = new Set(['L-135', 'L-279', 'L-253', 'L-184']);
+/** 性格に関係なく言うこと（名乗り・結果・投票宣言・朝のあいさつ・言い返し・答え）は、話題の割合に入れない。 */
+const NOT_FREE = new Set(['roleCo', 'resultReport', 'voteDeclare', 'morningReaction', 'object', 'answer']);
+function styleOf(category: string, setId: string): string {
+  if (category === 'defend' || CARE_SETS.has(setId)) return 'care';
+  if (LEAD.has(category)) return 'lead';
+  if (SORT.has(category)) return 'sort';
+  return category;
+}
+
 export function valueOf(def: MetricDef, c: Counts): number | undefined {
   const den = c[def.den] ?? 0;
   return den > 0 ? (c[def.num] ?? 0) / den : undefined;
@@ -125,11 +154,21 @@ const GIVES_REASON = new Set(['L-204', 'L-205']);
 type Utterance = CpuBrain['utterances'][number];
 
 /** 1戦の指標を集める。状態が進むたびに observe を呼ぶ。 */
-export function createCollector(roles: Readonly<Record<PlayerId, Role>>) {
+export function createCollector(
+  roles: Readonly<Record<PlayerId, Role>>,
+  /** 性格と副題（あれば、性格ごとの話し方も数える）。 */
+  styles: Readonly<Record<PlayerId, string>> = {},
+) {
   const c: Counts = { games: 1 };
   const inc = (k: string, n = 1) => {
     c[k] = (c[k] ?? 0) + n;
   };
+  const style = (p: PlayerId, k: string) => {
+    if (styles[p] !== undefined) inc(`style:${styles[p]}:${k}`);
+  };
+  for (const p of Object.keys(styles)) style(p as PlayerId, 'seats');
+  /** きょう反論を受け入れた相手。 */
+  let conceded = new Map<PlayerId, PlayerId>();
   const usedSets = new Set<string>();
   const saidInGame = new Set<string>();
   const saidToday = new Set<string>();
@@ -271,10 +310,23 @@ export function createCollector(roles: Readonly<Record<PlayerId, Role>>) {
       round = now;
       setsThisRound = new Map();
       inc('seatRounds', alivePlayers(before).length);
+      for (const p of alivePlayers(before)) style(p, 'seatRounds');
     }
     for (const u of utterances) {
       inc('lines');
       usedSets.add(u.line.setId);
+      style(u.speaker, 'lines');
+      if (!NOT_FREE.has(u.intent.category)) {
+        style(u.speaker, 'free');
+        style(u.speaker, styleOf(u.intent.category, u.line.setId));
+      }
+      if (u.line.setId === 'L-169' || u.line.setId === 'L-170') {
+        style(u.speaker, 'rebuttals');
+        if (u.line.setId === 'L-169') {
+          style(u.speaker, 'concede');
+          if (u.to !== undefined) conceded.set(u.speaker, u.to);
+        }
+      }
       const key = `${u.speaker}\u0000${u.line.text}`;
       if (saidToday.has(key)) inc('repeatDay');
       if (saidInGame.has(key)) inc('repeatGame');
@@ -365,6 +417,7 @@ export function createCollector(roles: Readonly<Record<PlayerId, Role>>) {
         callsFake = new Map();
         callsReal = new Map();
         vouched = new Map();
+        conceded = new Map();
       }
       if (said.length > 0 || facts.some((f) => f.kind === 'talk'))
         observeTalk(before, said, said[0]?.round ?? after.round);
@@ -380,6 +433,7 @@ export function createCollector(roles: Readonly<Record<PlayerId, Role>>) {
           if (whites.has(f.target)) inc('villageVotesOnWhite');
         }
         if (f.kind === 'vote' && !f.runoff) {
+          if (conceded.get(f.by) === f.target) style(f.by, 'concedeVote');
           const said = before.declarations.filter((d) => d.by === f.by && d.day === f.day).at(-1)?.target;
           if (said !== undefined) {
             inc('declaredVotes');
@@ -406,7 +460,9 @@ export function createCollector(roles: Readonly<Record<PlayerId, Role>>) {
             }
           }
         }
+        if (f.kind === 'attack') style(f.target, 'attacked');
         if (f.kind === 'execute') {
+          style(f.target, 'executed');
           const role = roles[f.target]!;
           inc('executions');
           if (role === 'werewolf') inc('executedWolf');

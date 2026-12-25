@@ -237,7 +237,12 @@ async function openNow(id: string): Promise<OpenResult> {
   const profiles: Record<PlayerId, CpuProfile> = {};
   chars.forEach((c, i) => {
     const params = personalities.find((p) => p.id === c!.personality) ?? personalities[0]!;
-    profiles[players[i + 1]!] = { personality: c!.personality, params, gender: c!.gender };
+    profiles[players[i + 1]!] = {
+      personality: c!.personality,
+      params,
+      gender: c!.gender,
+      subtitle: c!.subtitle,
+    };
   });
   const game: NewSoloGame = {
     id: gid,

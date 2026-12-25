@@ -12,6 +12,7 @@ import {
 } from '../types';
 import { remainingExecutions } from '../rules/victory';
 import { profileOf } from './difficulty';
+import { temperamentOf, type Temperament } from './temperament';
 import type { CpuView } from './view';
 
 /**
@@ -25,7 +26,12 @@ export interface PolicyContext {
   readonly personality: PersonalityParams;
   readonly rng: Rng;
   readonly difficulty?: Difficulty;
+  /** 話し方のくせ（なければ性格から決める）。 */
+  readonly temperament?: Temperament;
 }
+
+export const temperOf = (ctx: PolicyContext): Temperament =>
+  ctx.temperament ?? temperamentOf(ctx.personality.id);
 
 const EPS = 1e-9;
 const roleOf = (ctx: PolicyContext): Role => ctx.view.knowledge.role ?? 'villager';

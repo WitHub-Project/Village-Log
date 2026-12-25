@@ -207,11 +207,13 @@ describe('自分から出す話題（openIntent）', () => {
   it('しきい値を超える人がいなければ疑わない', () => {
     expect(suspicionTarget(ctx(G, seerCo, { personality: { suspicionThreshold: 0.99 } }))).toBeUndefined();
   });
-  it('慎重は根拠が2つ以上ないと疑わない', () => {
+  it('慎重は、信じている占い師の黒か、2つ以上の根拠がないと疑わない', () => {
     const careful = { ...specPersonality('careful'), suspicionThreshold: 0.1 };
-    expect(suspicionTarget(ctx(G, seerCo, { personality: careful }))).toBeUndefined();
+    expect(suspicionTarget(ctx(G, seerCo, { personality: careful }))).toBe(D);
+    const noBlack = seerCo.slice(0, 1);
+    expect(suspicionTarget(ctx(G, noBlack, { personality: careful }))).toBeUndefined();
     const evidence: Fact[] = [
-      ...seerCo,
+      ...noBlack,
       { kind: 'relation', day: 2, from: H, to: C, type: 'defend' },
       { kind: 'relation', day: 2, from: H, to: C, type: 'suspect' },
       { kind: 'relation', day: 2, from: H, to: E, type: 'agree' },

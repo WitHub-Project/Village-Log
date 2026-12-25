@@ -3,10 +3,11 @@
  * 村人陣営の勝率・破綻（進行が止まる・不正な行動・例外・必ず話すはずの文がない）・各日の人狼度の上位に人狼が入る割合・平均日数を出す。
  */
 import { performance } from 'node:perf_hooks';
+import characters from '../../content/characters.v1.json';
 import cpuLines from '../../content/cpu-lines.v2.json';
 import { createRng } from '../../src/app/shared/rng';
 import { alivePlayers, type Board } from '../../src/domain/board/board';
-import type { CpuLinesContent, Difficulty } from '../../src/domain/content';
+import type { CharactersContent, CpuLinesContent, Difficulty } from '../../src/domain/content';
 import { createCpuBrain, type CpuProfile } from '../../src/domain/cpu/brain';
 import type { CpuUtterance } from '../../src/domain/cpu/talk';
 import { apply, awaiting, boardOf, startSolo, type SoloState } from '../../src/domain/gm/engine';
@@ -68,6 +69,14 @@ export interface ComboSummary {
   readonly falseLines: readonly { seed: number; line: string }[];
 }
 
+/** 性格ごとの、キャラの副題（同じ性格のキャラを順に使う）。 */
+const SUBTITLES = Object.fromEntries(
+  PERSONALITIES.map((p) => [
+    p,
+    (characters as CharactersContent).characters.filter((c) => c.personality === p).map((c) => c.subtitle),
+  ]),
+);
+
 function profilesFor(players: readonly PlayerId[], seed: number): Record<PlayerId, CpuProfile> {
   const out: Record<PlayerId, CpuProfile> = {};
   players.forEach((p, i) => {
@@ -76,6 +85,7 @@ function profilesFor(players: readonly PlayerId[], seed: number): Record<PlayerI
       personality,
       params: specPersonality(personality),
       gender: (i * 7 + seed) % 2 ? 'female' : 'male',
+      subtitle: SUBTITLES[personality]![(Math.floor(i / 4) + seed) % SUBTITLES[personality]!.length]!,
     };
   });
   return out;
@@ -153,7 +163,12 @@ export function playGame(
       difficulty,
       nameOf: (p) => String(p),
     });
-    const collector = createCollector(roles);
+    const collector = createCollector(
+      roles,
+      Object.fromEntries(
+        players.map((p) => [p, `${profiles[p]!.personality}/${profiles[p]!.subtitle ?? ''}`]),
+      ),
+    );
     let measured = -1;
     for (let step = 0; step < STEP_LIMIT; step++) {
       const w = awaiting(state);
@@ -206,7 +221,9 @@ export function playGame(
         state,
         facts,
         spoken: said,
-        personalities: Object.fromEntries(players.map((p) => [p, profiles[p]!.personality])),
+        personalities: Object.fromEntries(
+          players.map((p) => [p, `${profiles[p]!.personality} ${profiles[p]!.subtitle ?? ''}`]),
+        ),
       });
     }
     return {

@@ -4,6 +4,7 @@ import { boardOf, P } from '../test-support/builders';
 import { talkInput, talkSets } from '../test-support/talk';
 import { factId, type Fact, type PlayerId, type RelationType } from '../types';
 import type { CpuIntent, QuestionTopic } from './intent';
+import { temperamentOf } from './temperament';
 import {
   cueOf,
   emptyMemory,
@@ -30,6 +31,8 @@ const rel = (from: PlayerId, to: PlayerId, type: RelationType): Fact => ({
   to,
   type,
 });
+
+const plain = temperamentOf('careful');
 
 /** 何人分か話を進める（盤面と記憶を新しくしながら）。 */
 function talkOn(input: TalkInput, lines: number): { said: CpuUtterance[]; memory: TalkMemory } {
@@ -196,22 +199,56 @@ describe('聞いたことの記憶', () => {
     const black: Fact = { kind: 'divine', day: 1, by: P.B, target: P.H, result: 'black' };
     const m = heard(emptyMemory(1), P.B, [black]);
     expect(m.threads).toEqual([{ to: P.H, at: 1, item: { from: P.B, kind: 'black' } }]);
-    expect(threadUrgency(m, m.threads[0]!)).toBe(10);
+    expect(threadUrgency(m, m.threads[0]!, plain)).toBe(10);
   });
   it('疑いへの返事は、時間がたつか、何度も言い返していると弱くなる。質問への答えは弱くならない', () => {
     const m = heard(heard(emptyMemory(1), P.A, [rel(P.A, P.H, 'suspect')]), P.A, [rel(P.A, P.H, 'question')]);
     const [suspect, question] = m.threads;
-    expect(threadUrgency(m, suspect!)).toBe(6);
-    expect(threadUrgency({ ...m, objections: new Map([[P.H, 2]]) }, suspect!)).toBeCloseTo(2.4, 12);
-    expect(threadUrgency({ ...m, exchanges: new Map([['A|H', 6]]) }, suspect!)).toBeCloseTo(1.2, 12);
+    expect(threadUrgency(m, suspect!, plain)).toBe(6);
+    expect(threadUrgency({ ...m, objections: new Map([[P.H, 2]]) }, suspect!, plain)).toBeCloseTo(2.4, 12);
+    expect(threadUrgency({ ...m, exchanges: new Map([['A|H', 6]]) }, suspect!, plain)).toBeCloseTo(1.2, 12);
     const late = { ...m, talks: 20 };
-    expect(threadUrgency(late, suspect!)).toBe(0);
-    expect(threadUrgency(late, question!)).toBe(10);
+    expect(threadUrgency(late, suspect!, plain)).toBe(0);
+    expect(threadUrgency(late, question!, plain)).toBe(10);
+  });
+  it('勘で疑った人に理由を聞いても、同じ文をくり返さない（CPU-18）', () => {
+    const suspect: CpuUtterance = {
+      speaker: P.H,
+      intent: { self: P.H, mustSpeak: false, category: 'suspect', utterance: 'suspect', target: P.I },
+      line: { setId: 'L-063', lineId: 'L-063-A', text: '', mentions: [P.I], utterance: 'suspect' },
+      facts: [rel(P.H, P.I, 'suspect')],
+    };
+    const memory = hear(emptyMemory(1), { speaker: P.H, facts: suspect.facts, utterance: suspect });
+    const input = talkInput([...day1, ...suspect.facts], { memory });
+    const [answer] = runReply({ ...input, you: P.A, to: [P.H], topic: 'reason' });
+    expect(answer!.intent).toMatchObject({ category: 'suspect', force: 'L-063' });
+    expect(answer!.line.setId).not.toBe('L-063');
+  });
+  it('強気は疑いに強く言い返して長く言い合い、穏やかは早く切り上げる（CPU-18）', () => {
+    const m = heard(emptyMemory(1), P.A, [rel(P.A, P.H, 'suspect')]);
+    const at = (n: number, t: Parameters<typeof temperamentOf>) =>
+      threadUrgency({ ...m, exchanges: new Map([['A|H', n]]) }, m.threads[0]!, temperamentOf(...t));
+    expect(at(0, ['bold'])).toBeGreaterThan(at(0, ['calm']));
+    expect(at(5, ['bold'])).toBe(at(0, ['bold']));
+    expect(at(5, ['calm'])).toBeLessThan(at(0, ['calm']) * 0.5);
   });
   it('「考えは変えない」と言われたばかりなら、反論への返事を控える', () => {
     const m = heard(emptyMemory(1), P.H, [rel(P.H, P.A, 'object')]);
-    expect(threadUrgency(m, m.threads[0]!)).toBe(3);
-    expect(threadUrgency({ ...m, used: new Map([['L-170', m.total]]) }, m.threads[0]!)).toBeCloseTo(0.9, 12);
+    // 自分が前にも言っていれば、また言うのは控えめにする
+    const before = {
+      ...m,
+      total: 20,
+      used: new Map([
+        ['L-170', 2],
+        ['A|L-170', 2],
+      ]),
+    };
+    expect(threadUrgency(before, m.threads[0]!, plain)).toBeCloseTo(1.5, 12);
+    expect(threadUrgency(m, m.threads[0]!, plain)).toBe(3);
+    expect(threadUrgency({ ...m, used: new Map([['L-170', m.total]]) }, m.threads[0]!, plain)).toBeCloseTo(
+      0.9,
+      12,
+    );
   });
   it('本物だと言った占い師を、日をまたいで覚えている。偽物だと言うか、自分に黒を出されたら忘れる（CPU-17）', () => {
     const says = (m: TalkMemory, speaker: PlayerId, setId: string, about: PlayerId) =>

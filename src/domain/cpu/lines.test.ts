@@ -140,6 +140,18 @@ describe('セリフの選択', () => {
     expect(recencyPenalty(0)).toBe(0.6);
     expect(recencyPenalty(30)).toBeCloseTo(0.3, 12);
     expect(recencyPenalty(6, OTHERS_PENALTY)).toBeCloseTo(0.15, 12);
+    // その人の好みは、強さに足す
+    expect(
+      chooseLine({
+        intent: white,
+        candidates: c,
+        personality: 'calm',
+        gender: 'male',
+        rng: testRng(1),
+        nameOf,
+        tastes: { 'L-031': 0.2 },
+      })!.setId,
+    ).toBe('L-031');
     // 使わない文を指定すると、ほかの候補から選ぶ
     expect(
       chooseLine({

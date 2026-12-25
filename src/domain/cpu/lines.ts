@@ -16,6 +16,8 @@ export interface LineChoiceInput {
   readonly gender: Gender;
   /** 最近使ったセットの減点（recencyPenalty から作る）。 */
   readonly penaltyOf?: (setId: string) => number;
+  /** その人の、セットごとの選びやすさ（状況判定の強さに足す）。 */
+  readonly tastes?: Readonly<Record<string, number>>;
   /** 使わない文（きょうもう言われた文など）。 */
   readonly skip?: (setId: string, mentions: readonly PlayerId[]) => boolean;
   readonly rng: Rng;
@@ -112,7 +114,14 @@ export function chooseLine(input: LineChoiceInput): ChosenLine | undefined {
     if (!line) return [];
     const filled = fill(line.slots, input.intent, c, input.nameOf);
     if (!filled || input.skip?.(c.set.id, filled.mentions)) return [];
-    return [{ c, line, filled, score: c.match.strength - (input.penaltyOf?.(c.set.id) ?? 0) }];
+    return [
+      {
+        c,
+        line,
+        filled,
+        score: c.match.strength + (input.tastes?.[c.set.id] ?? 0) - (input.penaltyOf?.(c.set.id) ?? 0),
+      },
+    ];
   });
   if (usable.length === 0) return undefined;
   const best = Math.max(...usable.map((u) => u.score));

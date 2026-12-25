@@ -81,6 +81,7 @@ $RUN eval/selfplay/transcript.ts --preset 9 --difficulty hard --seed <シード>
 | 投票・占い・護衛・襲撃・名乗り・騙り | `src/domain/cpu/policy.ts` |
 | だれをどれだけ怪しむか（CPU だけ） | `src/domain/cpu/view.ts` |
 | 難易度の差 | `src/domain/cpu/difficulty.ts` |
+| 性格ごとの話し方（話題・反応・文の好み） | `src/domain/cpu/temperament.ts` |
 
 CPU は、自分が知るはずのないこと（ほかの人の本当の役職・夜の行動）を判断に使わない。domain の決まり（`CLAUDE.md`）を守る。直した関数の隣のテストに、直したことの確かめを足す。
 

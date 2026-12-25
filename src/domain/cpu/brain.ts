@@ -49,6 +49,8 @@ export interface CpuProfile {
   readonly personality: Personality;
   readonly params: PersonalityParams;
   readonly gender: Gender;
+  /** キャラの副題（同じ性格の中での話し方の違い。なければ性格だけで決める）。 */
+  readonly subtitle?: string;
   /** この CPU だけの難易度（なければゲームの難易度。強さを比べる自動対戦で使う）。 */
   readonly difficulty?: Difficulty;
 }
@@ -257,6 +259,7 @@ export function createCpuBrain(opts: CpuBrainOptions): CpuBrain {
         personality: opts.profiles[id]!.personality,
         params: opts.profiles[id]!.params,
         gender: opts.profiles[id]!.gender,
+        ...(opts.profiles[id]!.subtitle !== undefined ? { subtitle: opts.profiles[id]!.subtitle } : {}),
         knowledge: state.secrets.knowledge[id]!,
         fakeAs: plan[id] ?? null,
         waits: waitsToFake(

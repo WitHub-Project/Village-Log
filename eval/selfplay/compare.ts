@@ -8,7 +8,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { DIFFICULTIES, type Difficulty } from '../../src/domain/content';
-import { addCounts, METRICS, valueOf, type Counts, type MetricDef } from './metrics';
+import { addCounts, METRICS, STYLE_METRICS, valueOf, type Counts, type MetricDef } from './metrics';
 import type { ComboSummary } from './selfplay';
 
 export interface Report {
@@ -118,6 +118,52 @@ function featureTable(current: readonly ComboSummary[]): string[] {
   ];
 }
 
+const STYLE_LABEL: Readonly<Record<string, string>> = {
+  calm: '穏やか',
+  bold: '強気',
+  careful: '慎重',
+  chatty: 'おしゃべり',
+};
+
+/** 性格ごとの話し方（全部の構成と難易度の合計。かっこの中は前回）。 */
+function styleTable(previous: readonly ComboSummary[], current: readonly ComboSummary[]): string[] {
+  const names = new Set(current.map(key));
+  const sum = (list: readonly ComboSummary[]) =>
+    list.filter((s) => names.has(key(s))).reduce<Counts>((c, s) => addCounts(c, s.counts ?? {}), {});
+  const [now, old] = [sum(current), sum(previous)];
+  const styles = [
+    ...new Set(
+      Object.keys(now)
+        .filter((k) => k.startsWith('style:'))
+        .map((k) => k.split(':')[1]!),
+    ),
+  ];
+  if (styles.length === 0) return [];
+  const order = Object.keys(STYLE_LABEL);
+  const rank = (s: string) => order.indexOf(s.split('/')[0]!);
+  styles.sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : 1));
+  const cell = (c: Counts, s: string, num: string, den: string) => {
+    const n = c[`style:${s}:${den}`] ?? 0;
+    return n > 0 ? pct((c[`style:${s}:${num}`] ?? 0) / n) : undefined;
+  };
+  const head = styles.map((s) => {
+    const [p, sub] = s.split('/');
+    return `${STYLE_LABEL[p!] ?? p}${sub ? ` ${sub}` : ''}`;
+  });
+  return [
+    '',
+    `| 性格ごとの話し方 | ${head.join(' | ')} |`,
+    `|---|${styles.map(() => '---').join('|')}|`,
+    ...STYLE_METRICS.map(({ label, num, den }) => {
+      const cells = styles.map((s) => {
+        const before = cell(old, s, num, den);
+        return `${cell(now, s, num, den) ?? '—'}${before ? `（${before}）` : ''}`;
+      });
+      return `| ${label} | ${cells.join(' | ')} |`;
+    }),
+  ];
+}
+
 /** 食い違う発言とかみ合わない答えの、多い順の内訳。 */
 function reasonTable(current: readonly ComboSummary[]): string[] {
   const all = current.reduce<Counts>((c, s) => addCounts(c, s.counts ?? {}), {});
@@ -163,6 +209,7 @@ export function compareTable(previous: readonly ComboSummary[], current: readonl
     ...metricTable(previous, current),
     ...reasonTable(current),
     ...featureTable(current),
+    ...styleTable(previous, current),
     '',
     previous.length ? '' : '前回の結果はない（初回）。',
   ].join('\n');

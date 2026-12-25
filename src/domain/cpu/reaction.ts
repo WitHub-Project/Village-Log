@@ -1,10 +1,11 @@
 import { activeCos, isAlive } from '../board';
 import type { CpuLineCategory } from '../content';
+import { chance } from '../gm/rng';
 import type { Ballot } from '../rules/progress';
 import type { PlayerId } from '../types';
 import { utteranceCategoryOf } from '../utterance/categories';
-import { reportedBy, type CpuIntent } from './intent';
-import { chooseVote, coversMate, type PolicyContext } from './policy';
+import { hasGrounds, reportedBy, type CpuIntent } from './intent';
+import { chooseVote, coversMate, temperOf, type PolicyContext } from './policy';
 import type { Cue } from './situations';
 
 /**
@@ -67,27 +68,32 @@ export function reactionIntent(ctx: PolicyContext, cue: Cue, input: ReactionInpu
     make(category, { prefer: [id], force: id, ...extra });
 
   const mates = new Set(ctx.view.knowledge.wolfMates ?? []);
-  const wolf = (p: PlayerId) =>
-    (ctx.view.knowledge.role === 'werewolf' ? ctx.view.cover : ctx.view.truth).result.wolf[p] ?? 0;
+  const temper = temperOf(ctx);
+  const seen = ctx.view.knowledge.role === 'werewolf' ? ctx.view.cover : ctx.view.truth;
+  const wolf = (p: PlayerId) => seen.result.wolf[p] ?? 0;
   // 自分の言った結果と逆のことは言わない
   const [whites, blacks] = [reportedBy(ctx, 'white'), reportedBy(ctx, 'black')];
-  const doubt = (p: PlayerId) =>
-    p !== self && !mates.has(p) && !whites.has(p) && wolf(p) >= ctx.personality.suspicionThreshold;
+  const doubt = (p: PlayerId) => p !== self && !mates.has(p) && !whites.has(p) && hasGrounds(ctx, p);
   const trust = (p: PlayerId) => !blacks.has(p) && (mates.has(p) ? coversMate(ctx, p) : wolf(p) <= 0.2);
   const stated = (type: 'suspect' | 'defend', p: PlayerId) =>
     board.relations.some((r) => r.day === board.day && r.from === self && r.to === p && r.type === type);
   const about = cue.about !== undefined && isAlive(board, cue.about) ? cue.about : undefined;
 
-  /** 疑いを聞いて: 同じ人を疑っていれば乗り、信じていれば庇い、理由が分からなければ聞く。 */
+  /**
+   * 疑いを聞いて: 同じ人を疑っていれば乗り、信じていれば庇い、理由が分からなければ聞く。
+   * 根拠を確かめたい性格は乗る前に理由を聞き、やわらかい性格は決めかねていても受け止める。
+   */
   const onSuspicion = (x: PlayerId): CpuIntent | undefined => {
+    const unclear = cue.setId !== undefined && VAGUE.has(cue.setId) && input.askedCount(speaker) < 2;
+    const ask = () => make('question', { target: speaker, prefer: ['L-128'] });
+    if (unclear && !stated('suspect', x) && chance(ctx.rng, temper.asksReason)) return ask();
     if (doubt(x))
       return stated('suspect', x)
         ? only('agree', 'L-100', { target: speaker })
         : only('agree', 'L-101', { target: speaker, target2: x });
     if (trust(x) && !stated('defend', x) && !stated('suspect', x)) return make('defend', { target: x });
-    if (cue.setId !== undefined && VAGUE.has(cue.setId) && input.askedCount(speaker) < 2)
-      return make('question', { target: speaker, prefer: ['L-128'] });
-    return undefined;
+    if (unclear) return ask();
+    return chance(ctx.rng, temper.nods) ? only('agree', 'L-105', { target: speaker }) : undefined;
   };
   /** 話した人そのものへの見方。 */
   const onSpeaker = (): CpuIntent | undefined => {
