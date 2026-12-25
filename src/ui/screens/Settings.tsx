@@ -28,7 +28,9 @@ import {
   TTS_DEFAULT,
   type TtsSettings,
 } from '@app/shared/tts';
+import { HAS_CAST_VOICES } from '@app/shared/line-reader';
 import { Button, Card, Dialog, ToastRegion, type ToastItem } from '../components';
+import { CastVoices } from './CastVoices';
 import { PRIVACY_NOTICE } from './Home';
 import { Page } from './Page';
 import { SiteLinks } from './SiteInfo';
@@ -179,11 +181,12 @@ export function Settings() {
                 checked={tts.solo}
                 onChange={(e) => onTts({ solo: e.currentTarget.checked })}
               />
-              ソロで CPU のセリフを読み上げる
+              ソロで CPU のセリフを読み上げる{HAS_CAST_VOICES && '（一人ずつ違う声で話します）'}
             </label>
+            {HAS_CAST_VOICES && <CastVoices />}
             {voices.length > 1 && (
               <label class={s['field']}>
-                声
+                {HAS_CAST_VOICES ? '声（リアルの村と、CPU の声を使えないとき）' : '声'}
                 <select
                   value={chosenVoiceId(tts.voice)}
                   onChange={(e) => {
@@ -319,7 +322,7 @@ export function Settings() {
           </>
         }
       >
-        <p>対局・戦績・設定と、保存した音声認識のモデルをすべて消します。元に戻せません。</p>
+        <p>対局・戦績・設定と、保存した音声認識と CPU の声のモデルをすべて消します。元に戻せません。</p>
       </Dialog>
       <ToastRegion items={toasts} />
     </Page>

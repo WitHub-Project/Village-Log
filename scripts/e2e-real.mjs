@@ -1,9 +1,9 @@
 /**
- * 本物の音声認識で画面テストを走らせる（REAL-11）。CI では走らせない（モデルが要る）。
+ * 本物の音声認識（REAL-11）と CPU の声（UX-25）で画面テストを走らせる。CI では走らせない（モデルが要る）。
  *
  *   pnpm e2e:real
  *
- * 本番と同じ Worker（wrangler dev）で配る。モデルは初回だけ取る（約162MB）。Windows の日本語の音声合成が要る。
+ * 本番と同じ Worker（wrangler dev）で配る。モデルは初回だけ取る（約172MB）。Windows の日本語の音声合成が要る。
  */
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync } from 'node:fs';
@@ -30,7 +30,7 @@ $s.Dispose()
 }
 
 const port = process.env.E2E_PORT ?? '4273';
-const args = ['exec', 'playwright', 'test', '--project', 'real-engine', ...process.argv.slice(2)];
+const args = ['exec', 'playwright', 'test', '--project=real-engine', ...process.argv.slice(2)];
 const r = spawnSync('pnpm', args, {
   stdio: 'inherit',
   shell: process.platform === 'win32',

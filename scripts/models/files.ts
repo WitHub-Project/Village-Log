@@ -2,12 +2,13 @@ import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { chibiTtsModels } from '@withub-project/witcore/chibi/tts';
 import { speechModels, type ModelFile } from '@withub-project/witcore/speech';
 
 export const root = resolve(import.meta.dirname, '../..');
 /** モデルの置き場所（`pnpm models:fetch` が取る）。リポジトリには入れない。どの版かは witcore が決める。 */
 export const modelDir = resolve(root, '.cache/models');
-export const models: readonly ModelFile[] = speechModels;
+export const models: readonly ModelFile[] = [...speechModels, ...chibiTtsModels];
 export const localPath = (f: ModelFile): string => resolve(modelDir, f.path);
 
 /** 手元にあって、witcore の決めた中身と同じなら読む。 */

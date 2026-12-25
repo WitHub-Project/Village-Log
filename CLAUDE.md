@@ -33,8 +33,8 @@
 | `pnpm test [パス]` | 単体テスト（Node） |
 | `pnpm test:browser [パス]` | ブラウザのテスト（`*.browser.test.ts`。Chromium・WebKit・Firefox） |
 | `pnpm e2e [--project chromium]` | 画面テスト（Playwright） |
-| `pnpm e2e:real` | 本物の音声認識での画面テスト（本番と同じ Worker で配る。CI では走らない。ADR 0018） |
-| `pnpm models:fetch` / `pnpm build:site` | 音声認識のモデルを取る（約162MB）／本番に置く形を `.stage` に作る（`docs/hosting.md`） |
+| `pnpm e2e:real` | 本物の音声認識と CPU の声での画面テスト（本番と同じ Worker で配る。CI では走らない。ADR 0018） |
+| `pnpm models:fetch` / `pnpm build:site` | 音声認識と CPU の声のモデルを取る（約172MB）／本番に置く形を `.stage` に作る（`docs/hosting.md`） |
 | `pnpm lint` / `pnpm lint:selftest` | lint と、層の検査の自己テスト |
 | `pnpm verify` | 完了の定義の一式 |
 | `pnpm content:build` / `pnpm content:check [--release]` | 配信データを xlsx から作る／最新か確かめる |

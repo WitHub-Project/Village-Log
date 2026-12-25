@@ -22,7 +22,15 @@ import { appContent, contentOf } from '../content/store';
 import { APP_VERSION, LEVEL_KEY, LIGHT_KEY, VOICE_KEY, WITCORE_VERSION, type UserLevel } from '../settings';
 import { seatModels, type SeatModel } from '../real/seatmap';
 import { MISHEAR_BELOW } from '../real/session';
-import { createSpeaker, loadTts, type Speaker } from '../shared/tts';
+import { CHARACTER_VOICES } from '@domain/voice/cast';
+import {
+  castReader,
+  deviceReader,
+  HAS_CAST_VOICES,
+  type LineReader,
+  type ReaderState,
+} from '../shared/line-reader';
+import { createSpeaker, loadTts } from '../shared/tts';
 import { openSpeech, type SpeechInput, type SpeechState } from '../real/speech';
 import type { ScriptedUtterance } from '@domain/ports/fakes';
 import { appDb } from '../shell';
@@ -120,6 +128,8 @@ export interface SoloScreen {
     readonly speech: SpeechState;
     readonly notice?: string;
   };
+  /** CPU の声の用意（UX-25）。読み上げを使わないときと、声のモデルを配っていないビルドでは undefined。 */
+  readonly reader?: ReaderState;
   /** 練習モードの推理（表示用の人狼度）。 */
   readonly wolf?: Readonly<Record<string, number>>;
   readonly pending: readonly PendingConfirm[];
@@ -269,6 +279,21 @@ async function openNow(id: string): Promise<OpenResult> {
       })
     : undefined;
   const tts = await loadTts();
+  /** CPU のセリフの読み上げ（UX-01・UX-25）。声のモデルを配っていれば、キャラごとの声で読む。 */
+  const openReader = (): LineReader => {
+    const device = deviceReader(
+      createSpeaker(tts.voice),
+      Object.fromEntries(players.slice(1).map((p) => [p, profiles[p]!.params.voice])),
+    );
+    if (!HAS_CAST_VOICES) return device;
+    const voices = Object.fromEntries(
+      chars.flatMap((c, i) => {
+        const v = CHARACTER_VOICES[c!.id];
+        return v ? [[players[i + 1]!, v]] : [];
+      }),
+    );
+    return castReader({ voices, fallback: device });
+  };
   const cpuClient = createWorkerClient<CpuApi>(
     () => new Worker(new URL('../../workers/cpu.worker.ts', import.meta.url), { type: 'module' }),
   );
@@ -297,8 +322,10 @@ async function openNow(id: string): Promise<OpenResult> {
     understand: async (req: Parameters<BrainApi['understand']>[0]) =>
       (await brainClient.api.understand(req)).value,
   };
+  const reader = tts.solo ? openReader() : undefined;
   const close = () => {
     speech?.close();
+    reader?.close();
     cpuClient.terminate();
     brainClient.terminate();
   };
@@ -339,13 +366,7 @@ async function openNow(id: string): Promise<OpenResult> {
         chars: chars.map((c) => c!),
         advice: { advices: contentOf(boot, 'advices'), rules, level },
         speech,
-        ...(tts.solo ? { speaker: createSpeaker(tts.voice) } : {}),
-        voices: Object.fromEntries(
-          chars.map((c, i) => [
-            players[i + 1]!,
-            (personalities.find((p) => p.id === c!.personality) ?? personalities[0]!).voice,
-          ]),
-        ),
+        reader,
       }),
     };
   } catch (e) {
@@ -390,9 +411,8 @@ function createPlay(opts: {
   chars: readonly Char[];
   advice: Pick<Parameters<typeof adviseNow>[0], 'advices' | 'rules' | 'level'>;
   speech?: SpeechInput | undefined;
-  /** 読み上げ（UX-01。CPU のセリフを性格の声の高さと速さで）。 */
-  speaker?: Speaker | undefined;
-  voices?: Readonly<Record<string, { readonly pitch: number; readonly rate: number }>>;
+  /** CPU のセリフの読み上げ（UX-01・UX-25）。 */
+  reader?: LineReader | undefined;
 }): SoloPlay {
   const { db, session, setup, brain } = opts;
   const view = session.view;
@@ -483,13 +503,13 @@ function createPlay(opts: {
     !voice.value.recording &&
     pending.value.length === 0;
   const step = () => {
-    if (opts.speaker?.speaking()) {
+    if (opts.reader?.speaking()) {
       if (Date.now() - shownAt < SPEAKING_LIMIT_MS) {
         timer = setTimeout(step, 250);
         return;
       }
       // 終わりを知らせないまま残ると、次のセリフが読まれない
-      opts.speaker.stop();
+      opts.reader.stop();
     }
     queue = queue.then(async () => {
       if (!canFlow()) return;
@@ -533,7 +553,7 @@ function createPlay(opts: {
     chat.value = [...chat.peek(), ...fresh];
     const last = v.utterances[v.utterances.length - 1]!;
     pause(pauseAfter({ text: last.text, toYou: last.to === v.you }, base));
-    for (const line of fresh) opts.speaker?.speak(line.text, opts.voices?.[line.speaker] ?? {});
+    for (const line of fresh) opts.reader?.say(line.speaker, line.text);
   });
 
   // 練習モード: 公開の事実とあなたの知識が変わったら推理し直す
@@ -641,6 +661,7 @@ function createPlay(opts: {
       mates: (v.yourKnowledge.wolfMates ?? []).map(nameOf),
       wishes: wishes.value,
       advices: advices.value,
+      ...(opts.reader && HAS_CAST_VOICES ? { reader: opts.reader.state.value } : {}),
       // 音声認識のエンジンがないとき（モデルを一緒に配らないビルド）は声で話す入口を出さない
       ...(opts.speech && opts.speech.state.value.kind !== 'failed'
         ? {
@@ -808,7 +829,7 @@ function createPlay(opts: {
       const sp = opts.speech;
       if (!sp || voice.value.recording) return;
       // 読み上げの声をマイクが拾わないように止める
-      opts.speaker?.stop();
+      opts.reader?.stop();
       voice.value = { recording: true, target: null };
       starting = sp.start().then(
         () => true,
@@ -884,7 +905,6 @@ function createPlay(opts: {
       stopInfer();
       stopWishes();
       stopAdvice();
-      opts.speaker?.stop();
       opts.close();
     },
   };

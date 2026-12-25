@@ -16,6 +16,8 @@ export class ModelStore {
   constructor(
     private readonly origin: string,
     private readonly files: readonly ModelFile[],
+    /** 置く場所。一覧にないものは消すので、一覧ごとに分ける。 */
+    private readonly cacheName: string = MODEL_CACHE,
     private readonly deps: ModelStoreDeps = {
       // ブラウザの HTTP キャッシュにも160MBを二重に置かない
       fetch: (url) => fetch(url, { cache: 'no-store' }),
@@ -29,14 +31,14 @@ export class ModelStore {
 
   /** まだ端末にないもの。 */
   async missing(): Promise<ModelFile[]> {
-    const cache = await this.deps.caches.open(MODEL_CACHE);
+    const cache = await this.deps.caches.open(this.cacheName);
     const hits = await Promise.all(this.files.map((f) => cache.match(this.url(f))));
     return this.files.filter((_, i) => !hits[i]);
   }
 
   /** ないものだけを取る。途中で失敗しても、終わったファイルは残る（次は続きから）。 */
   async download(onProgress: OnProgress): Promise<void> {
-    const cache = await this.deps.caches.open(MODEL_CACHE);
+    const cache = await this.deps.caches.open(this.cacheName);
     const missing = await this.missing();
     const total = missing.reduce((n, f) => n + f.size, 0);
     let loaded = 0;
@@ -72,8 +74,8 @@ export class ModelStore {
   }
 
   /** 中身を読む。ハッシュが合わなければ消して失敗にする。 */
-  async read(f: ModelFile): Promise<Uint8Array> {
-    const cache = await this.deps.caches.open(MODEL_CACHE);
+  async read(f: ModelFile): Promise<Uint8Array<ArrayBuffer>> {
+    const cache = await this.deps.caches.open(this.cacheName);
     const res = await cache.match(this.url(f));
     if (!res) throw new Error('モデルがまだ端末にありません');
     const bytes = await res.arrayBuffer();

@@ -304,6 +304,15 @@ function Board({ play, id }: { readonly play: Play; readonly id: string }) {
           <ChatFrame chat={screen.chat}>
             {screen.day <= 1 && <div class={g['intro']}>{roles}</div>}
             {screen.chat.length === 0 && <p class={g['muted']}>まだ発言はありません。</p>}
+            {screen.reader && screen.reader.kind !== 'ready' && (
+              <p class={g['muted']} role="status">
+                {screen.reader.kind === 'device'
+                  ? 'CPU の声を用意できなかったので、端末の声で読み上げます。'
+                  : screen.reader.downloadBytes
+                    ? 'CPU の声を保存しています（約10MB。はじめの1回だけ）…'
+                    : 'CPU の声を用意しています…'}
+              </p>
+            )}
             <ChatLog label="議論のログ" bubbles items={lines} />
             {talk && screen.canCorrect && !busy && (
               <div class={g['correct']}>

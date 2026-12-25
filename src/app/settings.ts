@@ -4,7 +4,7 @@ import { purgeExpired, RETENTION_DAYS_DEFAULT, SETTING_RETENTION_DAYS } from '@s
 import { appDb } from './shell';
 import { clearAnalyticsIds } from './shared/analytics';
 import { CONTENT_VERSIONS_KEY, type ContentVersions } from './content/boot';
-import { MODEL_CACHE } from '@workers/model-cache';
+import { MODEL_CACHE, VOICE_CACHE } from '@workers/model-cache';
 
 /** 設定（UI-10。仕様 8）。画面は storage を直接読まず、ここを通す。 */
 export type SpeechMode = SpeechInitResult['mode'];
@@ -136,5 +136,6 @@ export async function deleteAllData(db?: VillageLogDb): Promise<void> {
     for (const t of d.tables) await t.clear();
   });
   await deleteModels(d);
+  if (typeof caches !== 'undefined') await caches.delete(VOICE_CACHE);
   clearAnalyticsIds();
 }

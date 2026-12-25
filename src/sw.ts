@@ -10,7 +10,7 @@ import { CacheFirst, NetworkFirst } from 'workbox-strategies';
  * - 配信データの manifest だけは新しい版を確かめるためネットから先に読む（オフラインなら保存したもの）
  * - 更新は待機させ、すべての画面を閉じた次の起動で切り替える（対局中は切り替えない。skipWaiting しない）
  * - 音声認識の実行環境（wasm。約15MB）は事前には保存せず、初めて使ったときに保存する
- * - モデルは speech Worker が Cache Storage に置く（src/workers/model-store.ts。ここでは扱わない）
+ * - モデルは speech Worker と voice Worker が Cache Storage に置く（src/workers/model-store.ts。ここでは扱わない）
  */
 declare const self: ServiceWorkerGlobalScope & {
   __WB_MANIFEST: (string | { url: string; revision: string | null })[];
@@ -24,6 +24,12 @@ precacheAndRoute(self.__WB_MANIFEST);
 self.addEventListener('activate', (event) => {
   event.waitUntil(self.clients.claim());
 });
+
+// CPU の声の実行環境（1つ約0.2MB。使うのは声と読みの2つ。UX-25）。下の約15MBのものを追い出さないように分ける
+registerRoute(
+  ({ url }) => url.origin === self.location.origin && /^\/assets\/chibi_.+\.wasm$/.test(url.pathname),
+  new CacheFirst({ cacheName: 'wasm-voice', plugins: [new ExpirationPlugin({ maxEntries: 2 }) as object] }),
+);
 
 // 名前に中身のハッシュが入るので、保存したものをそのまま使ってよい。古い版は消す
 registerRoute(

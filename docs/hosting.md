@@ -14,9 +14,9 @@
 | `Referrer-Policy` | `no-referrer` | 端末の外へ情報を出さない |
 | `X-Content-Type-Options` | `nosniff` | |
 
-## 音声認識のモデル（DEC-03・ADR 0018）
+## 音声認識と CPU の声のモデル（DEC-03・ADR 0018・0038）
 
-モデル（5ファイル、約162MB）は、アプリと同じサイトの `/models/` から配る（寄り添いノートと同じ方法）。別のオリジンを使わないので、CORS も CSP の追加も要らない。
+モデル（音声認識の5ファイル、約162MB と、CPU の声の3ファイル、約10MB）は、アプリと同じサイトの `/models/` から配る（寄り添いノートと同じ方法）。別のオリジンを使わないので、CORS も CSP の追加も要らない。
 
 1. main に push すると、Workers Builds が `pnpm build` の後に `npx wrangler deploy` を動かす
 2. `wrangler.jsonc` の `build.command`（`pnpm build:site`）が、モデルを取り（`.cache/models`）、音声入力ありでビルドし、`.stage` に置く。25 MiB 以上のものは 20 MiB ごとに分け、一覧を `_split-index.json` に書く
@@ -27,7 +27,7 @@
 | 確かめること | コマンド |
 |---|---|
 | 置く形とデプロイの試し実行（何も変えない） | `pnpm exec wrangler deploy --dry-run` |
-| 本番と同じ Worker で本物の音声認識 | `pnpm e2e:real` |
+| 本番と同じ Worker で本物の音声認識と CPU の声 | `pnpm e2e:real` |
 | 実機で音声入力を試す | `pnpm models:fetch` の後に `pnpm dev:https`（`docs/dev/device-testing.md`） |
 
 ## 開発サーバー

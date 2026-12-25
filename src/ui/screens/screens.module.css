@@ -517,3 +517,10 @@
 .rules .moreBody {
   padding-bottom: 0;
 }
+
+/* 設定の「CPU の声を試す」（UX-25） */
+.voices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+  gap: 0.5rem;
+}

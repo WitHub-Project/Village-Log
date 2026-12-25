@@ -4,7 +4,7 @@
     "engine": 2,
     "cpuLines": "a799156a76e88d18",
     "advices": "5a97275fca7de6e5",
-    "aiCore": "0.2.0"
+    "aiCore": "0.3.0"
   },
   "setup": {
     "roles": {

@@ -12,6 +12,7 @@ import {
   SOLO_ROLES,
   type SoloChoice,
 } from '@app/solo/setup';
+import { HAS_CAST_VOICES } from '@app/shared/line-reader';
 import { loadTts, saveTts, TTS_DEFAULT, type TtsSettings } from '@app/shared/tts';
 import { Avatar, Button, Segment } from '../components';
 import { Page } from './Page';
@@ -176,7 +177,10 @@ function SoloSetupForm({ data }: { readonly data: SoloSetupData }) {
                 void saveTts(next);
               }}
             />
-            CPU のセリフを読み上げる（声は設定の画面で試せます）
+            CPU のセリフを読み上げる
+            {HAS_CAST_VOICES
+              ? '（一人ずつ違う声で話します。はじめに約10MBを端末に保存します。声は設定の画面で試せます）'
+              : '（声は設定の画面で試せます）'}
           </label>
           <label class={s['choice']}>
             <input

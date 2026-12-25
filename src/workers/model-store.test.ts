@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { ModelFile } from '@withub-project/witcore/speech';
 import { describe, expect, it } from 'vitest';
+import { MODEL_CACHE } from './model-cache';
 import { ModelStore } from './model-store';
 
 const file = (path: string, body: string): ModelFile => ({
@@ -14,7 +15,8 @@ const file = (path: string, body: string): ModelFile => ({
 const A = file('asr/a.onnx', 'aaaa');
 const B = file('vad/b.onnx', 'bb');
 
-function setup(bodies: Record<string, string | number>) {
+function setup(bodies: Record<string, string | number>, cacheName?: string) {
+  const opened = new Set<string>();
   const saved = new Map<string, Uint8Array>();
   const calls: string[] = [];
   const cache = {
@@ -23,8 +25,8 @@ function setup(bodies: Record<string, string | number>) {
     delete: (u: string | Request) => Promise.resolve(saved.delete(typeof u === 'string' ? u : u.url)),
     keys: () => Promise.resolve([...saved.keys()].map((url) => ({ url }))),
   };
-  const store = new ModelStore('https://app.test', [A, B], {
-    caches: { open: () => Promise.resolve(cache as unknown as Cache) },
+  const store = new ModelStore('https://app.test', [A, B], cacheName, {
+    caches: { open: (name) => (opened.add(name), Promise.resolve(cache as unknown as Cache)) },
     fetch: (url) => {
       calls.push(url);
       const b = Object.entries(bodies).find(([p]) => url.endsWith(p))?.[1];
@@ -34,7 +36,7 @@ function setup(bodies: Record<string, string | number>) {
       );
     },
   });
-  return { store, saved, calls };
+  return { store, saved, calls, opened };
 }
 
 describe('ModelStore（REAL-11・ADR 0018）', () => {
@@ -55,6 +57,17 @@ describe('ModelStore（REAL-11・ADR 0018）', () => {
     await store.download(() => undefined);
     await expect(store.read(A)).rejects.toThrow('正しくない');
     expect(await store.missing()).toEqual([A]);
+  });
+  it('一覧ごとに置く場所を分けられる（別の一覧のモデルを消さない。UX-25）', async () => {
+    for (const [name, expected] of [
+      [undefined, MODEL_CACHE],
+      ['voices', 'voices'],
+    ] as const) {
+      const { store, opened } = setup({ 'a.onnx': 'aaaa', 'b.onnx': 'bb' }, name);
+      await store.download(() => undefined);
+      await store.read(A);
+      expect([...opened]).toEqual([expected]);
+    }
   });
   it('途中で失敗しても、終わったファイルは残る', async () => {
     const { store } = setup({ 'a.onnx': 'aaaa' });
