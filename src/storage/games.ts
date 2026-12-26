@@ -91,13 +91,12 @@ export async function continuable(db: VillageLogDb): Promise<GameRecord | undefi
   return playing.sort((a, b) => b.startedAt - a.startedAt)[0];
 }
 
-/** 終わったゲーム（新しい順）。 */
-export async function pastGames(db: VillageLogDb, limit = 50): Promise<GameRecord[]> {
+/** 終わったゲーム（新しい順）。保存期間を過ぎたものは retention.ts が消す。 */
+export async function pastGames(db: VillageLogDb): Promise<GameRecord[]> {
   return db.games
     .orderBy('startedAt')
     .reverse()
     .filter((g) => g.status === 'ended')
-    .limit(limit)
     .toArray();
 }
 

@@ -29,9 +29,14 @@ export interface HomeGame {
 export interface HomeState {
   /** 「続きから」（進行中のいちばん新しいゲーム）。 */
   readonly continuable?: HomeGame;
-  /** 過去の対局（新しい順）。 */
+  /** 過去の対局（新しい順に PAST_ON_HOME 局まで）。 */
   readonly past: readonly HomeGame[];
+  /** それより古い対局の数（「過去ログ」で見る）。 */
+  readonly older: number;
 }
+
+/** ホームの「過去の対局」に出す数。これより古い対局は「過去ログ」に出す（UX-29）。 */
+export const PAST_ON_HOME = 5;
 
 const toHome = (g: GameRecord): HomeGame => ({
   id: g.id,
@@ -43,8 +48,17 @@ const toHome = (g: GameRecord): HomeGame => ({
 
 export async function homeState(db?: VillageLogDb): Promise<HomeState> {
   const d = db ?? (await appDb());
-  const [c, past] = await Promise.all([continuable(d), pastGames(d, 20)]);
-  return { ...(c ? { continuable: toHome(c) } : {}), past: past.map(toHome) };
+  const [c, ended] = await Promise.all([continuable(d), pastGames(d)]);
+  return {
+    ...(c ? { continuable: toHome(c) } : {}),
+    past: ended.slice(0, PAST_ON_HOME).map(toHome),
+    older: Math.max(0, ended.length - PAST_ON_HOME),
+  };
+}
+
+/** 過去ログ（ホームに出さない、古い対局。新しい順）。 */
+export async function olderGames(db?: VillageLogDb): Promise<HomeGame[]> {
+  return (await pastGames(db ?? (await appDb()))).slice(PAST_ON_HOME).map(toHome);
 }
 
 /** ゲームの画面への道（ソロとリアルで違う）。 */

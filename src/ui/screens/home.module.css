@@ -139,28 +139,71 @@
   font-family: var(--font-body);
   font-size: var(--font-size);
 }
-.past ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.past li {
+.toArchive {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 56px;
   border-top: 1px solid var(--color-border);
+  color: var(--color-primary);
+  text-decoration: none;
 }
-.past a {
+.toArchive small {
+  display: block;
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+}
+/* 設定の案内（UX-29）。見出しの1行だけを出し、押すと開く */
+.tips {
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: 18px;
+  background: var(--color-surface);
+}
+.tips summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
   min-height: 56px;
   color: var(--color-text-strong);
-  text-decoration: none;
+  cursor: pointer;
+  list-style: none;
 }
-.past a > :first-child {
+.tips summary::-webkit-details-marker {
+  display: none;
+}
+.tips summary::after {
+  content: '';
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+  border: solid var(--color-primary);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-3px) rotate(45deg);
+}
+.tips [open] > summary::after {
+  transform: translateY(3px) rotate(-135deg);
+}
+.tips h2 {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--font-size);
+}
+.tipsBody {
+  padding-bottom: var(--space-3);
+}
+.tips p {
+  margin: 0;
+}
+.tips ol {
   display: grid;
+  gap: var(--space-1);
+  margin: var(--space-2) 0;
+  padding-left: 1.5em;
 }
-.past small,
-.past time {
-  color: var(--color-muted);
-  font-size: var(--font-size-small);
+.tips p + p {
+  margin-top: var(--space-1);
 }

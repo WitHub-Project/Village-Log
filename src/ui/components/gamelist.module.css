@@ -1,0 +1,26 @@
+/* 終わった対局の一覧（ホームの「過去の対局」と「過去ログ」。UX-11・UX-29） */
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.list li {
+  border-top: 1px solid var(--color-border);
+}
+.list a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 56px;
+  color: var(--color-text-strong);
+  text-decoration: none;
+}
+.list a > :first-child {
+  display: grid;
+}
+.list small,
+.list time {
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+}

@@ -22,6 +22,7 @@ export const SCREENS = [
   ['/game/:id/board', '盤面'],
   ['/game/:id/log', 'ログ'],
   ['/game/:id/review', '振り返り'],
+  ['/archive', '過去ログ'],
   ['/guide', '遊び方'],
   ['/guide/solo', '遊び方（一人で遊ぶ）'],
   ['/guide/real', '遊び方（リアルで使う）'],

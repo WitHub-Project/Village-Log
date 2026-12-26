@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ROLE_ENTRIES } from '@app/guide';
 import { GUIDE_TABS } from '@app/guide-text';
-import { INTRO } from '@app/site/intro';
+import { INTRO, SETTINGS_TIPS } from '@app/site/intro';
 import { pageUrl, PUBLIC_PAGES, publicPage } from '@app/site/pages';
 import { INFO_PAGES } from '../../src/ui/screens/site-text';
 import { esc, jsonLd, pageHtml, sitemap } from './html';
@@ -27,6 +27,8 @@ describe('本文入りのページ（UX-24・ADR 0036）', () => {
 
   it('画面と同じ文が、JavaScript なしで読める', () => {
     expect(html('/')).toContain(INTRO.lead);
+    for (const t of [SETTINGS_TIPS.lead, ...SETTINGS_TIPS.steps, ...SETTINGS_TIPS.notes])
+      expect(html('/')).toContain(esc(t));
     for (const tab of GUIDE_TABS)
       for (const card of tab.cards) expect(html(tab.path)).toContain(`<h2>${esc(card.title)}</h2>`);
     for (const e of ROLE_ENTRIES)

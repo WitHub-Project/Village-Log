@@ -5,6 +5,7 @@ import { syncHead } from '@app/site/head';
 import { Button } from './components';
 import { AppHeader } from './components/Header';
 import { useAppLocation } from './location';
+import { Archive } from './screens/Archive';
 import { Board } from './screens/Board';
 import { Contact } from './screens/Contact';
 import { Guide } from './screens/Guide';
@@ -21,7 +22,7 @@ import { SoloPlay } from './screens/SoloPlay';
 import { SoloSetup } from './screens/SoloSetup';
 
 /**
- * アプリの枠（UI-02。設計 10.1）。11の画面と、サイトの情報の5つのページ（UX-22）と「見つからないページ」。
+ * アプリの枠（UI-02。設計 10.1）。12の画面と、サイトの情報の5つのページ（UX-22）と「見つからないページ」。
  * 読み物のページは自分の URL を持ち、ゲームと設定の画面は `/#/…` で開く（UX-24。ADR 0036）。
  * 進行中のゲームは保存済みなので、戻る操作をしても「続きから」で戻れる。
  * どの画面にも、ロゴを置いたヘッダー（押すとホーム）を上に出す（UX-09）。
@@ -56,6 +57,7 @@ export function App() {
         <Route path="/game/:id/board" component={Board} />
         <Route path="/game/:id/log" component={Log} />
         <Route path="/game/:id/review" component={Review} />
+        <Route path="/archive" component={Archive} />
         <Route path="/guide/:tab?" component={Guide} />
         <Route path="/roles" component={Roles} />
         <Route path="/settings" component={Settings} />

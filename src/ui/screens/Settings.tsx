@@ -146,7 +146,7 @@ export function Settings() {
                 checked={settings.voice}
                 onChange={(e) => onVoice(e.currentTarget.checked)}
               />
-              リアルの村で音声入力を使う
+              音声入力を使う（一人で遊ぶときと、リアルの村）
             </label>
             <p class={s['help']}>
               音声認識の方式:{' '}

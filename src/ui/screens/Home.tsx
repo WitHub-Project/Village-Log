@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Link } from 'wouter-preact';
 import { FAIR_PLAY_NOTICE } from '@app/guide-text';
-import { CATCH, INTRO } from '@app/site/intro';
+import { CATCH, INTRO, SETTINGS_TIPS } from '@app/site/intro';
 import { gamePath, homeState, type HomeState } from '@app/shell';
 import { Avatar } from '../components';
+import { GameList } from '../components/GameList';
 import { HomeTabs, TO_PAST } from '../components/HomeTabs';
 import { Icon } from '../components/Icon';
 import { VillageScene } from '../components/Scene';
@@ -30,7 +31,7 @@ export function Home() {
   const past = useRef<HTMLElement>(null);
   useEffect(() => {
     document.title = documentTitle('/', 'ホーム');
-    void homeState().then(setState, () => setState({ past: [] }));
+    void homeState().then(setState, () => setState({ past: [], older: 0 }));
   }, []);
   const toPast = () => {
     past.current?.scrollIntoView({ block: 'start' });
@@ -93,25 +94,40 @@ export function Home() {
               </span>
             </Link>
           </nav>
+          <section aria-labelledby="settings-tips" class={h['tips']}>
+            <details>
+              <summary>
+                <h2 id="settings-tips">{SETTINGS_TIPS.heading}</h2>
+              </summary>
+              <div class={h['tipsBody']}>
+                <p>{SETTINGS_TIPS.lead}</p>
+                <ol>
+                  {SETTINGS_TIPS.steps.map((t) => (
+                    <li key={t}>{t}</li>
+                  ))}
+                </ol>
+                {SETTINGS_TIPS.notes.map((t) => (
+                  <p key={t} class={s['help']}>
+                    {t}
+                  </p>
+                ))}
+                <Link href={SETTINGS_TIPS.link.href} class={s['link']}>
+                  {SETTINGS_TIPS.link.label}
+                </Link>
+              </div>
+            </details>
+          </section>
           <section ref={past} aria-labelledby="past-games" class={h['past']} tabIndex={-1}>
             <h2 id="past-games">過去の対局</h2>
             {state && state.past.length === 0 && <p class={s['help']}>まだありません。</p>}
-            {state && state.past.length > 0 && (
-              <ul>
-                {state.past.map((g) => (
-                  <li key={g.id}>
-                    <Link href={`/game/${encodeURIComponent(g.id)}/review`}>
-                      <span>
-                        {g.pillar === 'solo' ? 'ソロ' : 'リアル'}・{g.regulation}
-                        {g.winner && <small>{g.winner === 'village' ? '村人陣営' : '人狼陣営'}の勝ち</small>}
-                      </span>
-                      <time dateTime={new Date(g.startedAt).toISOString()}>
-                        {new Date(g.startedAt).toLocaleDateString('ja-JP')}
-                      </time>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+            {state && state.past.length > 0 && <GameList games={state.past} />}
+            {state && state.older > 0 && (
+              <Link href="/archive" class={h['toArchive']}>
+                <span>
+                  過去ログを見る<small>これより前の{state.older}局</small>
+                </span>
+                <Icon name="next" />
+              </Link>
             )}
           </section>
           <section aria-labelledby="intro" class={h['intro']}>

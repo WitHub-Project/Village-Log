@@ -1,6 +1,6 @@
 import { ROLE_ENTRIES, VILLAGES } from '@app/guide';
 import { GUIDE_TABS, type GuideBlock } from '@app/guide-text';
-import { CATCH, INTRO } from '@app/site/intro';
+import { CATCH, INTRO, SETTINGS_TIPS } from '@app/site/intro';
 import { pageUrl, PUBLIC_PAGES, publicPage, SITE_NAME, urlOf, type PublicPage } from '@app/site/pages';
 import { INFO_DATE, INFO_PAGES, type InfoSection } from '../../src/ui/screens/site-text';
 
@@ -83,6 +83,11 @@ function content(page: PublicPage): readonly [h1: string, body: string] {
           { label: '一人で遊ぶ', href: '/solo/new' },
           { label: 'リアルで使う', href: '/real/new' },
         ]),
+        `<h2>${esc(SETTINGS_TIPS.heading)}</h2>`,
+        p(SETTINGS_TIPS.lead),
+        `<ol>${SETTINGS_TIPS.steps.map((t) => `<li>${esc(t)}</li>`).join('')}</ol>`,
+        ...SETTINGS_TIPS.notes.map(p),
+        links([SETTINGS_TIPS.link]),
         `<h2>${esc(INTRO.heading)}</h2>`,
         p(INTRO.lead),
         ul(INTRO.points),

@@ -145,11 +145,11 @@ test('リアルのプレイ画面: 録音から記録・確認待ち・聞き取
   // 8. 設定画面: 音声入力のオン・オフと、自動で選んだ方式
   await page.goto('/#/settings');
   const voice = page.getByRole('region', { name: '音声入力' });
-  await expect(voice.getByRole('checkbox', { name: 'リアルの村で音声入力を使う' })).not.toBeChecked();
+  await expect(voice.getByRole('checkbox', { name: /^音声入力を使う/ })).not.toBeChecked();
   await expect(voice).toContainText(
     /音声認識の方式: (端末内の音声認識|小型 Whisper（端末内）)（自動で選びました）/,
   );
-  await voice.getByRole('checkbox', { name: 'リアルの村で音声入力を使う' }).check();
+  await voice.getByRole('checkbox', { name: /^音声入力を使う/ }).check();
   await expect(page.getByRole('status').filter({ hasText: '音声入力をオンにしました' })).toBeVisible();
 });
 

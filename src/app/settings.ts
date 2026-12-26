@@ -16,7 +16,7 @@ export const RETENTION_CHOICES = [30, 90, 180, 365] as const;
 export interface AppSettings {
   readonly level: UserLevel;
   readonly retentionDays: number;
-  /** 音声入力を使うか（リアル支援。REAL-06）。 */
+  /** 音声入力を使うか（リアル支援とソロ。REAL-06・UX-02）。 */
   readonly voice: boolean;
   /** 電池の軽量モード（UX-06）。 */
   readonly light: boolean;

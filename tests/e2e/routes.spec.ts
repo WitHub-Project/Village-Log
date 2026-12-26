@@ -10,6 +10,7 @@ const ROUTES: [string, string][] = [
   ['#/game/g1/board', '盤面'],
   ['#/game/g1/log', 'ログ'],
   ['#/game/g1/review', '振り返り'],
+  ['#/archive', '過去ログ'],
   ['#/guide', '遊び方'],
   ['#/guide/solo', '遊び方'],
   ['#/roles', '役職ガイド'],
@@ -21,7 +22,7 @@ const ROUTES: [string, string][] = [
   ['#/contact', 'お問い合わせ'],
 ];
 
-test('11の画面とサイトの情報の5つのページ、見つからないページ（UI-02・UX-22）', async ({ page }) => {
+test('12の画面とサイトの情報の5つのページ、見つからないページ（UI-02・UX-22）', async ({ page }) => {
   for (const [hash, title] of ROUTES) {
     await page.goto(`/${hash}`);
     await expect(page.getByRole('heading', { level: 1 }), hash).toHaveText(title);
