@@ -89,6 +89,28 @@ const TRUSTS_SEER: ReadonlySet<string> = new Set(['L-201', 'L-204', 'L-205', 'L-
 const CALLS_SEER_REAL: ReadonlySet<string> = new Set([...TRUSTS_SEER, 'L-104', 'L-155']);
 const CALLS_SEER_FAKE: ReadonlySet<string> = new Set(['L-066', 'L-113', 'L-114', 'L-202', 'L-209']);
 
+/** 自分の考えを言ったことになるカテゴリ。 */
+const OPINION_CATEGORIES: ReadonlySet<string> = new Set([
+  'suspect',
+  'defend',
+  'proposeProgress',
+  'requestTarget',
+  'truthAnalysis',
+  'lineAnalysis',
+  'breakdownAnalysis',
+  'changeOpinion',
+]);
+/** 答え・同意・投票宣言のうち、自分の考えを言うセット（「みんなに合わせる」だけの宣言は入れない）。 */
+const OPINION_SETS: ReadonlySet<string> = new Set([
+  ...['L-101', 'L-103', 'L-104', 'L-153', 'L-154', 'L-155', 'L-163'],
+  ...['L-047', 'L-048', 'L-049', 'L-051', 'L-053', 'L-054', 'L-055', 'L-056'],
+]);
+/** 発言が、その人の考えを言ったものか。あなたの発言は、投票先を言ったかで見る（疑い・庇いは盤面で分かる）。 */
+const givesOpinion = ({ facts, utterance: u }: Heard): boolean =>
+  u
+    ? OPINION_CATEGORIES.has(u.line.utterance) || OPINION_SETS.has(u.line.setId)
+    : facts.some((f) => f.kind === 'voteDeclare');
+
 /** 話しかけた相手。返事と反応は言われた相手、質問とあなたへの反応は名前を出した人。 */
 export function addresseeOf(intent: CpuIntent, set: CpuLineSet, line: ChosenLine): PlayerId | undefined {
   if (intent.reply) return intent.reply.from;
@@ -188,6 +210,7 @@ export function emptyMemory(day: number, before?: TalkMemory): TalkMemory {
     used: before?.used ?? new Map(),
     objections: new Map(),
     vouches: before?.vouches ?? new Map(),
+    opined: before?.opined ?? new Set(),
     exchanges: new Map(),
   };
 }
@@ -338,6 +361,7 @@ export function hear(memory: TalkMemory, heard: Heard): TalkMemory {
     used,
     objections,
     vouches,
+    opined: givesOpinion(heard) ? new Set(memory.opined).add(speaker) : memory.opined,
     exchanges,
   };
 }

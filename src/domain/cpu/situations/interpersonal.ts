@@ -6,6 +6,7 @@ import {
   claimantsOf,
   claimedRole,
   evidenceOf,
+  hasOpined,
   isPending,
   isQuiet,
   relationsToday,
@@ -175,10 +176,8 @@ export const SUSPECT_JUDGES: Readonly<Record<string, Judge>> = {
   'L-084': (s) => {
     const t = target(s);
     if (t === undefined) return null;
-    const st = s.board.stats[t];
-    return st && st.talks >= 2 && !s.board.relations.some((r) => r.from === t && r.type === 'suspect')
-      ? yes(0.55)
-      : null;
+    // 話してはいるが、だれが怪しいか・だれを信じるかなどを、まだ一度も言っていない人だけ
+    return (s.board.stats[t]?.talks ?? 0) >= 2 && !hasOpined(s, t) ? yes(0.55) : null;
   },
   'L-085': (s) => {
     const t = target(s);

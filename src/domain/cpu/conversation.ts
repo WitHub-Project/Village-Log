@@ -16,6 +16,8 @@ export interface Conversation {
   readonly asked: ReadonlyMap<PlayerId, number>;
   /** 今日、CPU が話したカテゴリの回数。 */
   readonly categories: ReadonlyMap<CpuLineCategory, number>;
+  /** 自分の考え（だれを信じる・考察・投票先など）を言ったことがある人。日をまたいでも覚えている（疑いと庇いは盤面にも残る）。 */
+  readonly opined: ReadonlySet<PlayerId>;
 }
 
 export const EMPTY_CONVERSATION: Conversation = {
@@ -24,6 +26,7 @@ export const EMPTY_CONVERSATION: Conversation = {
   pending: new Set(),
   asked: new Map(),
   categories: new Map(),
+  opined: new Set(),
 };
 
 export const bump = <K>(m: ReadonlyMap<K, number>, k: K): Map<K, number> =>

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyFact } from '../board/board';
+import type { CpuLineCategory, UtteranceCategory } from '../content';
 import { boardOf, P } from '../test-support/builders';
 import { talkInput, talkSets } from '../test-support/talk';
 import { factId, type Fact, type PlayerId, type RelationType } from '../types';
@@ -272,6 +273,31 @@ describe('聞いたことの記憶', () => {
     const black = (by: PlayerId): Fact => ({ kind: 'divine', day: 1, by, target: P.G, result: 'black' });
     expect(heard(m, P.A, [black(P.A)]).vouches.has(P.G)).toBe(false);
     expect(heard(m, P.F, [black(P.F)]).vouches.get(P.G)).toBe(P.A);
+  });
+  it('自分の考えを言った人を、日をまたいで覚えている。多数派に合わせるだけの宣言は数えない（CPU-17）', () => {
+    const says = (m: TalkMemory, setId: string, utterance: UtteranceCategory, category: CpuLineCategory) =>
+      hear(m, {
+        speaker: P.G,
+        facts: [],
+        utterance: {
+          speaker: P.G,
+          intent: { self: P.G, mustSpeak: false, category, utterance },
+          line: { setId, lineId: `${setId}-A`, text: '', mentions: [P.A], utterance },
+          facts: [],
+        },
+      });
+    const m = emptyMemory(1);
+    expect(says(m, 'L-254', 'chat', 'chat').opined.has(P.G)).toBe(false);
+    expect(says(m, 'L-127', 'question', 'question').opined.has(P.G)).toBe(false);
+    expect(says(m, 'L-050', 'voteDeclare', 'voteDeclare').opined.has(P.G)).toBe(false);
+    expect(says(m, 'L-047', 'voteDeclare', 'voteDeclare').opined.has(P.G)).toBe(true);
+    expect(says(m, 'L-155', 'answer', 'answer').opined.has(P.G)).toBe(true);
+    const told = says(m, 'L-202', 'truthAnalysis', 'truthAnalysis');
+    expect(told.opined.has(P.G)).toBe(true);
+    expect(emptyMemory(2, told).opined.has(P.G)).toBe(true);
+    // あなたの発言は文が分からないので、投票先を言ったかで見る
+    expect(heard(m, P.A, [{ kind: 'voteDeclare', day: 1, by: P.A, target: P.G }]).opined.has(P.A)).toBe(true);
+    expect(heard(m, P.A, []).opined.has(P.A)).toBe(false);
   });
   it('次の日は、返していないことを忘れ、使った言い回しだけ覚えている', () => {
     const m = { ...heard(emptyMemory(1), P.A, [rel(P.A, P.H, 'suspect')]), used: new Map([['L-047', 1]]) };

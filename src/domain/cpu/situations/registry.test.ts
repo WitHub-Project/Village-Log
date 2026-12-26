@@ -5,6 +5,7 @@ import { initialKnowledge } from '../../gm/deal';
 import { boardOf, firstPlayers, P, regulationOf } from '../../test-support/builders';
 import { SPEC_FEATURE_MULTIPLIERS as R } from '../../test-support/rules';
 import type { Fact, Knowledge, PlayerId, Role } from '../../types';
+import { EMPTY_CONVERSATION } from '../conversation';
 import type { CpuIntent } from '../intent';
 import { cpuView } from '../view';
 import { roleAllowed } from './helpers';
@@ -138,6 +139,27 @@ describe('状況の候補', () => {
     expect(c).toEqual([{ set: byId.get('L-254'), match: { strength: 0.1 }, fallback: true }]);
     const obj = candidates(G, [], { category: 'object', utterance: 'object', target: H }, { judges: {} });
     expect(obj[0]!.set.id).toBe('L-110');
+  });
+});
+
+describe('「まだ考えを聞いていない」と言ってよい相手（CPU-17）', () => {
+  const talk = (day: number): Fact => ({ kind: 'talk', day, by: H, mentions: [] });
+  const heardOf = (facts: Fact[], opined: PlayerId[] = []) =>
+    candidates(
+      G,
+      [talk(1), talk(1), ...facts],
+      { category: 'suspect', utterance: 'suspect', target: H },
+      { events: { conversation: { ...EMPTY_CONVERSATION, opined: new Set(opined) } } },
+    ).some((c) => c.set.id === 'L-084');
+  it('話してはいるが、考えを言っていない人だけ', () => {
+    expect(heardOf([])).toBe(true);
+    expect(heardOf([], [H])).toBe(false);
+  });
+  it.each([
+    ['疑った', { kind: 'relation', day: 1, from: H, to: A, type: 'suspect' }],
+    ['庇った', { kind: 'relation', day: 1, from: H, to: A, type: 'defend' }],
+  ] as [string, Fact][])('%sことがある人には言わない', (_, fact) => {
+    expect(heardOf([fact])).toBe(false);
   });
 });
 

@@ -58,6 +58,14 @@ export const METRICS: readonly MetricDef[] = [
     'realAgain',
     'lower',
   ),
+  rate(
+    'unheard',
+    '「まだ考えを聞いていない」を、もう考えを言った人に言う',
+    '会話',
+    'unheardWrong',
+    'unheard',
+    'lower',
+  ),
   rate('pileOn', '同じ人への質問の重なり', '会話', 'pileOn', 'questions', 'lower'),
   rate('talk', '1人1ラウンドあたりの発言', '会話', 'lines', 'seatRounds', 'info', 'per'),
   rate('variety', '1戦で使う言い回しの種類', '会話', 'sets', 'games', 'higher', 'per'),
@@ -148,6 +156,20 @@ const RESULT_TALKS: Readonly<Record<string, readonly { at: number; color: Color 
 const CALLS_FAKE = new Set(['L-066', 'L-113', 'L-114', 'L-202', 'L-209']);
 const CALLS_REAL = new Set(['L-104', 'L-155', 'L-201', 'L-204', 'L-205', 'L-206', 'L-207']);
 
+/** 自分の考えを言ったことになるカテゴリと、答え・同意のうち考えを言うセット。 */
+const OPINIONS = new Set([
+  'suspect',
+  'defend',
+  'truthAnalysis',
+  'lineAnalysis',
+  'breakdownAnalysis',
+  'changeOpinion',
+  'voteDeclare',
+]);
+const OPINION_SETS = new Set(['L-104', 'L-153', 'L-154', 'L-155']);
+/** 多数派に合わせるだけの投票宣言は、自分の考えに数えない。 */
+const FOLLOWING_SETS = new Set(['L-050', 'L-234']);
+
 /** 本物だと言うセットのうち、襲撃や霊能結果を理由に挙げるもの（考えが変わったわけが分かる）。 */
 const GIVES_REASON = new Set(['L-204', 'L-205']);
 
@@ -188,6 +210,8 @@ export function createCollector(
   let vouched = new Map<PlayerId, { to: PlayerId; doubted: boolean }>();
   /** ゲームを通して、その人が最後に本物だと言った占い師（偽物だと言ったら消える）。 */
   const believed = new Map<PlayerId, PlayerId>();
+  /** ゲームを通して、自分の考えを言ったことがある人。 */
+  const opined = new Set<PlayerId>();
   let nights = 0;
   /** 食い違いの種類ごとの例。 */
   const examples: string[] = [];
@@ -350,6 +374,16 @@ export function createCollector(
         }
       }
       noteStance(u);
+      const [subject] = u.line.mentions;
+      if (u.line.setId === 'L-084' && subject !== undefined) {
+        inc('unheard');
+        if (opined.has(subject)) inc('unheardWrong');
+      }
+      if (
+        !FOLLOWING_SETS.has(u.line.setId) &&
+        (OPINIONS.has(u.intent.category) || OPINION_SETS.has(u.line.setId))
+      )
+        opined.add(u.speaker);
       if (u.intent.category === 'answer' || u.intent.topic !== undefined) {
         const topic = u.intent.topic;
         if (topic !== undefined) {

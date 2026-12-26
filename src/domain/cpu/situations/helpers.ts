@@ -116,6 +116,11 @@ export function isQuiet(s: SituationInput, p: PlayerId): boolean {
 export const spokeToday = (s: SituationInput, p: PlayerId): boolean =>
   s.events.conversation?.lastTalk.has(p) ?? true;
 
+/** 自分の考え（だれが怪しいか・だれを信じるか・考察・投票先など）を言ったことがあるか。 */
+export const hasOpined = (s: SituationInput, p: PlayerId): boolean =>
+  s.events.conversation?.opined.has(p) === true ||
+  s.board.relations.some((r) => r.from === p && (r.type === 'suspect' || r.type === 'defend'));
+
 /** 質問されて、まだ答えていないか。 */
 export function isPending(s: SituationInput, p: PlayerId): boolean {
   const c = s.events.conversation;
