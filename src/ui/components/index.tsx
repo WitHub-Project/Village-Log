@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ComponentChildren } from 'preact';
+import type { ButtonHTMLAttributes, ComponentChildren, RefObject } from 'preact';
 import { useEffect, useId, useRef } from 'preact/hooks';
 import { Link } from 'wouter-preact';
 import s from './components.module.css';
@@ -75,10 +75,23 @@ export function IconButton({
   );
 }
 
-export function Card({ title, children }: { readonly title?: string; readonly children: ComponentChildren }) {
+export function Card({
+  title,
+  target,
+  children,
+}: {
+  readonly title?: string;
+  /** ほかの画面からここまで送るときの行き先（UX-30）。 */
+  readonly target?: RefObject<HTMLElement>;
+  readonly children: ComponentChildren;
+}) {
   const id = useId();
   return (
-    <section class={s['card']} {...(title ? { 'aria-labelledby': id } : {})}>
+    <section
+      class={s['card']}
+      {...(title ? { 'aria-labelledby': id } : {})}
+      {...(target ? { ref: target, tabIndex: -1 } : {})}
+    >
       {title && (
         <h2 id={id} class={s['cardTitle']}>
           {title}

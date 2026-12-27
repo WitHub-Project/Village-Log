@@ -17,6 +17,9 @@ import s from './screens.module.css';
 export const PRIVACY_NOTICE =
   '音声・発言のログ・推理の結果は、この端末の中だけで扱い、外へ送りません。利用状況を知るため、どの画面が開かれたかだけを Google アナリティクスで数えています（設定で止められます）。';
 
+/** 案内の「設定を開く」から設定を開いたときの印（履歴の状態に入れる。UX-30）。 */
+export const TO_VOICE = 'voice';
+
 /** 「一人で遊ぶ」に添える顔（飾り）。 */
 const FACES = [
   ['alice', 'chatty'],
@@ -111,7 +114,7 @@ export function Home() {
                     {t}
                   </p>
                 ))}
-                <Link href={SETTINGS_TIPS.link.href} class={s['link']}>
+                <Link href={SETTINGS_TIPS.link.href} state={{ to: TO_VOICE }} class={s['link']}>
                   {SETTINGS_TIPS.link.label}
                 </Link>
               </div>

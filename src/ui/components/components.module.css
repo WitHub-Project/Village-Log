@@ -72,6 +72,8 @@
   box-shadow:
     inset 0 1px 0 #e2c27c14,
     var(--shadow);
+  /* ここまで送ったときに、上のヘッダーに隠れないようにする（UX-30） */
+  scroll-margin-top: calc(var(--header-height) + env(safe-area-inset-top, 0px) + var(--space-2));
 }
 .cardTitle {
   margin: 0 0 var(--space-2);

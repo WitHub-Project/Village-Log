@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import {
   deleteAllData,
   deleteModels,
@@ -31,7 +31,7 @@ import {
 import { HAS_CAST_VOICES } from '@app/shared/line-reader';
 import { Button, Card, Dialog, ToastRegion, type ToastItem } from '../components';
 import { CastVoices } from './CastVoices';
-import { PRIVACY_NOTICE } from './Home';
+import { PRIVACY_NOTICE, TO_VOICE } from './Home';
 import { Page } from './Page';
 import { SiteLinks } from './SiteInfo';
 import s from './screens.module.css';
@@ -54,6 +54,14 @@ export function Settings() {
     void versionsInfo().then(setVersions);
   };
   useEffect(reload, []);
+  // ホームの案内の「設定を開く」から来たときは、設定がそろってから「音声入力」まで送る（1回だけ。UX-30）
+  const voiceCard = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (!settings || (history.state as { to?: string } | null)?.to !== TO_VOICE) return;
+    history.replaceState(null, '');
+    voiceCard.current?.scrollIntoView({ block: 'start' });
+    voiceCard.current?.focus({ preventScroll: true });
+  }, [settings]);
 
   const onLevel = (level: UserLevel) => {
     void saveLevel(level).then(() => {
@@ -139,7 +147,7 @@ export function Settings() {
               ))}
             </fieldset>
           </Card>
-          <Card title="音声入力">
+          <Card title="音声入力" target={voiceCard}>
             <label class={s['choice']}>
               <input
                 type="checkbox"

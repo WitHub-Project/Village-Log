@@ -60,12 +60,14 @@
 }
 .versions {
   display: grid;
-  grid-template-columns: max-content 1fr;
+  /* モデルの版は長くて切れ目がない。折り返して、画面の幅を広げない（UX-30） */
+  grid-template-columns: max-content minmax(0, 1fr);
   gap: var(--space-1) var(--space-4);
   margin: 0;
 }
 .versions dd {
   margin: 0;
+  overflow-wrap: anywhere;
   color: var(--color-text-strong);
 }
 .form {

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { SETTINGS_TIPS } from '../../src/app/site/intro';
-import { daysAgo, game, putGames } from './db';
+import { daysAgo, game, putGames, putRecords } from './db';
 import { expectNoA11yViolations } from './fixtures';
 
 test('ホーム: 2つの入口・続きから・過去の対局・役職ガイド・大会での注意（UI-03）', async ({ page }) => {
@@ -115,4 +115,47 @@ test('ホームの設定の案内: 見出しの1行だけを出し、押すと�
   await expect(readout.getByRole('checkbox', { name: /^ソロで CPU のセリフを読み上げる/ })).not.toBeChecked();
   const voice = page.getByRole('region', { name: '音声入力' });
   await expect(voice.getByRole('checkbox', { name: /^音声入力を使う（一人で遊ぶときと/ })).toBeChecked();
+});
+
+/** 端末に音声認識のモデルがあるときの、モデルの版（長くて折り返しにくい）。 */
+const SPEECH_MODEL = { key: 'speechModel', value: 'reazonspeech-k2-v2-int8@291488c+silero-vad-v6.3' };
+
+test('ホームの「設定を開く」は設定の「音声入力」まで送る。下のメニューの「設定」は先頭から（UX-30）', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.goto('/');
+  await expect(page.getByText('まだありません。')).toBeVisible();
+  await putRecords(page, 'settings', [SPEECH_MODEL]);
+  const tips = page.getByRole('region', { name: SETTINGS_TIPS.heading });
+  const voice = page.getByRole('region', { name: '音声入力' });
+  const header = page.getByRole('banner');
+  const fromTips = async () => {
+    await tips.getByText(SETTINGS_TIPS.heading).click();
+    await tips.getByRole('link', { name: '設定を開く' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('設定');
+    await expect(page.getByRole('region', { name: '使っている版' })).toContainText('reazonspeech');
+    // 見出しの枠が、上のヘッダー（56px）のすぐ下に、横にずれずに来る
+    await expect.poll(async () => Math.round((await voice.boundingBox())!.y)).toBe(64);
+    expect(Math.round((await voice.boundingBox())!.x)).toBe(16);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
+    ).toBeLessThanOrEqual(0);
+    await expect(voice).toBeFocused();
+    await expect(page.getByRole('region', { name: '読み上げ' }).getByRole('heading')).toBeInViewport();
+  };
+  await fromTips();
+  // 戻ってもう一度押しても、同じ位置に来る
+  await page.goBack();
+  await fromTips();
+  // 読み込んだばかりのホームからでも同じ
+  await page.goto('/');
+  await page.reload();
+  await fromTips();
+
+  await page.goto('/');
+  await page.getByRole('navigation', { name: 'メニュー' }).getByRole('link', { name: '設定' }).click();
+  await expect(voice).toBeVisible();
+  await expect(header).toBeInViewport();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });
