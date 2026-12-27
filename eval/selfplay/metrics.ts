@@ -6,7 +6,7 @@
 import { activeCos, alivePlayers, applyFact, type Board } from '../../src/domain/board/board';
 import type { CpuBrain } from '../../src/domain/cpu/brain';
 import type { SoloState } from '../../src/domain/gm/engine';
-import type { Winner } from '../../src/domain/rules/victory';
+import { isFinalDay, type Winner } from '../../src/domain/rules/victory';
 import { factId, type Color, type Fact, type PlayerId, type Role } from '../../src/domain/types';
 
 /** 数えた数（名前 → 数）。足し合わせられる形だけを使う。 */
@@ -78,6 +78,14 @@ export const METRICS: readonly MetricDef[] = [
   rate('guardHit', '護衛成功', '戦い方', 'guardHit', 'guards', 'higher'),
   rate('attackRole', '襲撃が本物の占い師か霊能者に', '戦い方', 'attackRole', 'attacks', 'higher'),
   rate('attackMad', '襲撃が狂人に', '戦い方', 'attackMad', 'attacks', 'lower'),
+  rate(
+    'endgame',
+    '最終盤に、人狼が票をまとめれば避けられた、人狼の処刑か決選',
+    '戦い方',
+    'endgameLost',
+    'endgameSavable',
+    'lower',
+  ),
   rate('divineHit', '占いで人狼を当てた割合', '戦い方', 'divineBlack', 'divines', 'higher'),
 ];
 
@@ -436,6 +444,28 @@ export function createCollector(
     return out;
   };
 
+  /**
+   * 人狼以外を処刑すれば人狼陣営が勝つ日の投票。人狼の票を、人狼以外でいちばん票の多い人に集めれば、
+   * その人が単独で最多になれたのに、ならなかった回数（人狼は仲間も、みんなの投票宣言も知っている）。
+   */
+  const observeEndgame = (before: Board, facts: readonly Fact[]) => {
+    const votes = facts.filter((f) => f.kind === 'vote' && !f.runoff);
+    if (votes.length === 0) return;
+    const wolf = (p: PlayerId) => roles[p] === 'werewolf';
+    const alive = alivePlayers(before);
+    if (!isFinalDay(alive.length, alive.filter(wolf).length)) return;
+    const most = (list: readonly PlayerId[]) =>
+      Math.max(0, ...[...new Set(list)].map((p) => list.filter((q) => q === p).length));
+    const targets = (by: (p: PlayerId) => boolean, on: (p: PlayerId) => boolean) =>
+      votes.flatMap((v) => (v.kind === 'vote' && by(v.by) && on(v.target) ? [v.target] : []));
+    const human = (p: PlayerId) => !wolf(p);
+    const joined = most(targets(human, human)) + votes.filter((v) => v.kind === 'vote' && wolf(v.by)).length;
+    if (joined <= most(targets(human, wolf))) return;
+    inc('endgameSavable');
+    const any = () => true;
+    if (most(targets(any, wolf)) >= most(targets(any, human))) inc('endgameLost');
+  };
+
   return {
     counts: c,
     examples,
@@ -455,6 +485,7 @@ export function createCollector(
       }
       if (said.length > 0 || facts.some((f) => f.kind === 'talk'))
         observeTalk(before, said, said[0]?.round ?? after.round);
+      observeEndgame(before, facts);
       const whites = facts.some((f) => f.kind === 'vote') ? publicWhites(before) : new Set<PlayerId>();
       for (const f of facts) {
         if (

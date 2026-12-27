@@ -10,7 +10,7 @@ import {
   type Regulation,
   type Role,
 } from '../types';
-import { remainingExecutions } from '../rules/victory';
+import { isFinalDay, remainingExecutions } from '../rules/victory';
 import { profileOf } from './difficulty';
 import { temperamentOf, type Temperament } from './temperament';
 import type { CpuView } from './view';
@@ -103,6 +103,34 @@ function keepDeclared(
 }
 
 /**
+ * 人狼以外を処刑すれば勝てる日に、人狼が票をまとめる相手（CPU-17）。人狼は仲間とみんなの宣言を知っているので、
+ * 人狼以外でいちばん票の多い人に全員で入れれば、人狼より票が多くなるかを数える。足りないとき・もう2票以上離れているときは undefined。
+ * 人狼どうしで同じ人になるように、並んだら怪しく見えている人、次に席の順で決める。
+ */
+function closingVote(
+  ctx: PolicyContext,
+  ballots: readonly Ballot[],
+  pool: readonly PlayerId[],
+): PlayerId | undefined {
+  const alive = alivePlayers(ctx.board);
+  const wolves = new Set([ctx.view.self, ...mates(ctx)].filter((p) => alive.includes(p)));
+  if (!isFinalDay(alive.length, wolves.size)) return undefined;
+  const count = (list: readonly Ballot[], p: PlayerId) => list.filter((b) => b.target === p).length;
+  const most = (list: readonly Ballot[], of: readonly PlayerId[]) =>
+    Math.max(0, ...of.map((p) => count(list, p)));
+  const rivals = alive.filter((p) => !wolves.has(p) && pool.includes(p));
+  // 1票差だと、宣言を変える人がいればひっくり返る
+  if (most(ballots, rivals) > most(ballots, [...wolves]) + 1) return undefined;
+  const theirs = ballots.filter((b) => !wolves.has(b.by));
+  const top = most(theirs, rivals);
+  if (top === 0 || top + wolves.size <= most(theirs, [...wolves])) return undefined;
+  const cover = ctx.view.cover.result.wolf;
+  return rivals
+    .filter((p) => count(theirs, p) === top)
+    .reduce((a, b) => ((cover[b] ?? 0) > (cover[a] ?? 0) + EPS ? b : a));
+}
+
+/**
  * 投票先（仕様 6.4）。村人陣営は人狼度が最も高い人（占い師は自分の黒先を優先）。
  * 人狼は仲間以外で村人から見て人狼度が高い人。ただし仲間が吊られる流れなら多数派に合わせる。狂人は村人らしい人。
  * ballots はその日にすでに出た宣言や票（流れを読むのに使う）。
@@ -120,6 +148,10 @@ export function chooseVote(
   const cover = ctx.view.cover.result.wolf;
   const profile = profileOf(ctx.difficulty);
   const declared = ballots.find((b) => b.by === ctx.view.self)?.target;
+  if (role === 'werewolf' && profile.wolvesCloseOut) {
+    const closing = closingVote(ctx, ballots, pool);
+    if (closing !== undefined) return closing;
+  }
   // 騙りの占い師は、自分が黒と言った人に入れる（入れないと偽物だと見抜かれる。初級の騙りは気にしない。ADR 0024）
   if ((role === 'werewolf' || role === 'madman') && profile.fakersStayTrue) {
     const mine = myReported(ctx, 'black').filter((p) => pool.includes(p) && !mates(ctx).has(p));

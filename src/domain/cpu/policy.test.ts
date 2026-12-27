@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { Difficulty } from '../content';
 import { initialKnowledge } from '../gm/deal';
 import { boardOf, firstPlayers, P, regulationOf } from '../test-support/builders';
 import { testRng } from '../test-support/rng';
@@ -113,6 +114,60 @@ describe('投票（役職×場面）', () => {
     ];
     expect(chooseVote(ctx(E, seerCo), [mine, ...others, ...against(3)])).toBe(H);
     expect(chooseVote(ctx(E, seerCo), [mine, ...others, ...against(4)])).toBe(D);
+  });
+  describe('人狼以外を処刑すれば勝てる日の人狼（CPU-17）', () => {
+    // 生きているのは D E（人狼）と F G H I
+    const dead: Fact[] = [
+      { kind: 'attack', day: 2, target: A },
+      { kind: 'execute', day: 1, target: B },
+      { kind: 'attack', day: 2, target: C },
+    ];
+    const ballots = (...list: [PlayerId, PlayerId][]) => list.map(([by, target]) => ({ by, target }));
+    const vote = (self: PlayerId, list: [PlayerId, PlayerId][], difficulty: Difficulty = 'hard') =>
+      chooseVote({ ...ctx(self, dead), difficulty }, ballots(...list));
+    const close: [PlayerId, PlayerId][] = [
+      [G, D],
+      [H, D],
+      [F, I],
+    ];
+    it('仲間より票が多くなるなら、宣言と違っても、人狼以外でいちばん票の多い人にまとめる', () => {
+      expect(vote(D, close)).toBe(I);
+      expect(vote(E, close)).toBe(I);
+      expect(vote(E, [...close, [E, H]])).toBe(I);
+      expect(vote(E, [...close, [E, H]], 'normal')).toBe(I);
+    });
+    it('並んだら、人狼どうしで同じ人を選ぶ', () => {
+      const tied: [PlayerId, PlayerId][] = [
+        [G, D],
+        [H, I],
+        [F, H],
+        [I, D],
+      ];
+      expect(vote(D, tied)).toBe(vote(E, tied));
+      expect([H, I]).toContain(vote(E, tied));
+    });
+    it('もう人狼以外が2票離して最多なら宣言を守り、まとめても足りなければ今までどおり', () => {
+      const ahead: [PlayerId, PlayerId][] = [
+        [F, I],
+        [G, I],
+        [E, H],
+      ];
+      expect(vote(E, ahead)).toBe(H);
+      expect(vote(E, [...ahead, [H, D]])).toBe(I);
+      expect(
+        vote(E, [
+          [G, D],
+          [H, D],
+          [I, D],
+          [F, G],
+        ]),
+      ).toBe(D);
+    });
+    it('初級と、まだ続く日はまとめない', () => {
+      expect(vote(E, [...close, [E, H]], 'easy')).not.toBe(D);
+      const early = chooseVote({ ...ctx(E, []), difficulty: 'hard' }, ballots(...close, [E, H]));
+      expect(early).toBe(H);
+    });
   });
   it('狂人: 村人らしい人', () => {
     const c = ctx(F, seerCo);

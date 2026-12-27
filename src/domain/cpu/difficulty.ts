@@ -25,6 +25,8 @@ export interface DifficultyProfile {
   readonly wolfVoteCap: number;
   /** 人狼が投票で仲間を守る（仲間を避け、吊られそうな仲間には合わせる）。 */
   readonly wolvesProtectMates: boolean;
+  /** 人狼以外を処刑すれば勝てる日に、人狼どうしで票をまとめる（宣言より優先する）。 */
+  readonly wolvesCloseOut: boolean;
   /** 人狼が襲撃で、仲間を知っている見立てから本物の占い師・霊能者を見分ける（しなければ村人と同じ見立て）。 */
   readonly wolvesReadClaims: boolean;
   /** 騙る人狼が、1ラウンド待って、本物の占い師に対抗が出ていないときだけ名乗る割合。 */
@@ -51,6 +53,7 @@ export const DIFFICULTY_PROFILES: Readonly<Record<Difficulty, DifficultyProfile>
     fakeRateScale: 0.1,
     wolfVoteCap: 0,
     wolvesProtectMates: false,
+    wolvesCloseOut: false,
     wolvesReadClaims: false,
     wolfWaitsToFake: 0,
     fakersStayTrue: false,
@@ -67,6 +70,7 @@ export const DIFFICULTY_PROFILES: Readonly<Record<Difficulty, DifficultyProfile>
     fakeRateScale: 1,
     wolfVoteCap: 0,
     wolvesProtectMates: true,
+    wolvesCloseOut: true,
     wolvesReadClaims: true,
     wolfWaitsToFake: 0.5,
     fakersStayTrue: true,
@@ -83,6 +87,7 @@ export const DIFFICULTY_PROFILES: Readonly<Record<Difficulty, DifficultyProfile>
     fakeRateScale: 1,
     wolfVoteCap: 1,
     wolvesProtectMates: true,
+    wolvesCloseOut: true,
     wolvesReadClaims: true,
     wolfWaitsToFake: 1,
     fakersStayTrue: true,
