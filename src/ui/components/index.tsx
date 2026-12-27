@@ -82,7 +82,7 @@ export function Card({
 }: {
   readonly title?: string;
   /** ほかの画面からここまで送るときの行き先（UX-30）。 */
-  readonly target?: RefObject<HTMLElement>;
+  readonly target?: RefObject<HTMLElement | null>;
   readonly children: ComponentChildren;
 }) {
   const id = useId();
