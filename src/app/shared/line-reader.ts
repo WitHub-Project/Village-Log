@@ -119,6 +119,15 @@ export function castReader(opts: CastReaderOptions): LineReader & { unlock(): vo
     return clip;
   };
 
+  /** 鳴らす。音の出口を作れずに例外になっても、鳴らせなかったことにする（読んでいる途中のまま残さない。UX-31）。 */
+  const play = async (clip: VoiceClip, rate: number): Promise<boolean> => {
+    try {
+      return await output.play(clip, rate);
+    } catch {
+      return false;
+    }
+  };
+
   const run = async () => {
     if (busy || state.value.kind !== 'ready') return;
     busy = true;
@@ -136,7 +145,7 @@ export function castReader(opts: CastReaderOptions): LineReader & { unlock(): vo
       }
       // 読むところのない文などは飛ばす（1つの失敗で、あとのセリフを止めない）
       if (!clip || clip === 'hung' || mine !== round) continue;
-      const played = await output.play(clip, voice.size).catch(() => false);
+      const played = await play(clip, voice.size);
       if (played || mine !== round) continue;
       queue = [queue.at(-1) ?? line];
       state.value = { kind: 'muted' };

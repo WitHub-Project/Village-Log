@@ -165,6 +165,19 @@ describe('CPU のセリフを読む（UX-25）', () => {
     await vi.waitFor(() => expect(t.reader.state.value).toEqual({ kind: 'device' }));
   });
 
+  it('音の出口を作れずに例外になっても、読んでいる途中のまま残さない（UX-31）', async () => {
+    const t = setup();
+    t.loaded();
+    await settle();
+    t.output.play = () => {
+      throw new Error('音の出口を作れない');
+    };
+    t.reader.say('ren', '読めない');
+    await settle();
+    expect(t.reader.speaking()).toBe(false);
+    expect(t.reader.state.value).toEqual({ kind: 'muted' });
+  });
+
   it('用意の間に閉じたら、あとから読まない', async () => {
     const t = setup();
     t.reader.say('ren', '読まない');

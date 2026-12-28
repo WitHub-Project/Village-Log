@@ -102,6 +102,8 @@ export interface SoloScreen {
   readonly busy: boolean;
   /** 議論が自動で進んでいるか（「みんなの話を聞く」で進み、「話を止める」で止まる）。 */
   readonly flowing: boolean;
+  /** 話を進められなかった・時間がかかりすぎている（UX-31）。 */
+  readonly stuck: boolean;
   /** 議論の発言がすべて終わり、次は投票。 */
   readonly talkOver: boolean;
   readonly chat: readonly ChatLine[];
@@ -123,6 +125,8 @@ export interface SoloScreen {
   readonly voice?: {
     readonly seats: readonly SeatModel[];
     readonly recording: boolean;
+    /** 指を離したあと、話した言葉を文字にしている。 */
+    readonly hearing: boolean;
     readonly target: string | null;
     readonly ready: boolean;
     readonly speech: SpeechState;
@@ -162,7 +166,7 @@ export interface SoloPlay {
   voicePrepare(): Promise<void>;
   /** 声で話す欄を出している（マイクを開いておく）。 */
   voiceWake(): void;
-  /** 声で話す欄を閉じた・画面を離れた（マイクを閉じる）。 */
+  /** 声で話す欄を閉じた・画面を離れた（マイクを閉じ、録音の途中ならやめる）。 */
   voiceRest(): void;
   voicePress(): void;
   voiceTarget(target: string | null): void;
@@ -202,6 +206,10 @@ const RELATION_LABEL = {
 
 /** 読み上げが終わるのを待つ上限（終わりを知らせない端末がある）。 */
 const SPEAKING_LIMIT_MS = 15_000;
+/** 話した言葉が文字になるのを、みんなが待つ上限。過ぎたら話を進め、発言は文字になったときに足す（UX-31）。 */
+const HEARING_LIMIT_MS = 8_000;
+/** 次の発言がこれだけ出なければ、止まっているかもしれないと知らせる（UX-31）。 */
+const STUCK_MS = 10_000;
 
 const opening = new Map<string, Promise<OpenResult>>();
 
@@ -401,6 +409,17 @@ const addresseeOf = (v: SoloView, to: string | undefined): { to?: string } =>
     ? {}
     : { to: to === v.you ? 'あなた' : `${v.players.find((p) => p.id === to)?.name ?? ''}さん` };
 
+/** 声で話す欄の様子。 */
+interface VoiceUse {
+  /** 押している間。 */
+  readonly recording: boolean;
+  /** 指を離したあと、文字になるまで。 */
+  readonly hearing: boolean;
+  readonly target: string | null;
+  readonly notice?: string;
+}
+const VOICE_IDLE: VoiceUse = { recording: false, hearing: false, target: null };
+
 function createPlay(opts: {
   db: VillageLogDb;
   session: SoloSession;
@@ -428,11 +447,12 @@ function createPlay(opts: {
     view.value.players.map((p) => p.id),
     'round',
   );
-  const voice = signal<{ recording: boolean; target: string | null; notice?: string }>({
-    recording: false,
-    target: null,
-  });
+  const voice = signal<VoiceUse>(VOICE_IDLE);
+  /** 声が文字になるのを、みんなが待っているか。 */
+  const awaitingVoice = signal(false);
   let starting: Promise<boolean> = Promise.resolve(false);
+  /** 押した回の番号。やめた回の結果は使わない。 */
+  let press = 0;
   const pending = signal<(PendingConfirm & { fact: Fact; confidence: number })[]>([]);
   // 直前のあなたの発言（訂正で取り消す。誰かが話したり進めたりしたら消す）
   const lastMine = signal<
@@ -486,6 +506,7 @@ function createPlay(opts: {
   const visible = signal(document.visibilityState !== 'hidden');
   /** 自動で1つ進めている途中（ボタンは使えるままにする。押した操作はこのあとに並ぶ）。 */
   const stepping = signal(false);
+  const stuck = signal(false);
   let timer: ReturnType<typeof setTimeout> | undefined;
   let nextAt = 0;
   let shownAt = 0;
@@ -501,6 +522,7 @@ function createPlay(opts: {
     view.value.awaiting.kind === 'talk' &&
     !acting.value &&
     !voice.value.recording &&
+    !awaitingVoice.value &&
     pending.value.length === 0;
   const step = () => {
     if (opts.reader?.speaking()) {
@@ -515,14 +537,20 @@ function createPlay(opts: {
       if (!canFlow()) return;
       const over = talkOver(view.value);
       stepping.value = true;
+      const late = setTimeout(() => (stuck.value = true), STUCK_MS);
       try {
         lastMine.value = undefined;
         await session.nextLine();
+        stuck.value = false;
         // 議論が終わったら、投票の前に話す時間を取る
         if (!over && talkOver(view.value)) pause(beforeVote(base));
-      } catch {
+      } catch (e) {
+        // 黙って止めると、固まったように見える（UX-31）
+        console.error('話を進められない', e);
         flowing.value = false;
+        stuck.value = true;
       } finally {
+        clearTimeout(late);
         stepping.value = false;
       }
     });
@@ -531,8 +559,17 @@ function createPlay(opts: {
     clearTimeout(timer);
     if (canFlow() && !stepping.value) timer = setTimeout(step, Math.max(base * 0.3, nextAt - Date.now()));
   });
+  /** 録音をやめる。指を離した知らせが来ないまま残ると、話がずっと進まない（UX-31）。 */
+  const cancelVoice = () => {
+    awaitingVoice.value = false;
+    if (!voice.value.recording) return;
+    press++;
+    voice.value = VOICE_IDLE;
+    void starting.then((ok) => (ok ? opts.speech?.stop() : undefined)).catch(() => undefined);
+  };
   const onVisibility = () => {
     visible.value = document.visibilityState !== 'hidden';
+    if (!visible.value) cancelVoice();
   };
   document.addEventListener('visibilitychange', onVisibility);
 
@@ -655,6 +692,7 @@ function createPlay(opts: {
       awaiting: v.awaiting,
       busy: acting.value || (v.busy && !stepping.value),
       flowing: flowing.value,
+      stuck: stuck.value,
       talkOver: talkOver(v),
       chat: chat.value,
       unreported,
@@ -668,6 +706,7 @@ function createPlay(opts: {
             voice: {
               seats,
               recording: voice.value.recording,
+              hearing: voice.value.hearing,
               target: voice.value.target,
               ready: opts.speech.state.value.kind === 'ready',
               speech: opts.speech.state.value,
@@ -824,21 +863,22 @@ function createPlay(opts: {
     }),
     voicePrepare: () => opts.speech?.prepare() ?? Promise.resolve(),
     voiceWake: () => opts.speech?.wake(),
-    voiceRest: () => opts.speech?.rest(),
+    voiceRest() {
+      cancelVoice();
+      opts.speech?.rest();
+    },
     voicePress() {
       const sp = opts.speech;
-      if (!sp || voice.value.recording) return;
+      if (!sp || voice.value.recording || voice.value.hearing) return;
       // 読み上げの声をマイクが拾わないように止める
       opts.reader?.stop();
-      voice.value = { recording: true, target: null };
+      const mine = ++press;
+      voice.value = { ...VOICE_IDLE, recording: true };
       starting = sp.start().then(
         () => true,
         () => {
-          voice.value = {
-            recording: false,
-            target: null,
-            notice: '音声入力を使えません。文字で入力してください',
-          };
+          if (mine === press)
+            voice.value = { ...VOICE_IDLE, notice: '音声入力を使えません。文字で入力してください' };
           return false;
         },
       );
@@ -849,25 +889,31 @@ function createPlay(opts: {
     async voiceRelease() {
       const sp = opts.speech;
       if (!sp || !voice.value.recording) return;
-      const target = voice.value.target;
-      // 押してすぐ離しても、録音が始まってから止める
-      if (!(await starting)) return;
-      const r = await sp.stop().catch(() => undefined);
-      if (!r) {
-        voice.value = {
-          recording: false,
-          target: null,
-          notice: '音声入力を使えません。文字で入力してください',
-        };
-        return;
+      const mine = press;
+      const { target } = voice.value;
+      voice.value = { ...VOICE_IDLE, hearing: true, target };
+      awaitingVoice.value = true;
+      const limit = setTimeout(() => (awaitingVoice.value = false), HEARING_LIMIT_MS);
+      let text: string | undefined;
+      let notice: string | undefined;
+      try {
+        // 押してすぐ離しても、録音が始まってから止める
+        if (!(await starting)) throw new Error('録音が始まらなかった');
+        const { final } = await sp.stop();
+        if (final && final.confidence >= MISHEAR_BELOW && final.text.trim()) text = final.text;
+        else notice = '聞き取れませんでした';
+      } catch {
+        notice = '音声入力を使えません。文字で入力してください';
+      } finally {
+        clearTimeout(limit);
+        if (mine === press) {
+          voice.value = { ...VOICE_IDLE, target, ...(notice ? { notice } : {}) };
+          awaitingVoice.value = false;
+        }
       }
-      const final = r.final;
-      if (!final || final.confidence < MISHEAR_BELOW || !final.text.trim()) {
-        voice.value = { recording: false, target: null, notice: '聞き取れませんでした' };
-        return;
-      }
-      voice.value = { recording: false, target };
-      await play.sayText(final.text, target ?? undefined);
+      // 文字になる前に投票へ進んでいたら、もう発言できない
+      if (text !== undefined && view.value.awaiting.kind === 'talk')
+        await play.sayText(text, target ?? undefined);
     },
     confirm: act(async (id: string, yes: boolean) => {
       const p = pending.value.find((x) => x.id === id);
@@ -879,6 +925,7 @@ function createPlay(opts: {
       }
     }),
     setFlowing(on) {
+      stuck.value = false;
       flowing.value = on;
     },
     hold(on) {

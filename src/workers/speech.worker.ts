@@ -106,6 +106,10 @@ export const speechApi = {
   async stop(): Promise<StopResult> {
     const e = need();
     const final = await e.stop();
+    if (e instanceof ScriptedSpeechEngine && e.delayMs) {
+      const { delayMs } = e;
+      await new Promise((r) => setTimeout(r, delayMs));
+    }
     const segments = all;
     interim = [];
     all = [];

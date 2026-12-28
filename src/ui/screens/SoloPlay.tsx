@@ -383,12 +383,20 @@ function Board({ play, id }: { readonly play: Play; readonly id: string }) {
                 <section aria-label="音声入力" class={s['voice']} data-voice>
                   {/* 録音中・聞き取れないときの文は説明と同じ場所に出す（行が増え減りすると、押すたびに下端が動く。UX-13） */}
                   <div class={s['voiceHint']}>
-                    <p class={g['muted']} data-off={voice.recording || voice.notice ? 'true' : undefined}>
+                    <p
+                      class={g['muted']}
+                      data-off={voice.recording || voice.hearing || voice.notice ? 'true' : undefined}
+                    >
                       押して話します。人の方へ滑らせると、その人への質問になります。
                     </p>
                     {voice.recording && (
                       <p role="status" class={g['muted']}>
                         端末内で処理中・保存しません
+                      </p>
+                    )}
+                    {voice.hearing && (
+                      <p role="status" class={g['muted']}>
+                        話した言葉を文字にしています…
                       </p>
                     )}
                     {!voice.recording && voice.notice && <p role="alert">{voice.notice}</p>}
@@ -406,7 +414,8 @@ function Board({ play, id }: { readonly play: Play; readonly id: string }) {
                     recording={voice.recording}
                     speaker={voice.target}
                     awaitingSpeaker={false}
-                    voiceOff={!voice.ready || busy}
+                    // 押している途中で止めると、指を離したことが届かない（UX-31）
+                    voiceOff={!voice.recording && (!voice.ready || busy)}
                     onStart={() => play.voicePress()}
                     onSpeaker={(t) => play.voiceTarget(t)}
                     onEnd={() => run(() => play.voiceRelease())}
@@ -470,9 +479,16 @@ function Board({ play, id }: { readonly play: Play; readonly id: string }) {
               </div>
             </section>
           )}
-          {/* CPU がまだ話していない間だけ、始め方を示す。音声入力の間は画面の長さを変えない（UX-13） */}
-          {!screen.flowing && !voice && screen.chat.every((c) => c.you) && (
-            <p class={`${g['muted']} ${g['startHint']}`}>「みんなの話を聞く」で話し合いが始まります</p>
+          {screen.stuck && (
+            <p role="alert" class={g['startHint']}>
+              話が進んでいません。もう一度「みんなの話を聞く」を押しても進まないときは、ページを読み込み直してください。続きから遊べます。
+            </p>
+          )}
+          {/* 話が止まっていて、だれも答えていない間は、始め方を示す（UX-31）。音声入力の間は画面の長さを変えない（UX-13） */}
+          {!screen.flowing && !screen.stuck && !voice && (screen.chat.at(-1)?.you ?? true) && (
+            <p class={`${g['muted']} ${g['startHint']}`}>
+              「みんなの話を聞く」で話し合いが{screen.chat.every((c) => c.you) ? '始まります' : '続きます'}
+            </p>
           )}
           <div class={g['advance']}>
             <Button disabled={busy} onClick={() => run(() => play.toVote())}>

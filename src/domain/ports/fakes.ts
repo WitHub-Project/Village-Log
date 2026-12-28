@@ -75,6 +75,8 @@ export interface ScriptedUtterance {
   readonly segments: readonly SpeechSegment[];
   /** 離したときに確定する文字起こし（聞き取れなければ null）。 */
   readonly final: SpeechSegment | null;
+  /** 離してから文字になるまでの時間（ミリ秒。なければすぐ。待つのは speech Worker）。 */
+  readonly delayMs?: number;
 }
 
 /**
@@ -87,6 +89,8 @@ export class ScriptedSpeechEngine implements SpeechEngine {
   private disposed = false;
   /** 直前の stop() で音声のバッファを捨てたか（テスト用）。 */
   bufferCleared = true;
+  /** 直前の stop() の結果を渡すまでに待つ時間。 */
+  delayMs = 0;
   initOptions: SpeechInitOptions | undefined;
 
   constructor(
@@ -113,6 +117,7 @@ export class ScriptedSpeechEngine implements SpeechEngine {
     const u = this.current;
     this.current = undefined;
     this.bufferCleared = true;
+    this.delayMs = u?.delayMs ?? 0;
     return Promise.resolve(u?.final ?? null);
   }
 
