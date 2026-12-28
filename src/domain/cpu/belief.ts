@@ -25,6 +25,10 @@ export function believesClaim(
   if (board.results.some((r) => r.by === giver && r.target === self && r.result === 'black')) return false;
   const truth = (view.knowledge.role === 'werewolf' ? view.cover : view.truth).claimTruth[role];
   const mine = truth[giver] ?? 0;
+  // ほかの占い師を本物だと言ったなら、五分のうちはそちらの側に立つ
+  const { vouched } = view;
+  if (role === 'seer' && vouched !== undefined && vouched !== giver)
+    if (mine - (truth[vouched] ?? 0) <= UNDECIDED) return false;
   return cos.every((p) => (truth[p] ?? 0) - mine <= UNDECIDED);
 }
 

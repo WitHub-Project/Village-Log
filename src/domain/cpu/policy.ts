@@ -189,10 +189,11 @@ export function chooseVote(
     const choices = split.length ? split : notMates.length ? notMates : pool;
     return argmax(choices, (p) => cover[p] ?? 0, ctx.rng);
   }
+  const stands = (p: PlayerId) => p === ctx.view.vouched || ctx.view.vouchedWhites?.includes(p) === true;
   // 初級の狂人は白い人を狙わず、村人と同じ見立てで入れる
   if (role === 'madman' && profile.madmanTargetsWhites) {
-    // 本物だと言った占い師に入れると、言ったことと合わない
-    const rest = pool.filter((p) => p !== ctx.view.vouched);
+    // 本物だと言った占い師と、その白先に入れると、言ったことと合わない
+    const rest = pool.filter((p) => !stands(p));
     return keepDeclared(ctx, ballots, rest.length ? rest : pool, (p) => -(truth[p] ?? 0));
   }
   const blacks = myBlacks(ctx).filter((p) => pool.includes(p));
@@ -209,8 +210,8 @@ export function chooseVote(
   }
   // 初級は迷ったら投票宣言の多い人に寄せる（あなたの宣言にもついてくる）
   const crowd = (p: PlayerId) =>
-    // 本物だと言った占い師への票には、つられない
-    profile.followCrowd > 0 && ballots.length && p !== ctx.view.vouched
+    // 本物だと言った占い師と、その白先への票には、つられない
+    profile.followCrowd > 0 && ballots.length && !stands(p)
       ? (profile.followCrowd * ballots.filter((b) => b.target === p).length) / ballots.length
       : 0;
   return keepDeclared(ctx, ballots, pool, (p) => (truth[p] ?? 0) + crowd(p));

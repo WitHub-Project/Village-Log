@@ -66,6 +66,14 @@ export const METRICS: readonly MetricDef[] = [
     'unheard',
     'lower',
   ),
+  rate(
+    'againstVouch',
+    '本物だと言った占い師が白を出した人に、投票する',
+    '会話',
+    'againstVouch',
+    'vouchedWhites',
+    'lower',
+  ),
   rate('pileOn', '同じ人への質問の重なり', '会話', 'pileOn', 'questions', 'lower'),
   rate('talk', '1人1ラウンドあたりの発言', '会話', 'lines', 'seatRounds', 'info', 'per'),
   rate('variety', '1戦で使う言い回しの種類', '会話', 'sets', 'games', 'higher', 'per'),
@@ -445,6 +453,31 @@ export function createCollector(
   };
 
   /**
+   * その人が最後に本物だと言った占い師（前の日でもよい）が白を出した、生きている人。本物でないと分かる結果が
+   * 出ていれば（自分に黒・霊能の結果と逆・処刑されて霊能で黒）、考えが変わって当たり前なので数えない。
+   * 白を出された対抗の占い師は、偽物（狂人）として吊ってよいので入れない。
+   */
+  const vouchedWhites = (b: Board, by: PlayerId): PlayerId[] => {
+    const seer = believed.get(by);
+    if (seer === undefined || seer === by) return [];
+    const said = b.results.filter((r) => r.kind === 'divine' && r.by === seer);
+    const refuted = b.results.some(
+      (m) =>
+        m.kind === 'medium' &&
+        ((m.target === seer && m.result === 'black') ||
+          said.some((r) => r.target === m.target && r.result !== m.result)),
+    );
+    if (refuted || said.some((r) => r.target === by && r.result === 'black')) return [];
+    const rival = (p: PlayerId) => activeCos(b, 'seer').some((x) => x.by === p);
+    return said
+      .filter(
+        (r) =>
+          r.result === 'white' && r.target !== by && !rival(r.target) && b.status[r.target]?.alive !== false,
+      )
+      .map((r) => r.target);
+  };
+
+  /**
    * 人狼以外を処刑すれば人狼陣営が勝つ日の投票。人狼の票を、人狼以外でいちばん票の多い人に集めれば、
    * その人が単独で最多になれたのに、ならなかった回数（人狼は仲間も、みんなの投票宣言も知っている）。
    */
@@ -509,6 +542,14 @@ export function createCollector(
           if (living.length > 0) {
             inc('blackHolders');
             if (!living.some((r) => r.target === f.target)) inc('blackIgnored');
+          }
+          const white = vouchedWhites(before, f.by);
+          if (white.length > 0) {
+            inc('vouchedWhites');
+            if (white.includes(f.target)) {
+              inc('againstVouch');
+              inc(`false:本物だと言った占い師の白先に投票する ${roles[f.by]}`);
+            }
           }
           const real = vouched.get(f.by);
           // 自分に黒を出されたら、考えが変わって当たり前

@@ -1,4 +1,4 @@
-import type { Board } from '../board';
+import { activeCos, type Board } from '../board';
 import type { Difficulty } from '../content';
 import {
   buildTable,
@@ -22,7 +22,9 @@ export interface CpuView {
   /** 本当の見立て（自分の知識すべてで）。 */
   readonly truth: WeighedInference;
   /** 本物だとみんなの前で言った占い師（最後に言った人）。 */
-  readonly vouched?: PlayerId;
+  readonly vouched?: PlayerId | undefined;
+  /** その占い師が白を出した人（言ったことと合わせるため、投票先に選びにくい）。 */
+  readonly vouchedWhites?: readonly PlayerId[] | undefined;
   /** 表向きの見立て（人狼は仲間を知らない村人として。ほかは truth と同じ）。 */
   readonly cover: WeighedInference;
 }
@@ -40,10 +42,34 @@ export interface ViewOptions extends Omit<WeightOptions, 'table' | 'useFeatures'
 }
 
 /**
- * 本物だと言った占い師の、人狼の重みに掛ける数（CPU-17）。言った手前、その人を疑ったり、次の日に別の人を本物だと
+ * 本物だと言った占い師と、その白先の、人狼の重みに掛ける数（CPU-17）。言った手前、その人を疑ったり、次の日に別の人を本物だと
  * 言ったりしにくくなる。黒の結果や確定情報が反対を示せば、それには勝てない。
  */
 export const VOUCHED_FACTOR = 0.2;
+
+/**
+ * 本物だと言った占い師が白を出した人（CPU-17）。本物でないと分かる結果が出ていれば（霊能で黒・結果が霊能と逆・自分に黒）
+ * 空にして、考えを変えられるようにする。白を出された対抗の占い師は、偽物として吊ってよいので入れない。
+ */
+export function whitesOf(
+  board: Board,
+  self: PlayerId | undefined,
+  seer: PlayerId | undefined,
+): readonly PlayerId[] {
+  if (seer === undefined) return [];
+  const said = board.results.filter((r) => r.kind === 'divine' && r.by === seer);
+  const refuted = board.results.some(
+    (m) =>
+      m.kind === 'medium' &&
+      ((m.target === seer && m.result === 'black') ||
+        said.some((r) => r.target === m.target && r.result !== m.result)),
+  );
+  if (refuted || said.some((r) => r.target === self && r.result === 'black')) return [];
+  const rivals = new Set(activeCos(board, 'seer').map((c) => c.by));
+  return said
+    .filter((r) => r.result === 'white' && r.target !== self && !rivals.has(r.target))
+    .map((r) => r.target);
+}
 
 /**
  * CPU の見立てだけで使う、特徴の倍率（ADR 0024）。CPU 同士の自動対戦で、特徴が人狼とそれ以外に付いた割合の比を測り、
@@ -105,18 +131,26 @@ export function cpuView(
   const { vouched } = opts;
   const stance: Record<PlayerId, number> =
     vouched !== undefined ? { [vouched]: Math.log(VOUCHED_FACTOR) } : {};
+  const vouchedWhites = whitesOf(board, knowledge.self, vouched);
+  for (const p of vouchedWhites) stance[p] = Math.log(VOUCHED_FACTOR);
   // 上級はライン分析で補う（怪しい人とラインがある人を怪しむ）
   const weigh = (k: Knowledge) => {
     const base = weighInference(board, k, regulation, { ...weight, extraLogMultipliers: stance });
     if (!profile.useLines) return base;
     const extra = lineExtras(board, base);
-    if (vouched !== undefined) extra[vouched] = (extra[vouched] ?? 0) + stance[vouched]!;
+    for (const [p, x] of Object.entries(stance) as [PlayerId, number][]) extra[p] = (extra[p] ?? 0) + x;
     return weighInference(board, k, regulation, { ...weight, extraLogMultipliers: extra });
   };
   const truth = weigh(knowledge);
   const coverK = coverKnowledge(knowledge);
   const cover = coverK === knowledge ? truth : weigh(coverK);
-  return { self: knowledge.self!, knowledge, truth, cover, ...(vouched !== undefined ? { vouched } : {}) };
+  return {
+    self: knowledge.self!,
+    knowledge,
+    truth,
+    cover,
+    ...(vouched !== undefined ? { vouched, vouchedWhites } : {}),
+  };
 }
 
 /** 全 CPU の見立て（表を1回だけ作って共有する）。 */

@@ -5,7 +5,7 @@ import { boardOf, firstPlayers, regulationOf } from '../test-support/builders';
 import { testRng } from '../test-support/rng';
 import { SPEC_FEATURE_MULTIPLIERS as R } from '../test-support/rules';
 import type { Fact, PlayerId } from '../types';
-import { coverKnowledge, cpuView, cpuViews, settledWeights, UNCONTESTED_FACTOR } from './view';
+import { coverKnowledge, cpuView, cpuViews, settledWeights, UNCONTESTED_FACTOR, whitesOf } from './view';
 
 const nine = regulationOf(
   { werewolf: 2, seer: 1, medium: 1, knight: 1, madman: 1, villager: 3 },
@@ -75,6 +75,43 @@ describe('CPU の見立て', () => {
       const mate = cpuView(b, nine, secrets.knowledge[w2]!, { ...opts, vouched: w1 });
       expect(mate.truth.result.wolf[w1]).toBe(1);
     }
+  });
+  it('本物だと言った占い師の白先も疑いにくくなる。もとの見立ては変えない（CPU-17）', () => {
+    const [target] = players.filter((p) => ![seer, villager, w1].includes(p)) as [PlayerId];
+    const b = boardOf(players, [
+      ...facts,
+      { kind: 'co', day: 1, by: w1, role: 'seer' },
+      { kind: 'divine', day: 1, by: w1, target, result: 'white' },
+    ]);
+    for (const difficulty of ['easy', 'normal', 'hard'] as const) {
+      const opts = { features: R, difficulty };
+      const plain = cpuView(b, nine, secrets.knowledge[villager]!, opts);
+      const v = cpuView(b, nine, secrets.knowledge[villager]!, { ...opts, vouched: w1 });
+      expect(plain.vouchedWhites).toBeUndefined();
+      expect(v.vouchedWhites).toEqual([target]);
+      expect(v.truth.result.wolf[target]!).toBeLessThan(plain.truth.result.wolf[target]! * 0.6);
+      expect(v.truth.base.wolf[target]).toBeCloseTo(plain.truth.base.wolf[target]!, 12);
+    }
+  });
+  it('白先に数えないもの: 自分・対抗の占い師・本物でないと分かった占い師の結果（CPU-17）', () => {
+    const [me, s, rival, x, y] = players as [PlayerId, PlayerId, PlayerId, PlayerId, PlayerId];
+    const white = (target: PlayerId): Fact => ({ kind: 'divine', day: 1, by: s, target, result: 'white' });
+    const said: Fact[] = [
+      { kind: 'co', day: 1, by: s, role: 'seer' },
+      { kind: 'co', day: 1, by: rival, role: 'seer' },
+      ...[me, rival, x].map(white),
+    ];
+    const whites = (...more: Fact[]) => whitesOf(boardOf(players, [...said, ...more]), me, s);
+    expect(whites()).toEqual([x]);
+    expect(whitesOf(boardOf(players, said), me, undefined)).toEqual([]);
+    const medium = (target: PlayerId, result: 'white' | 'black'): Fact[] => [
+      { kind: 'co', day: 2, by: y, role: 'medium' },
+      { kind: 'medium', day: 2, by: y, target, result },
+    ];
+    expect(whites(...medium(s, 'white'))).toEqual([x]);
+    expect(whites(...medium(s, 'black'))).toEqual([]);
+    expect(whites(...medium(rival, 'black'))).toEqual([]);
+    expect(whites({ kind: 'divine', day: 2, by: s, target: me, result: 'black' })).toEqual([]);
   });
   it('初級は特徴を使わない', () => {
     const b = boardOf(players, [

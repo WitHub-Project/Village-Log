@@ -33,9 +33,19 @@ const says = (by: PlayerId, target: PlayerId, result: 'white' | 'black'): Fact =
   result,
 });
 
-function believes(self: PlayerId, giver: PlayerId, facts: Fact[], claimed?: ClaimableRole) {
+function believes(
+  self: PlayerId,
+  giver: PlayerId,
+  facts: Fact[],
+  claimed?: ClaimableRole,
+  vouched?: PlayerId,
+) {
   const board = boardOf(players, [{ kind: 'phase', day: 2, phase: 'day' }, ...facts]);
-  const view = cpuView(board, nine, known[self]!, { features: R, hiddenRoleWeights: HIDDEN });
+  const view = cpuView(board, nine, known[self]!, {
+    features: R,
+    hiddenRoleWeights: HIDDEN,
+    ...(vouched !== undefined ? { vouched } : {}),
+  });
   const trusted = believedResults(view, board, claimed).some((r) => r.by === giver);
   expect(trusted).toBe(believesClaim(view, board, giver, 'seer', claimed));
   return trusted;
@@ -46,6 +56,17 @@ describe('だれの結果を信じて話すか（CPU-17）', () => {
   it('五分に見える2人は、どちらの結果も聞き入れる', () => {
     expect(believes(G, A, rivals)).toBe(true);
     expect(believes(G, F, rivals)).toBe(true);
+  });
+  it('五分でも、片方を本物だと言ったら、もう片方の結果は信じない。偽物だと分かれば別（CPU-17）', () => {
+    expect(believes(G, A, rivals, undefined, A)).toBe(true);
+    expect(believes(G, F, rivals, undefined, A)).toBe(false);
+    const refuted: Fact[] = [
+      ...rivals,
+      { kind: 'execute', day: 1, target: H },
+      { kind: 'co', day: 2, by: B, role: 'medium' },
+      { kind: 'medium', day: 2, by: B, target: H, result: 'white' },
+    ];
+    expect(believes(G, F, refuted, undefined, A)).toBe(true);
   });
   it('占い師を名乗る人は、対抗の結果を信じない（これから名乗るときも。騙りでも）', () => {
     expect(believes(A, F, rivals)).toBe(false);

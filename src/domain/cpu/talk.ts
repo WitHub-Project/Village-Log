@@ -458,6 +458,12 @@ function lazyView(cpu: CpuSeat, make: () => CpuView): CpuView {
     get cover() {
       return get().cover;
     },
+    get vouched() {
+      return get().vouched;
+    },
+    get vouchedWhites() {
+      return get().vouchedWhites;
+    },
   };
 }
 

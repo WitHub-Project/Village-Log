@@ -224,6 +224,8 @@ describe('票の入れ方の違い', () => {
     // 本物だと言った占い師への票には、つられない（CPU-17）
     const c = ctx(G, [], 'easy');
     expect(chooseVote({ ...c, view: { ...c.view, vouched: I } }, ballots)).toBe(H);
+    // その占い師の白先への票にも
+    expect(chooseVote({ ...c, view: { ...c.view, vouchedWhites: [I] } }, ballots)).toBe(H);
   });
 });
 

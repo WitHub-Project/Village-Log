@@ -181,6 +181,8 @@ describe('投票（役職×場面）', () => {
     const said = { ...c, view: { ...c.view, vouched: v } };
     expect(chooseVote(said)).not.toBe(v);
     expect(chooseVote(said, [], [v])).toBe(v);
+    // その占い師の白先にも入れない
+    expect(chooseVote({ ...c, view: { ...c.view, vouchedWhites: [v] } })).not.toBe(v);
   });
   it('決選は候補の中から', () => {
     expect(chooseVote(ctx(G, seerCo), [], [B, C])).toMatch(/^[BC]$/);
