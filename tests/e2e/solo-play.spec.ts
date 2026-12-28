@@ -69,9 +69,9 @@ test('ソロの対戦: 定型ボタン・自由入力・みんなの話を聞く
   await expect(chat(page)).toContainText('レンさんが怪しいと思います');
 
   // 自由入力
-  await page.getByRole('textbox', { name: '自由に発言する' }).fill('タクさんに投票します');
+  await page.getByRole('textbox', { name: '自由に発言する' }).fill('ヤマトさんに投票します');
   await page.getByRole('button', { name: '送る' }).click();
-  await expect(chat(page)).toContainText('タクさんに投票します');
+  await expect(chat(page)).toContainText('ヤマトさんに投票します');
 
   // みんなの話を聞く: CPU が話し続け、「話を止める」で止まる
   const before = await chat(page).getByRole('listitem').count();

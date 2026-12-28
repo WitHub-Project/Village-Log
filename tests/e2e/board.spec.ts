@@ -198,10 +198,10 @@ test('ソロの対戦モードの進行中は人狼度と矛盾を出さず、�
   await expect(page.getByRole('region', { name: 'ライン候補' })).toHaveCount(0);
   await expect(page.getByRole('region', { name: '投票の結果' })).toContainText('まだ投票はありません。');
   const memo = page.getByRole('textbox', { name: 'メモ' });
-  await memo.fill('タクの発言が気になる');
+  await memo.fill('ヤマトの発言が気になる');
   await expectNoA11yViolations(page);
   await page.reload();
-  await expect(page.getByRole('textbox', { name: 'メモ' })).toHaveValue('タクの発言が気になる');
+  await expect(page.getByRole('textbox', { name: 'メモ' })).toHaveValue('ヤマトの発言が気になる');
 
   // 右へスワイプで戻る
   await swipe(page, 200);

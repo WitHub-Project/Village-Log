@@ -1,10 +1,10 @@
 import { signal, type ReadonlySignal } from '@preact/signals';
-import type { SpeechInitResult } from '@domain/ports/witcore';
+import type { SpeechInitResult, SpeechSegment } from '@domain/ports/witcore';
 import type { ScriptedUtterance } from '@domain/ports/fakes';
 import type { PlayerId } from '@domain/types';
 import { callback, createWorkerClient, transfer } from '@workers/client';
 import type { SpeechApi, StopResult } from '@workers/speech.worker';
-import { calledName } from '../shared/names';
+import { calledName, fixHeardNames } from '../shared/names';
 import { openMic, type Mic } from './mic';
 
 /**
@@ -104,6 +104,8 @@ export function openSpeech(opts: OpenSpeechOptions): SpeechInput {
     const { downloadBytes } = await client.api.status();
     set({ kind: 'setup', downloadBytes, lowMemory, ...(error ? { error } : {}) });
   };
+  const names = opts.players.map((p) => p.name);
+  const fixNames = (s: SpeechSegment): SpeechSegment => ({ ...s, text: fixHeardNames(s.text, names) });
   const failed = (e: unknown) => set({ kind: 'failed', error: message(e) });
   const opened: Promise<void> = script
     ? client.api.initScripted(init, script).then((info) => set({ kind: 'ready', info }), failed)
@@ -184,7 +186,8 @@ export function openSpeech(opts: OpenSpeechOptions): SpeechInput {
     },
     async stop() {
       mic?.end(press);
-      return client.api.stop();
+      const r = await client.api.stop();
+      return { ...r, final: r.final && fixNames(r.final), segments: r.segments.map(fixNames) };
     },
     wake() {
       awake = true;

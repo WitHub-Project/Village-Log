@@ -238,9 +238,10 @@ export async function closeSoloPlay(id: string): Promise<void> {
 async function openNow(id: string): Promise<OpenResult> {
   const db = await appDb();
   const gid = id as GameId;
-  const [setup, record] = await Promise.all([
+  const [setup, record, saved] = await Promise.all([
     getSetting<PendingSoloGame | undefined>(db, soloSetupKey(id), undefined),
     db.games.get(gid),
+    db.players.where('gameId').equals(gid).toArray(),
   ]);
   if (record?.status === 'ended') return { kind: 'ended' };
   if (!setup) return { kind: 'missing' };
@@ -251,8 +252,10 @@ async function openNow(id: string): Promise<OpenResult> {
   const rules = contentOf(boot, 'rules');
   const chars = setup.characters.map((c) => characters.find((x) => x.id === c));
   if (chars.some((c) => !c)) return { kind: 'missing' };
-  const names = [setup.nickname ?? 'あなた', ...chars.map((c) => c!.name)];
-  const players = names.map((_, i) => `p${i + 1}` as PlayerId);
+  const roster = [setup.nickname ?? 'あなた', ...chars.map((c) => c!.name)];
+  const players = roster.map((_, i) => `p${i + 1}` as PlayerId);
+  // 途中の対局は、始めたときの名前のまま続ける（あとで CPU の名前を変えても、前の発言と食い違わない。UX-32）
+  const names = roster.map((name, i) => saved.find((p) => p.id === players[i])?.name ?? name);
   const profiles: Record<PlayerId, CpuProfile> = {};
   chars.forEach((c, i) => {
     profiles[players[i + 1]!] = profileOf(c!, personalities);

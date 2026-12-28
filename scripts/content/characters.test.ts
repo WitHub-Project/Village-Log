@@ -19,7 +19,7 @@ describe('キャラクター名簿と肖像（CNT-06）', () => {
     expect(cs.filter((c) => c.gender === 'male')).toHaveLength(6);
     expect(cs.filter((c) => c.gender === 'female')).toHaveLength(6);
     const by = (p: string) => cs.filter((c) => c.personality === p).map((c) => c.name);
-    expect(by('calm')).toEqual(['タク', 'ハル', 'ヒナ']);
+    expect(by('calm')).toEqual(['ヤマト', 'ハル', 'ヒナ']);
     expect(by('bold')).toEqual(['レン', 'ガク', 'ルイ']);
     expect(by('careful')).toEqual(['ソウ', 'ケイ', 'ミオ', 'サヤ']);
     expect(by('chatty')).toEqual(['ユウマ', 'アリス']);

@@ -29,8 +29,8 @@ export function Showcase() {
   const [tab, setTab] = useState('board');
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [chat, setChat] = useState<ChatItem[]>([
-    { id: '1', speaker: 'アリス', text: '占い師COします。タクさんは白でした', personality: 'calm' },
-    { id: '2', speaker: 'サヤ', text: '対抗です。タクさんは黒', personality: 'bold' },
+    { id: '1', speaker: 'アリス', text: '占い師COします。ヤマトさんは白でした', personality: 'calm' },
+    { id: '2', speaker: 'サヤ', text: '対抗です。ヤマトさんは黒', personality: 'bold' },
   ]);
   const n = toasts.length;
   const addToast = () =>
@@ -128,7 +128,7 @@ export function Showcase() {
           </>
         }
       >
-        <p>タクさんに投票しますか？</p>
+        <p>ヤマトさんに投票しますか？</p>
       </Dialog>
       <Sheet open={sheet} title="定型ボタン" onClose={() => setSheet(false)}>
         <Button onClick={() => setSheet(false)}>閉じる</Button>

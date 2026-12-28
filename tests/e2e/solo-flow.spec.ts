@@ -64,14 +64,14 @@ test('質問の相手を選び、内容を書いて聞くと、相手がすぐ�
   await page.getByRole('button', { name: '質問', exact: true }).click();
   const who = page.getByRole('dialog', { name: '誰に質問する？' });
   await expect(who.getByRole('button', { name: 'みんな', exact: true })).toBeVisible();
-  await who.getByRole('button', { name: 'タク' }).click();
+  await who.getByRole('button', { name: 'ヤマト' }).click();
 
-  const sheet = page.getByRole('dialog', { name: 'タクさんへの質問' });
+  const sheet = page.getByRole('dialog', { name: 'ヤマトさんへの質問' });
   await expect(sheet).toBeVisible();
   await expectNoA11yViolations(page);
   // 相手を選び直せる
   await sheet.getByRole('button', { name: '相手を選び直す' }).click();
-  await page.getByRole('dialog', { name: '誰に質問する？' }).getByRole('button', { name: 'タク' }).click();
+  await page.getByRole('dialog', { name: '誰に質問する？' }).getByRole('button', { name: 'ヤマト' }).click();
   await sheet.getByRole('button', { name: '誰に投票する？' }).click();
   const body = sheet.getByRole('textbox', { name: '質問の内容' });
   await expect(body).toHaveValue('誰に投票するつもりですか？');
@@ -79,9 +79,9 @@ test('質問の相手を選び、内容を書いて聞くと、相手がすぐ�
   const before = await items(page).count();
   await sheet.getByRole('button', { name: '質問する' }).click();
 
-  await expect(items(page).nth(before)).toContainText('タクさん、いま誰に投票するつもりですか？');
-  // みんなの話を聞くを押さなくても、タクがすぐ答える（ラウンドは進まない）
-  await expect(items(page).nth(before + 1)).toContainText('タク');
+  await expect(items(page).nth(before)).toContainText('ヤマトさん、いま誰に投票するつもりですか？');
+  // みんなの話を聞くを押さなくても、ヤマトがすぐ答える（ラウンドは進まない）
+  await expect(items(page).nth(before + 1)).toContainText('ヤマト');
   await expect(page.getByRole('region', { name: 'いまの状況' })).toContainText('1/3ラウンド');
   await expect(page.getByRole('button', { name: 'みんなの話を聞く' })).toBeEnabled();
 });
@@ -132,12 +132,23 @@ test('訂正で直前の発言を取り消し、書いた文は入力欄に戻�
   await expect(chat(page)).not.toContainText('ガクさんが怪しい');
 });
 
+test('CPU の名前を変える前に始めた対局は、始めたときの名前のまま続ける（UX-32）', async ({ page }) => {
+  await start(page, 'flow-renamed');
+  const seats = page.getByRole('list', { name: 'プレイヤー' });
+  await expect(seats).toContainText('ヤマト');
+  await putRecords(page, 'players', [{ gameId: 'flow-renamed', id: 'p2', name: 'タク', seat: 1 }]);
+  await page.reload();
+  await expect(seats).toContainText('タク');
+  await expect(seats).not.toContainText('ヤマト');
+  await expect(seats).toContainText('レン');
+});
+
 test('ソロの設定でニックネームを決められる（UX-08）', async ({ page }) => {
   await page.goto('/#/solo/new');
   await page.getByText('くわしい設定').click();
   const nickname = page.getByRole('textbox', { name: 'あなたのニックネーム' });
   await expect(nickname).toHaveValue('');
-  await nickname.fill('タク');
+  await nickname.fill('ヤマト');
   await expect(page.getByRole('alert')).toContainText(
     'ニックネームは CPU のキャラクターと違う名前にしてください',
   );

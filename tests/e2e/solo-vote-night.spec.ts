@@ -44,9 +44,9 @@ test('投票: 生存者から選び、全員の投票先と票数・処刑を発
   await expectNoA11yViolations(page);
   // 選ぶ前は決められない。顔を押しただけでは投票されず、選び直せる（UX-11）
   await expect(page.getByRole('button', { name: '相手を選んでください' })).toBeDisabled();
-  await vote.getByRole('button', { name: 'タク' }).click();
-  await expect(page.getByRole('region', { name: 'タクさんについて' })).toContainText('きょうの発言');
-  await expect(vote.getByRole('button', { name: 'タク' })).toHaveAttribute('aria-pressed', 'true');
+  await vote.getByRole('button', { name: 'ヤマト' }).click();
+  await expect(page.getByRole('region', { name: 'ヤマトさんについて' })).toContainText('きょうの発言');
+  await expect(vote.getByRole('button', { name: 'ヤマト' })).toHaveAttribute('aria-pressed', 'true');
   await expectNoA11yViolations(page);
   // 決める前に議論を読み返せる
   await page.getByRole('button', { name: '議論を読み返す' }).click();
@@ -120,7 +120,7 @@ test('「投票へ」を押し間違えても、投票する前なら「← プ�
   await expect(vote).toBeVisible();
   await expect(status).toContainText('1日目・投票');
   // 顔を選んでいても、決める前なら戻れる
-  await vote.getByRole('button', { name: 'タク' }).click();
+  await vote.getByRole('button', { name: 'ヤマト' }).click();
   const back = page.getByRole('button', { name: '← プレイ画面へ' });
   await expectNoA11yViolations(page);
   await back.click();

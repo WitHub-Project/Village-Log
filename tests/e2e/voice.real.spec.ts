@@ -124,7 +124,7 @@ test('ソロの CPU が一人ずつ違う声で話す。設定で12人の声を�
   await page.goto('/#/settings');
   await page.reload();
   const group = page.getByRole('group', { name: 'CPU の声を試す' });
-  await group.getByRole('button', { name: 'タク' }).click();
+  await group.getByRole('button', { name: 'ヤマト' }).click();
   await expect.poll(async () => (await played(page)).length, { timeout: 20_000 }).toBe(1);
   await expectNoA11yViolations(page);
   await context.setOffline(true);

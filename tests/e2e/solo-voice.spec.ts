@@ -39,7 +39,10 @@ test('ソロで声で話す: スワイプした席の CPU への質問、スワ�
         autoTalk: false,
       },
     },
-    { key: 'e2eSpeechScript', value: [say('あなたはどう思いますか'), say('みんなはどう思う？')] },
+    {
+      key: 'e2eSpeechScript',
+      value: [say('あなたはどう思いますか'), say('みんなはどう思う？'), say('大和さんに投票します')],
+    },
   ]);
   await page.goto(`/#/solo/${id}`);
   await expect(page.getByRole('region', { name: 'いまの状況' })).toContainText('1日目・議論');
@@ -50,9 +53,9 @@ test('ソロで声で話す: スワイプした席の CPU への質問、スワ�
   await panel.scrollIntoViewIfNeeded();
   await expectNoA11yViolations(page);
 
-  // タクの方へ滑らせて質問する
+  // ヤマトの方へ滑らせて質問する
   const c = await mid(page, /押して話す/);
-  const taku = await mid(page, /^タク/);
+  const taku = await mid(page, /^ヤマト/);
   await page.mouse.move(c.x, c.y);
   await page.mouse.down();
   await page.mouse.move(c.x + (taku.x - c.x) * 0.6, c.y + (taku.y - c.y) * 0.6, { steps: 6 });
@@ -63,7 +66,7 @@ test('ソロで声で話す: スワイプした席の CPU への質問、スワ�
   // 画面は盤面へ移らない（座席マップの上のスワイプは画面の切り替えにしない）
   await expect(page).toHaveURL(new RegExp(`#/solo/${id}$`));
   // スワイプした席の人への質問として理解する（確信度が低いので確認を求める）
-  const ask = page.getByRole('group', { name: '確認' }).filter({ hasText: 'タクさんへの質問' });
+  const ask = page.getByRole('group', { name: '確認' }).filter({ hasText: 'ヤマトさんへの質問' });
   await expect(ask).toBeVisible();
   await ask.getByRole('button', { name: 'いいえ' }).click();
   await expect(ask).toHaveCount(0);
@@ -80,4 +83,14 @@ test('ソロで声で話す: スワイプした席の CPU への質問、スワ�
   // 相手のいない発言なので、誰かへの質問の確認は出さない
   await page.waitForTimeout(300);
   await expect(page.getByRole('group', { name: '確認' })).toHaveCount(0);
+
+  // 音声認識が「大和」と書いても、ヤマトさんのこととして出す（UX-32）
+  await expect(panel.getByRole('button', { name: /押して話す/ })).toBeEnabled();
+  const c3 = await mid(page, /押して話す/);
+  await page.mouse.move(c3.x, c3.y);
+  await page.mouse.down();
+  await page.waitForTimeout(100);
+  await page.mouse.up();
+  await expect(chat).toContainText('ヤマトさんに投票します');
+  await expect(chat).not.toContainText('大和');
 });

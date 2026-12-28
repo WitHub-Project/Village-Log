@@ -136,7 +136,7 @@ type Nuance = Partial<Temperament>;
 
 /** 同じ性格でも、キャラの副題（characters.v1.json の subtitle）で少し違う。topics は性格の倍率に掛け、ほかは置き換える。 */
 const NUANCES: Readonly<Record<string, Nuance>> = {
-  // 穏やか: 人を気づかう（タク・ハル）／人に合わせる（ヒナ）
+  // 穏やか: 人を気づかう（ヤマト・ハル）／人に合わせる（ヒナ）
   Gentle: { topics: { defend: 1.4, invite: 1.3 } },
   Mild: {
     topics: { suspect: 0.7, hold: 1.6, proposeProgress: 0.5 },
