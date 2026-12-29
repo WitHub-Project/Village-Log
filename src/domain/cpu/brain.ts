@@ -157,6 +157,7 @@ export function createCpuBrain(opts: CpuBrainOptions): CpuBrain {
   const policy = (ctx: BrainContext, self: PlayerId): PolicyContext => {
     const difficulty = difficultyOf(self);
     const vouched = memory.vouches.get(self);
+    const accused = memory.day === ctx.board.day ? memory.accuses.get(self) : undefined;
     return {
       board: ctx.board,
       regulation: ctx.state.regulation,
@@ -165,6 +166,7 @@ export function createCpuBrain(opts: CpuBrainOptions): CpuBrain {
         settledRoles: settledRoles(ctx.state, ctx.board),
         ...(difficulty ? { difficulty } : {}),
         ...(vouched ? { vouched } : {}),
+        ...(accused ? { accused } : {}),
       }),
       personality: opts.profiles[self]!.params,
       rng: ctx.rng,

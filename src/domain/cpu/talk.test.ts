@@ -274,6 +274,32 @@ describe('聞いたことの記憶', () => {
     expect(heard(m, P.A, [black(P.A)]).vouches.has(P.G)).toBe(false);
     expect(heard(m, P.F, [black(P.F)]).vouches.get(P.G)).toBe(P.A);
   });
+  it('きょう最後に怪しいと言った人を覚えている。庇うか、次の日になったら忘れる（CPU-17）', () => {
+    const m = heard(emptyMemory(1), P.G, [rel(P.G, P.A, 'suspect')]);
+    expect(m.accuses.get(P.G)).toBe(P.A);
+    expect(heard(m, P.G, [rel(P.G, P.F, 'suspect')]).accuses.get(P.G)).toBe(P.F);
+    // ほかの人の発言や、ほかの人を庇ったことでは変わらない
+    expect(heard(m, P.H, [rel(P.H, P.F, 'suspect')]).accuses.get(P.G)).toBe(P.A);
+    expect(heard(m, P.G, [rel(P.G, P.F, 'defend')]).accuses.get(P.G)).toBe(P.A);
+    expect(heard(m, P.G, [rel(P.G, P.A, 'defend')]).accuses.has(P.G)).toBe(false);
+    // 反論を聞いて「言いすぎた」と引っこめたとき（L-169）も忘れる
+    const answers = (setId: string, to: PlayerId) =>
+      hear(m, {
+        speaker: P.G,
+        facts: [],
+        utterance: {
+          speaker: P.G,
+          to,
+          intent: { self: P.G, mustSpeak: false, category: 'answer', utterance: 'answer' },
+          line: { setId, lineId: `${setId}-A`, text: '', mentions: [to], utterance: 'answer' },
+          facts: [],
+        },
+      });
+    expect(answers('L-169', P.A).accuses.has(P.G)).toBe(false);
+    expect(answers('L-169', P.F).accuses.get(P.G)).toBe(P.A);
+    expect(answers('L-170', P.A).accuses.get(P.G)).toBe(P.A);
+    expect(emptyMemory(2, m).accuses.size).toBe(0);
+  });
   it('自分の考えを言った人を、日をまたいで覚えている。多数派に合わせるだけの宣言は数えない（CPU-17）', () => {
     const says = (m: TalkMemory, setId: string, utterance: UtteranceCategory, category: CpuLineCategory) =>
       hear(m, {

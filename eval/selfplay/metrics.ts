@@ -74,6 +74,14 @@ export const METRICS: readonly MetricDef[] = [
     'vouchedWhites',
     'lower',
   ),
+  rate(
+    'suspectDropped',
+    'その日最後に怪しいと言った人と、違う人に投票する',
+    '会話',
+    'suspectDropped',
+    'suspecters',
+    'lower',
+  ),
   rate('pileOn', '同じ人への質問の重なり', '会話', 'pileOn', 'questions', 'lower'),
   rate('talk', '1人1ラウンドあたりの発言', '会話', 'lines', 'seatRounds', 'info', 'per'),
   rate('variety', '1戦で使う言い回しの種類', '会話', 'sets', 'games', 'higher', 'per'),
@@ -224,6 +232,8 @@ export function createCollector(
   let callsReal = new Map<PlayerId, PlayerId>();
   /** きょう本物だと言った占い師（人 → 最後に言った相手と、そのあと疑ったか）。 */
   let vouched = new Map<PlayerId, { to: PlayerId; doubted: boolean }>();
+  /** きょう、その人が最後に怪しいと言った相手（反論を受け入れたり、庇ったりしたら消える）。 */
+  let suspected = new Map<PlayerId, PlayerId>();
   /** ゲームを通して、その人が最後に本物だと言った占い師（偽物だと言ったら消える）。 */
   const believed = new Map<PlayerId, PlayerId>();
   /** ゲームを通して、自分の考えを言ったことがある人。 */
@@ -365,6 +375,7 @@ export function createCollector(
         if (u.line.setId === 'L-169') {
           style(u.speaker, 'concede');
           if (u.to !== undefined) conceded.set(u.speaker, u.to);
+          if (u.to !== undefined && suspected.get(u.speaker) === u.to) suspected.delete(u.speaker);
         }
       }
       const key = `${u.speaker}\u0000${u.line.text}`;
@@ -428,7 +439,11 @@ export function createCollector(
           askedToday.set(f.to, already + 1);
           pending.add(f.to);
         }
-        if (f.kind === 'relation' && f.type === 'suspect') doubt(f.from, f.to);
+        if (f.kind === 'relation' && f.type === 'suspect') {
+          doubt(f.from, f.to);
+          suspected.set(f.from, f.to);
+        } else if (f.kind === 'relation' && f.type === 'defend' && suspected.get(f.from) === f.to)
+          suspected.delete(f.from);
         b = applyFact(b, factId(`m${n++}`), f);
       }
       spokeAt.set(u.speaker, round);
@@ -515,6 +530,7 @@ export function createCollector(
         callsReal = new Map();
         vouched = new Map();
         conceded = new Map();
+        suspected = new Map();
       }
       if (said.length > 0 || facts.some((f) => f.kind === 'talk'))
         observeTalk(before, said, said[0]?.round ?? after.round);
@@ -542,6 +558,11 @@ export function createCollector(
           if (living.length > 0) {
             inc('blackHolders');
             if (!living.some((r) => r.target === f.target)) inc('blackIgnored');
+          }
+          const suspect = suspected.get(f.by);
+          if (suspect !== undefined && before.status[suspect]?.alive !== false) {
+            inc('suspecters');
+            if (suspect !== f.target) inc('suspectDropped');
           }
           const white = vouchedWhites(before, f.by);
           if (white.length > 0) {

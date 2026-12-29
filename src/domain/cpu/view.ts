@@ -39,6 +39,8 @@ export interface ViewOptions extends Omit<WeightOptions, 'table' | 'useFeatures'
   readonly settledRoles?: readonly ClaimableRole[];
   /** 本物だとみんなの前で言った占い師（最後に言った人）。 */
   readonly vouched?: PlayerId;
+  /** きょう最後に怪しいと言った人（引っこめていなければ）。 */
+  readonly accused?: PlayerId;
 }
 
 /**
@@ -46,6 +48,14 @@ export interface ViewOptions extends Omit<WeightOptions, 'table' | 'useFeatures'
  * 言ったりしにくくなる。黒の結果や確定情報が反対を示せば、それには勝てない。
  */
 export const VOUCHED_FACTOR = 0.2;
+
+/**
+ * きょう最後に怪しいと言った人の、人狼の重みに掛ける数（CPU-17）。わずかな差で見立てが入れ替わっただけなら、言ったとおりの
+ * 人に入れる。そのあとに出た結果や発言で大きく変われば、それに従う。
+ * 人狼には掛けない。疑う相手から仲間を外しているので、掛けると人狼の票がそろい、村の票が人狼に入りにくくなった。人狼が
+ * 言ったことと違う人に入れるのは、村の手がかりとして残す。
+ */
+export const ACCUSED_FACTOR = 1.5;
 
 /**
  * 本物だと言った占い師が白を出した人（CPU-17）。本物でないと分かる結果が出ていれば（霊能で黒・結果が霊能と逆・自分に黒）
@@ -133,6 +143,8 @@ export function cpuView(
     vouched !== undefined ? { [vouched]: Math.log(VOUCHED_FACTOR) } : {};
   const vouchedWhites = whitesOf(board, knowledge.self, vouched);
   for (const p of vouchedWhites) stance[p] = Math.log(VOUCHED_FACTOR);
+  if (opts.accused !== undefined && knowledge.role !== 'werewolf')
+    stance[opts.accused] = (stance[opts.accused] ?? 0) + Math.log(ACCUSED_FACTOR);
   // 上級はライン分析で補う（怪しい人とラインがある人を怪しむ）
   const weigh = (k: Knowledge) => {
     const base = weighInference(board, k, regulation, { ...weight, extraLogMultipliers: stance });

@@ -195,6 +195,8 @@ export interface TalkMemory extends Conversation {
   readonly objections: ReadonlyMap<PlayerId, number>;
   /** 人 → 本物だと言った占い師（最後に言った人。日をまたいでも覚えている）。偽物だと言ったら消える。 */
   readonly vouches: ReadonlyMap<PlayerId, PlayerId>;
+  /** 人 → きょう最後に怪しいと言った相手。反論を受け入れたり、庇ったりしたら消える。 */
+  readonly accuses: ReadonlyMap<PlayerId, PlayerId>;
   /** 2人 → きょうの言い合いの数。 */
   readonly exchanges: ReadonlyMap<string, number>;
 }
@@ -211,6 +213,7 @@ export function emptyMemory(day: number, before?: TalkMemory): TalkMemory {
     objections: new Map(),
     vouches: before?.vouches ?? new Map(),
     opined: before?.opined ?? new Set(),
+    accuses: new Map(),
     exchanges: new Map(),
   };
 }
@@ -327,6 +330,13 @@ export function hear(memory: TalkMemory, heard: Heard): TalkMemory {
   for (const f of facts)
     if (f.kind === 'divine' && f.result === 'black' && vouches.get(f.target) === f.by)
       vouches.delete(f.target);
+  const accuses = new Map(memory.accuses);
+  for (const f of facts)
+    if (f.kind === 'relation' && f.type === 'suspect') accuses.set(f.from, f.to);
+    else if (f.kind === 'relation' && f.type === 'defend' && accuses.get(f.from) === f.to)
+      accuses.delete(f.from);
+  // 反論を聞いて引っこめた
+  if (setId === 'L-169' && u?.to !== undefined && accuses.get(speaker) === u.to) accuses.delete(speaker);
   const asked = setId === 'L-279' && u?.to !== undefined ? bump(flow.asked, u.to) : flow.asked;
   if (cue.to !== undefined) exchanges = bump(exchanges, pairOf(speaker, cue.to));
 
@@ -361,6 +371,7 @@ export function hear(memory: TalkMemory, heard: Heard): TalkMemory {
     used,
     objections,
     vouches,
+    accuses,
     opined: givesOpinion(heard) ? new Set(memory.opined).add(speaker) : memory.opined,
     exchanges,
   };
@@ -477,6 +488,7 @@ function contexts(
     if (!ctx) {
       const difficulty = cpu.difficulty ?? input.difficulty;
       const vouched = input.memory.vouches.get(cpu.id);
+      const accused = input.memory.accuses.get(cpu.id);
       ctx = {
         board: input.board,
         regulation: input.regulation,
@@ -485,7 +497,12 @@ function contexts(
             input.board,
             input.regulation,
             cpu.knowledge,
-            { ...input.view, ...(difficulty ? { difficulty } : {}), ...(vouched ? { vouched } : {}) },
+            {
+              ...input.view,
+              ...(difficulty ? { difficulty } : {}),
+              ...(vouched ? { vouched } : {}),
+              ...(accused ? { accused } : {}),
+            },
             (table ??= buildTable(premisesOf(input.board), input.regulation)),
           ),
         ),

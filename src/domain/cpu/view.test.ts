@@ -93,6 +93,25 @@ describe('CPU の見立て', () => {
       expect(v.truth.base.wolf[target]).toBeCloseTo(plain.truth.base.wolf[target]!, 12);
     }
   });
+  it('きょう怪しいと言った人は、少し疑いやすいまま。もとの見立てと確定した白は変えない（CPU-17）', () => {
+    const [target] = players.filter((p) => ![seer, villager, w1].includes(p)) as [PlayerId];
+    const [seen] = secrets.knowledge[seer]!.privateResults;
+    const white = (seen as { target: PlayerId }).target;
+    for (const difficulty of ['easy', 'normal', 'hard'] as const) {
+      const opts = { features: R, difficulty };
+      const plain = cpuView(board, nine, secrets.knowledge[villager]!, opts);
+      const v = cpuView(board, nine, secrets.knowledge[villager]!, { ...opts, accused: target });
+      expect(v.truth.result.wolf[target]!).toBeGreaterThan(plain.truth.result.wolf[target]!);
+      expect(v.truth.result.wolf[target]!).toBeLessThan(plain.truth.result.wolf[target]! * 1.5);
+      expect(v.truth.base.wolf[target]).toBeCloseTo(plain.truth.base.wolf[target]!, 12);
+      // 人狼の見立ては変わらない
+      const wolf = cpuView(board, nine, secrets.knowledge[w2]!, opts);
+      const said = cpuView(board, nine, secrets.knowledge[w2]!, { ...opts, accused: target });
+      expect(said.cover.result.wolf[target]).toBeCloseTo(wolf.cover.result.wolf[target]!, 12);
+      const sure = cpuView(board, nine, secrets.knowledge[seer]!, { ...opts, accused: white });
+      expect(sure.truth.result.wolf[white]).toBe(0);
+    }
+  });
   it('白先に数えないもの: 自分・対抗の占い師・本物でないと分かった占い師の結果（CPU-17）', () => {
     const [me, s, rival, x, y] = players as [PlayerId, PlayerId, PlayerId, PlayerId, PlayerId];
     const white = (target: PlayerId): Fact => ({ kind: 'divine', day: 1, by: s, target, result: 'white' });
