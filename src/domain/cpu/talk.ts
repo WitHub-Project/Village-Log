@@ -195,6 +195,8 @@ export interface TalkMemory extends Conversation {
   readonly objections: ReadonlyMap<PlayerId, number>;
   /** 人 → 本物だと言った占い師（最後に言った人。日をまたいでも覚えている）。偽物だと言ったら消える。 */
   readonly vouches: ReadonlyMap<PlayerId, PlayerId>;
+  /** 人 → 偽物だと言った占い師（日をまたいでも覚えている）。本物だと言ったら消える。 */
+  readonly disowns: ReadonlyMap<PlayerId, ReadonlySet<PlayerId>>;
   /** 人 → きょう最後に怪しいと言った相手。反論を受け入れたり、庇ったりしたら消える。 */
   readonly accuses: ReadonlyMap<PlayerId, PlayerId>;
   /** 2人 → きょうの言い合いの数。 */
@@ -213,6 +215,7 @@ export function emptyMemory(day: number, before?: TalkMemory): TalkMemory {
     objections: new Map(),
     vouches: before?.vouches ?? new Map(),
     opined: before?.opined ?? new Set(),
+    disowns: before?.disowns ?? new Map(),
     accuses: new Map(),
     exchanges: new Map(),
   };
@@ -321,10 +324,17 @@ export function hear(memory: TalkMemory, heard: Heard): TalkMemory {
     }
   }
   const vouches = new Map(memory.vouches);
+  const disowns = new Map(memory.disowns);
   const [who] = u?.line.mentions ?? [];
   if (setId !== undefined && who !== undefined) {
-    if (CALLS_SEER_REAL.has(setId)) vouches.set(speaker, who);
-    else if (CALLS_SEER_FAKE.has(setId) && vouches.get(speaker) === who) vouches.delete(speaker);
+    const fakes = new Set(disowns.get(speaker));
+    if (CALLS_SEER_REAL.has(setId)) {
+      vouches.set(speaker, who);
+      if (fakes.delete(who)) disowns.set(speaker, fakes);
+    } else if (CALLS_SEER_FAKE.has(setId)) {
+      if (vouches.get(speaker) === who) vouches.delete(speaker);
+      disowns.set(speaker, fakes.add(who));
+    }
   }
   // 自分に黒を出した占い師は、もう本物と思わない
   for (const f of facts)
@@ -371,6 +381,7 @@ export function hear(memory: TalkMemory, heard: Heard): TalkMemory {
     used,
     objections,
     vouches,
+    disowns,
     accuses,
     opined: givesOpinion(heard) ? new Set(memory.opined).add(speaker) : memory.opined,
     exchanges,
@@ -489,6 +500,7 @@ function contexts(
       const difficulty = cpu.difficulty ?? input.difficulty;
       const vouched = input.memory.vouches.get(cpu.id);
       const accused = input.memory.accuses.get(cpu.id);
+      const disowned = input.memory.disowns.get(cpu.id);
       ctx = {
         board: input.board,
         regulation: input.regulation,
@@ -502,6 +514,7 @@ function contexts(
               ...(difficulty ? { difficulty } : {}),
               ...(vouched ? { vouched } : {}),
               ...(accused ? { accused } : {}),
+              ...(disowned ? { disowned } : {}),
             },
             (table ??= buildTable(premisesOf(input.board), input.regulation)),
           ),

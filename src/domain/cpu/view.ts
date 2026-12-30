@@ -41,6 +41,8 @@ export interface ViewOptions extends Omit<WeightOptions, 'table' | 'useFeatures'
   readonly vouched?: PlayerId;
   /** きょう最後に怪しいと言った人（引っこめていなければ）。 */
   readonly accused?: PlayerId;
+  /** 偽物だとみんなの前で言った占い師（本物だと言い直していなければ。日をまたいでも残る）。 */
+  readonly disowned?: ReadonlySet<PlayerId>;
 }
 
 /**
@@ -79,6 +81,44 @@ export function whitesOf(
   return said
     .filter((r) => r.result === 'white' && r.target !== self && !rivals.has(r.target))
     .map((r) => r.target);
+}
+
+/**
+ * 偽物だと見た占い師だけが黒を出した人の、人狼の重みに掛ける数（CPU-17）。CPU 同士の対戦では、処刑された占い師の黒先が人狼の割合は、
+ * 生きている人の平均より低かった。黒の分を打ち消すだけ（ほかの人と同じ見立てに戻す）では、言ったことと違う投票が多く残った。
+ */
+export const DISOWNED_FACTOR = 0.2;
+
+/**
+ * 偽物だと見た占い師だけが黒を出した人（CPU-17）。偽物だと見たとは、そう言った・疑った・前の日までに票を入れたこと。
+ * 本物だと言った占い師は入れない。その占い師の結果が霊能と合っていれば、考えを変えられるように数えない。
+ * 占い師を名乗る人は、対抗として吊ってよいので入れない。名乗った占い師が1人だけなら、本物とみて黒を信じる。
+ */
+export function disownedBlacksOf(
+  board: Board,
+  self: PlayerId | undefined,
+  said: ReadonlySet<PlayerId> | undefined,
+  vouched: PlayerId | undefined,
+): readonly PlayerId[] {
+  const seers = new Set(board.cos.filter((c) => c.role === 'seer').map((c) => c.by));
+  if (self === undefined || seers.size < 2) return [];
+  const divined = board.results.filter((r) => r.kind === 'divine');
+  const disowned = (seer: PlayerId) =>
+    seer !== vouched &&
+    seer !== self &&
+    (said?.has(seer) === true ||
+      board.votes.some((v) => v.by === self && v.target === seer && v.day < board.day) ||
+      board.relations.some((r) => r.from === self && r.to === seer && r.type === 'suspect')) &&
+    !divined.some(
+      (r) =>
+        r.by === seer &&
+        board.results.some((m) => m.kind === 'medium' && m.target === r.target && m.result === r.result),
+    );
+  const givers = new Map<PlayerId, PlayerId[]>();
+  for (const r of divined)
+    if (r.result === 'black' && r.target !== self && !seers.has(r.target))
+      givers.set(r.target, [...(givers.get(r.target) ?? []), r.by]);
+  return [...givers].filter(([, by]) => by.every(disowned)).map(([p]) => p);
 }
 
 /**
@@ -143,6 +183,8 @@ export function cpuView(
     vouched !== undefined ? { [vouched]: Math.log(VOUCHED_FACTOR) } : {};
   const vouchedWhites = whitesOf(board, knowledge.self, vouched);
   for (const p of vouchedWhites) stance[p] = Math.log(VOUCHED_FACTOR);
+  for (const p of disownedBlacksOf(board, knowledge.self, opts.disowned, vouched))
+    stance[p] = Math.min(stance[p] ?? 0, Math.log(DISOWNED_FACTOR));
   if (opts.accused !== undefined && knowledge.role !== 'werewolf')
     stance[opts.accused] = (stance[opts.accused] ?? 0) + Math.log(ACCUSED_FACTOR);
   // 上級はライン分析で補う（怪しい人とラインがある人を怪しむ）

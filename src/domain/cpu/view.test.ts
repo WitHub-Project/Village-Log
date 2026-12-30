@@ -5,7 +5,15 @@ import { boardOf, firstPlayers, regulationOf } from '../test-support/builders';
 import { testRng } from '../test-support/rng';
 import { SPEC_FEATURE_MULTIPLIERS as R } from '../test-support/rules';
 import type { Fact, PlayerId } from '../types';
-import { coverKnowledge, cpuView, cpuViews, settledWeights, UNCONTESTED_FACTOR, whitesOf } from './view';
+import {
+  coverKnowledge,
+  cpuView,
+  cpuViews,
+  disownedBlacksOf,
+  settledWeights,
+  UNCONTESTED_FACTOR,
+  whitesOf,
+} from './view';
 
 const nine = regulationOf(
   { werewolf: 2, seer: 1, medium: 1, knight: 1, madman: 1, villager: 3 },
@@ -131,6 +139,56 @@ describe('CPU の見立て', () => {
     expect(whites(...medium(s, 'black'))).toEqual([]);
     expect(whites(...medium(rival, 'black'))).toEqual([]);
     expect(whites({ kind: 'divine', day: 2, by: s, target: me, result: 'black' })).toEqual([]);
+  });
+  it('偽物だと見た占い師だけが黒を出した人は、疑いにくくなる。もとの見立ては変えない（CPU-17）', () => {
+    const [target] = players.filter((p) => ![seer, villager, w1, w2].includes(p)) as [PlayerId];
+    const b = boardOf(players, [
+      { kind: 'co', day: 1, by: seer, role: 'seer' },
+      { kind: 'co', day: 1, by: w1, role: 'seer' },
+      { kind: 'divine', day: 1, by: w1, target, result: 'black' },
+    ]);
+    for (const difficulty of ['easy', 'normal', 'hard'] as const) {
+      const opts = { features: R, difficulty };
+      const plain = cpuView(b, nine, secrets.knowledge[villager]!, opts);
+      const v = cpuView(b, nine, secrets.knowledge[villager]!, { ...opts, disowned: new Set([w1]) });
+      expect(v.truth.result.wolf[target]!).toBeLessThan(plain.truth.result.wolf[target]! * 0.6);
+      expect(v.truth.claimTruth.seer[w1]!).toBeLessThan(plain.truth.claimTruth.seer[w1]!);
+      expect(v.truth.base.wolf[target]).toBeCloseTo(plain.truth.base.wolf[target]!, 12);
+    }
+  });
+  it('偽物だと見た占い師の黒先: 言う・疑う・前の日に票を入れる、のどれでも数える（CPU-17）', () => {
+    const [me, s, rival, x, y] = players as [PlayerId, PlayerId, PlayerId, PlayerId, PlayerId];
+    const co = (by: PlayerId, role: 'seer' | 'medium' = 'seer'): Fact => ({ kind: 'co', day: 1, by, role });
+    const black = (by: PlayerId, target: PlayerId): Fact => ({
+      kind: 'divine',
+      day: 1,
+      by,
+      target,
+      result: 'black',
+    });
+    const said: Fact[] = [co(s), co(rival), ...[me, rival, x].map((p) => black(s, p))];
+    const fake = new Set([s]);
+    const blacks = (more: Fact[], denied?: ReadonlySet<PlayerId>, vouched?: PlayerId) =>
+      disownedBlacksOf(boardOf(players, [...said, ...more]), me, denied, vouched);
+    // 自分と、対抗の占い師は入れない
+    expect(blacks([], fake)).toEqual([x]);
+    expect(blacks([])).toEqual([]);
+    expect(blacks([{ kind: 'relation', day: 1, from: me, to: s, type: 'suspect' }])).toEqual([x]);
+    const vote: Fact = { kind: 'vote', day: 1, by: me, target: s, runoff: false };
+    expect(blacks([vote])).toEqual([]);
+    // 本物だと言い直した、対抗も黒を出した、霊能の結果と合っている
+    expect(blacks([], fake, s)).toEqual([]);
+    expect(blacks([black(rival, x)], fake)).toEqual([]);
+    const medium = (result: 'white' | 'black'): Fact[] => [
+      co(y, 'medium'),
+      { kind: 'medium', day: 2, by: y, target: rival, result },
+    ];
+    expect(blacks(medium('black'), fake)).toEqual([]);
+    expect(blacks(medium('white'), fake)).toEqual([x]);
+    // 前の日に票を入れた占い師
+    expect(blacks([vote, { kind: 'phase', day: 2, phase: 'morning' }])).toEqual([x]);
+    // 名乗った占い師が1人だけなら、黒を信じる
+    expect(disownedBlacksOf(boardOf(players, [co(s), black(s, x)]), me, fake, undefined)).toEqual([]);
   });
   it('初級は特徴を使わない', () => {
     const b = boardOf(players, [
