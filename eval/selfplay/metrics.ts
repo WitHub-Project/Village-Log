@@ -82,6 +82,14 @@ export const METRICS: readonly MetricDef[] = [
     'suspecters',
     'lower',
   ),
+  rate(
+    'disownedBlack',
+    '偽物だと言ったか票を入れた占い師だけが黒を出した人に、投票する',
+    '会話',
+    'disownedBlack',
+    'disownedBlacks',
+    'lower',
+  ),
   rate('pileOn', '同じ人への質問の重なり', '会話', 'pileOn', 'questions', 'lower'),
   rate('talk', '1人1ラウンドあたりの発言', '会話', 'lines', 'seatRounds', 'info', 'per'),
   rate('variety', '1戦で使う言い回しの種類', '会話', 'sets', 'games', 'higher', 'per'),
@@ -236,6 +244,10 @@ export function createCollector(
   let suspected = new Map<PlayerId, PlayerId>();
   /** ゲームを通して、その人が最後に本物だと言った占い師（偽物だと言ったら消える）。 */
   const believed = new Map<PlayerId, PlayerId>();
+  /** ゲームを通して、その人が偽物だと言った・疑った・票を入れた人（本物だと言ったら消える）。 */
+  const disowned = new Map<PlayerId, Set<PlayerId>>();
+  const disown = (by: PlayerId, p: PlayerId) =>
+    disowned.set(by, (disowned.get(by) ?? new Set<PlayerId>()).add(p));
   /** ゲームを通して、自分の考えを言ったことがある人。 */
   const opined = new Set<PlayerId>();
   let nights = 0;
@@ -340,6 +352,7 @@ export function createCollector(
       if (callsReal.get(u.speaker) === t) callsReal.delete(u.speaker);
       doubt(u.speaker, t);
       if (believed.get(u.speaker) === t) believed.delete(u.speaker);
+      disown(u.speaker, t);
     } else if (CALLS_REAL.has(u.line.setId)) {
       callsReal.set(u.speaker, t);
       vouched.set(u.speaker, { to: t, doubted: false });
@@ -349,6 +362,7 @@ export function createCollector(
         if (before !== t) inc('switchReal');
       }
       believed.set(u.speaker, t);
+      disowned.get(u.speaker)?.delete(t);
       callsFake.get(u.speaker)?.delete(t);
     }
   };
@@ -441,6 +455,7 @@ export function createCollector(
         }
         if (f.kind === 'relation' && f.type === 'suspect') {
           doubt(f.from, f.to);
+          disown(f.from, f.to);
           suspected.set(f.from, f.to);
         } else if (f.kind === 'relation' && f.type === 'defend' && suspected.get(f.from) === f.to)
           suspected.delete(f.from);
@@ -490,6 +505,30 @@ export function createCollector(
           r.result === 'white' && r.target !== by && !rival(r.target) && b.status[r.target]?.alive !== false,
       )
       .map((r) => r.target);
+  };
+
+  /**
+   * 偽物だと言ったか票を入れた占い師だけが黒を出した、生きている人。その占い師の結果が霊能と合ったときは、考えが変わって
+   * 当たり前なので数えない。占い師を名乗る人は、対抗として吊ってよいので入れない。名乗った占い師が1人だけなら、本物とみて
+   * 黒を信じてよいので、だれも入れない。
+   */
+  const disownedBlacks = (b: Board, by: PlayerId): PlayerId[] => {
+    const mine = disowned.get(by);
+    const seers = new Set(b.cos.filter((c) => c.role === 'seer').map((c) => c.by));
+    if (!mine || seers.size < 2) return [];
+    const divined = b.results.filter((r) => r.kind === 'divine');
+    const matched = (seer: PlayerId) =>
+      divined.some(
+        (r) =>
+          r.by === seer &&
+          b.results.some((m) => m.kind === 'medium' && m.target === r.target && m.result === r.result),
+      );
+    return alivePlayers(b).filter((p) => {
+      const givers = divined.filter((r) => r.target === p && r.result === 'black').map((r) => r.by);
+      return (
+        p !== by && !seers.has(p) && givers.length > 0 && givers.every((g) => mine.has(g) && !matched(g))
+      );
+    });
   };
 
   /**
@@ -564,6 +603,15 @@ export function createCollector(
             inc('suspecters');
             if (suspect !== f.target) inc('suspectDropped');
           }
+          const black = disownedBlacks(before, f.by);
+          if (black.length > 0) {
+            inc('disownedBlacks');
+            if (black.includes(f.target)) {
+              inc('disownedBlack');
+              inc(`false:偽物だと見た占い師の黒先に投票する ${roles[f.by]}`);
+            }
+          }
+          disown(f.by, f.target);
           const white = vouchedWhites(before, f.by);
           if (white.length > 0) {
             inc('vouchedWhites');

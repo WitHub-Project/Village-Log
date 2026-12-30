@@ -270,6 +270,10 @@ describe('聞いたことの記憶', () => {
     expect(says(m, P.G, 'L-202', P.F).vouches.get(P.G)).toBe(P.A);
     expect(says(m, P.G, 'L-202', P.A).vouches.has(P.G)).toBe(false);
     expect(says(m, P.G, 'L-155', P.F).vouches.get(P.G)).toBe(P.F);
+    // 偽物だと言った占い師も覚えていて、本物だと言い直したら忘れる
+    const fake = says(m, P.G, 'L-202', P.F);
+    expect([...emptyMemory(2, fake).disowns.get(P.G)!]).toEqual([P.F]);
+    expect(says(fake, P.G, 'L-155', P.F).disowns.get(P.G)!.size).toBe(0);
     const black = (by: PlayerId): Fact => ({ kind: 'divine', day: 1, by, target: P.G, result: 'black' });
     expect(heard(m, P.A, [black(P.A)]).vouches.has(P.G)).toBe(false);
     expect(heard(m, P.F, [black(P.F)]).vouches.get(P.G)).toBe(P.A);
