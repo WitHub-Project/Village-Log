@@ -1,6 +1,6 @@
 import { activeCos, type Board, type ResultRecord } from '../board';
 import type { ClaimableRole, PlayerId } from '../types';
-import type { CpuView } from './view';
+import { faceOf, type CpuView } from './view';
 
 /** 本物らしさがいちばん高い人との差がこれ以内なら、どちらとも決めていないので結果を聞き入れる。 */
 const UNDECIDED = 0.05;
@@ -23,7 +23,7 @@ export function believesClaim(
   // 名乗りを取り消した人
   if (!cos.includes(giver) && board.cos.some((c) => c.by === giver && c.role === role)) return false;
   if (board.results.some((r) => r.by === giver && r.target === self && r.result === 'black')) return false;
-  const truth = (view.knowledge.role === 'werewolf' ? view.cover : view.truth).claimTruth[role];
+  const truth = faceOf(view).claimTruth[role];
   const mine = truth[giver] ?? 0;
   // ほかの占い師を本物だと言ったなら、五分のうちはそちらの側に立つ
   const { vouched } = view;

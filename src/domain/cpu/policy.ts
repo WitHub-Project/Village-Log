@@ -194,6 +194,10 @@ export function chooseVote(
   if (role === 'madman' && profile.madmanTargetsWhites) {
     // 本物だと言った占い師と、その白先に入れると、言ったことと合わない
     const rest = pool.filter((p) => !stands(p));
+    // 疑ってみせた人に入れる（怪しい人を疑いながら白い人に入れると、狂人だと分かる）
+    const { mark } = ctx.view;
+    if (mark !== undefined && rest.includes(mark))
+      return declared !== undefined && rest.includes(declared) ? declared : mark;
     return keepDeclared(ctx, ballots, rest.length ? rest : pool, (p) => -(truth[p] ?? 0));
   }
   const blacks = myBlacks(ctx).filter((p) => pool.includes(p));

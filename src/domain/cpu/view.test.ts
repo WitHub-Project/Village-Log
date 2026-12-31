@@ -10,6 +10,7 @@ import {
   cpuView,
   cpuViews,
   disownedBlacksOf,
+  faceOf,
   settledWeights,
   UNCONTESTED_FACTOR,
   whitesOf,
@@ -189,6 +190,41 @@ describe('CPU の見立て', () => {
     expect(blacks([vote, { kind: 'phase', day: 2, phase: 'morning' }])).toEqual([x]);
     // 名乗った占い師が1人だけなら、黒を信じる
     expect(disownedBlacksOf(boardOf(players, [co(s), black(s, x)]), me, fake, undefined)).toEqual([]);
+  });
+  it('狂人は、疑ってみせる人をいちばん怪しいものとして話す。本当の見立ては変えない（CPU-17）', () => {
+    const [mad] = byRole('madman') as [PlayerId];
+    const k = secrets.knowledge[mad]!;
+    const at = (difficulty: 'easy' | 'normal' | 'hard', more: Fact[] = [], accused?: PlayerId) =>
+      cpuView(boardOf(players, [...facts, ...more]), nine, k, {
+        features: R,
+        difficulty,
+        ...(accused !== undefined ? { accused } : {}),
+      });
+    for (const difficulty of ['normal', 'hard'] as const) {
+      const v = at(difficulty);
+      const cover = v.cover.result.wolf;
+      expect(v.mark).toBeDefined();
+      expect(v.mark).not.toBe(mad);
+      for (const p of players) if (p !== v.mark) expect(cover[v.mark!]!).toBeGreaterThan(cover[p]!);
+      expect(faceOf(v)).toBe(v.cover);
+      // きょう怪しいと言った人がいれば、その人のまま
+      expect(at(difficulty, [], villager).mark).toBe(villager);
+      expect(at(difficulty, [], villager).truth.result.wolf[villager]).toBeCloseTo(
+        v.truth.result.wolf[villager]!,
+        12,
+      );
+      // 自分が黒を出した人が先。白を出した人は選ばない
+      const said = (target: PlayerId, result: 'white' | 'black'): Fact[] => [
+        { kind: 'co', day: 1, by: mad, role: 'seer' },
+        { kind: 'divine', day: 1, by: mad, target, result },
+      ];
+      expect(at(difficulty, said(w1, 'black'), villager).mark).toBe(w1);
+      expect(at(difficulty, said(villager, 'white'), villager).mark).not.toBe(villager);
+    }
+    // 初級の狂人は、村人と同じ見立てで話して入れる
+    expect(at('easy').mark).toBeUndefined();
+    const easy = at('easy');
+    expect(easy.cover).toBe(easy.truth);
   });
   it('初級は特徴を使わない', () => {
     const b = boardOf(players, [

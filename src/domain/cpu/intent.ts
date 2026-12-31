@@ -18,6 +18,7 @@ import {
   type PolicyContext,
 } from './policy';
 import type { Topic } from './temperament';
+import { faceOf } from './view';
 
 /**
  * 発言の意図（設計 7.3 の CpuIntent、仕様 6.5。CPU-03・UX-15）。何を言うか・誰に言うかを決める。
@@ -169,7 +170,7 @@ export const reportedBy = (ctx: PolicyContext, color: Color): ReadonlySet<Player
 
 /** 疑うだけの理由があるか（性格のしきい値と、要る根拠の数。信じている占い師・霊能者の黒は、それだけで足りる）。 */
 export function hasGrounds(ctx: PolicyContext, p: PlayerId): boolean {
-  const view = ctx.view.knowledge.role === 'werewolf' ? ctx.view.cover : ctx.view.truth;
+  const view = faceOf(ctx.view);
   return (
     (view.result.wolf[p] ?? 0) >= ctx.personality.suspicionThreshold &&
     ((view.players[p]?.evidence.length ?? 0) >= ctx.personality.minEvidence ||
@@ -179,7 +180,7 @@ export function hasGrounds(ctx: PolicyContext, p: PlayerId): boolean {
 
 /** 疑う相手（性格のしきい値を超え、慎重は根拠が足りる人。人狼は仲間を外す）。 */
 export function suspicionTarget(ctx: PolicyContext): PlayerId | undefined {
-  const view = ctx.view.knowledge.role === 'werewolf' ? ctx.view.cover : ctx.view.truth;
+  const view = faceOf(ctx.view);
   const mates = new Set(ctx.view.knowledge.wolfMates ?? []);
   // 自分で白を出した人は疑わない（結果と話が食い違う。C-06）
   const whites = reportedBy(ctx, 'white');
@@ -298,7 +299,7 @@ const CONCEDE_MARGIN = 0.2;
  * いちばん怪しい人と自分が黒を出した人には引かない（引いたあとに、その人に投票することになるため）。
  */
 export function concedes(ctx: PolicyContext, p: PlayerId): boolean {
-  const { wolf } = (ctx.view.knowledge.role === 'werewolf' ? ctx.view.cover : ctx.view.truth).result;
+  const { wolf } = faceOf(ctx.view).result;
   const w = wolf[p] ?? 0;
   if (reportedBy(ctx, 'black').has(p)) return false;
   if (w < 0.2) return true;
@@ -427,7 +428,7 @@ export function openIntent(ctx: PolicyContext, input: OpenInput): CpuIntent | un
   }
 
   // 人狼は、仲間を知らない村人としての見立てで話す（本当の見立てで話すと、知っているはずのないことが分かってしまう）
-  const seen = ctx.view.knowledge.role === 'werewolf' ? ctx.view.cover : ctx.view.truth;
+  const seen = faceOf(ctx.view);
   const wolfOf = (p: PlayerId) => seen.result.wolf[p] ?? 0;
   // 庇う: 他の人に疑われているが、自分の見立てでは白い人（人狼は仲間を庇うこともある）。自分で黒を出した人は庇わない
   const mates = new Set(ctx.view.knowledge.wolfMates ?? []);

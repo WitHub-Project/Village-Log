@@ -1,4 +1,4 @@
-import { activeCos, type Board } from '../board';
+import { activeCos, isAlive, type Board } from '../board';
 import type { Difficulty } from '../content';
 import {
   buildTable,
@@ -25,9 +25,15 @@ export interface CpuView {
   readonly vouched?: PlayerId | undefined;
   /** その占い師が白を出した人（言ったことと合わせるため、投票先に選びにくい）。 */
   readonly vouchedWhites?: readonly PlayerId[] | undefined;
-  /** 表向きの見立て（人狼は仲間を知らない村人として。ほかは truth と同じ）。 */
+  /** 表向きの見立て（人狼は仲間を知らない村人として。狂人は mark がいちばん怪しいものとして。ほかは truth と同じ）。 */
   readonly cover: WeighedInference;
+  /** 狂人が、疑ってみせて票を入れる人（中級と上級）。 */
+  readonly mark?: PlayerId | undefined;
 }
+
+/** 話すときの見立て。人狼と狂人は、本当の見立てを見せない。 */
+export const faceOf = (view: CpuView): WeighedInference =>
+  view.knowledge.role === 'werewolf' || view.knowledge.role === 'madman' ? view.cover : view.truth;
 
 export interface ViewOptions extends Omit<WeightOptions, 'table' | 'useFeatures'> {
   /** 初級は特徴を使わず確定情報だけで推理する（仕様 6.6）。 */
@@ -161,6 +167,41 @@ export function coverKnowledge(k: Knowledge): Knowledge {
   return { self: k.self, role: 'villager', privateResults: [] };
 }
 
+/** 狂人が疑ってみせる人の、ほかの人との差（オッズの比）。 */
+const MARK_LEAD = 1.5;
+/** これより人狼らしくない人は、みんなから見ても白い。疑ってみせると、狂人だと分かってしまう。 */
+const MARK_FLOOR = 0.05;
+
+/**
+ * 狂人が、疑ってみせて票を入れる人（CPU-17）。自分が黒を出した人、きょう怪しいと言った人、なければ村人らしい人のうち、
+ * 白いと分かっていない人。自分が白を出した人と、本物だと言った占い師とその白先は選ばない。
+ */
+function markOf(
+  board: Board,
+  self: PlayerId,
+  truth: WeighedInference,
+  avoid: ReadonlySet<PlayerId>,
+  accused: PlayerId | undefined,
+): PlayerId | undefined {
+  const wolf = (p: PlayerId) => truth.result.wolf[p] ?? 0;
+  const mine = board.results.filter((r) => r.by === self && r.kind === 'divine');
+  const said = (color: 'white' | 'black') =>
+    new Set(mine.filter((r) => r.result === color).map((r) => r.target));
+  const [whites, blacks] = [said('white'), said('black')];
+  // 同じくらいの人が並んだら、自分の次の席から選ぶ（席の早い人に偏らないように）
+  const at = board.players.indexOf(self);
+  const seats = [...board.players.slice(at + 1), ...board.players.slice(0, at)];
+  const pool = seats.filter((p) => isAlive(board, p) && !avoid.has(p) && !whites.has(p));
+  const black = pool.find((p) => blacks.has(p));
+  if (black !== undefined) return black;
+  if (accused !== undefined && pool.includes(accused)) return accused;
+  const gray = pool.filter((p) => wolf(p) >= MARK_FLOOR && wolf(p) < 1);
+  return gray.reduce<PlayerId | undefined>(
+    (best, p) => (best === undefined || wolf(p) < wolf(best) - 1e-9 ? p : best),
+    undefined,
+  );
+}
+
 /** 1体の見立て。 */
 export function cpuView(
   board: Board,
@@ -185,24 +226,43 @@ export function cpuView(
   for (const p of vouchedWhites) stance[p] = Math.log(VOUCHED_FACTOR);
   for (const p of disownedBlacksOf(board, knowledge.self, opts.disowned, vouched))
     stance[p] = Math.min(stance[p] ?? 0, Math.log(DISOWNED_FACTOR));
-  if (opts.accused !== undefined && knowledge.role !== 'werewolf')
+  if (
+    opts.accused !== undefined &&
+    !(knowledge.role === 'werewolf' || (knowledge.role === 'madman' && profile.madmanTargetsWhites))
+  )
     stance[opts.accused] = (stance[opts.accused] ?? 0) + Math.log(ACCUSED_FACTOR);
   // 上級はライン分析で補う（怪しい人とラインがある人を怪しむ）
-  const weigh = (k: Knowledge) => {
-    const base = weighInference(board, k, regulation, { ...weight, extraLogMultipliers: stance });
+  const weigh = (k: Knowledge, own: Readonly<Record<PlayerId, number>> = stance) => {
+    const base = weighInference(board, k, regulation, { ...weight, extraLogMultipliers: own });
     if (!profile.useLines) return base;
     const extra = lineExtras(board, base);
-    for (const [p, x] of Object.entries(stance) as [PlayerId, number][]) extra[p] = (extra[p] ?? 0) + x;
+    for (const [p, x] of Object.entries(own) as [PlayerId, number][]) extra[p] = (extra[p] ?? 0) + x;
     return weighInference(board, k, regulation, { ...weight, extraLogMultipliers: extra });
   };
   const truth = weigh(knowledge);
   const coverK = coverKnowledge(knowledge);
-  const cover = coverK === knowledge ? truth : weigh(coverK);
+  let cover = coverK === knowledge ? truth : weigh(coverK);
+  let mark: PlayerId | undefined;
+  if (knowledge.role === 'madman' && profile.madmanTargetsWhites) {
+    const avoid = new Set([...(vouched !== undefined ? [vouched] : []), ...vouchedWhites]);
+    mark = markOf(board, knowledge.self!, truth, avoid, opts.accused);
+    if (mark !== undefined) {
+      const { wolf } = truth.result;
+      const odds = (p: PlayerId) => {
+        const w = Math.min(0.99, Math.max(0.01, wolf[p] ?? 0));
+        return w / (1 - w);
+      };
+      const top = Math.max(...board.players.filter((p) => p !== mark && isAlive(board, p)).map(odds));
+      const lift = Math.log((top * MARK_LEAD) / odds(mark));
+      if (lift > 0) cover = weigh(knowledge, { ...stance, [mark]: (stance[mark] ?? 0) + lift });
+    }
+  }
   return {
     self: knowledge.self!,
     knowledge,
     truth,
     cover,
+    ...(mark !== undefined ? { mark } : {}),
     ...(vouched !== undefined ? { vouched, vouchedWhites } : {}),
   };
 }

@@ -3,6 +3,7 @@ import type { LineRoleFilter } from '../../content';
 import type { ClaimableRole, Color, PlayerId, Role } from '../../types';
 import { believedResults, believesClaim } from '../belief';
 import { isQuietNow } from '../conversation';
+import { faceOf } from '../view';
 import type { SituationInput, SituationMatch } from './types';
 
 export const yes = (strength: number, extra: Omit<SituationMatch, 'strength'> = {}): SituationMatch => ({
@@ -63,7 +64,7 @@ export const aliveOthers = (s: SituationInput): PlayerId[] =>
 /** 人狼度の高い順の生きている人（自分と人狼の仲間を除く）。 */
 export function suspects(s: SituationInput): PlayerId[] {
   const mates = new Set(s.view.knowledge.wolfMates ?? []);
-  const view = s.view.knowledge.role === 'werewolf' ? s.view.cover : s.view.truth;
+  const view = faceOf(s.view);
   return aliveOthers(s)
     .filter((p) => !mates.has(p))
     .sort((a, b) => (view.result.wolf[b] ?? 0) - (view.result.wolf[a] ?? 0));
@@ -83,9 +84,8 @@ export function declarationsToday(s: SituationInput): Map<PlayerId, PlayerId> {
   return out;
 }
 
-/** 話すときに使う見立て（人狼は仲間を知らない村人としての見立て）。 */
-export const seen = (s: SituationInput) =>
-  s.view.knowledge.role === 'werewolf' ? s.view.cover : s.view.truth;
+/** 話すときに使う見立て（人狼と狂人は、表向きの見立て）。 */
+export const seen = (s: SituationInput) => faceOf(s.view);
 
 /** 見立ての根拠のうち、ある特徴（なければ undefined）。 */
 export const evidenceOf = (s: SituationInput, p: PlayerId, feature: string) =>

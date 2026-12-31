@@ -38,7 +38,7 @@ import {
   type SituationEvents,
 } from './situations';
 import { reactFactor, temperamentOf, type Temperament } from './temperament';
-import { cpuView, type CpuView, type ViewOptions } from './view';
+import { cpuView, faceOf, type CpuView, type ViewOptions } from './view';
 
 /**
  * 議論の組み立て（仕様 6.5、設計 5.2。UX-15・ADR 0025）。発言は1つずつ進む。
@@ -480,6 +480,9 @@ function lazyView(cpu: CpuSeat, make: () => CpuView): CpuView {
     get cover() {
       return get().cover;
     },
+    get mark() {
+      return get().mark;
+    },
     get vouched() {
       return get().vouched;
     },
@@ -692,7 +695,7 @@ function proposalsOf(input: TalkInput): Proposal[] {
 /** 「最後の人狼は誰だと思うか」への答え（見立てでいちばん怪しい人）。 */
 function openSuspect(ctx: PolicyContext): PlayerId {
   const mates = new Set(ctx.view.knowledge.wolfMates ?? []);
-  const wolf = (ctx.view.knowledge.role === 'werewolf' ? ctx.view.cover : ctx.view.truth).result.wolf;
+  const wolf = faceOf(ctx.view).result.wolf;
   return ctx.board.players
     .filter((p) => p !== ctx.view.self && !mates.has(p) && isAlive(ctx.board, p))
     .reduce((a, b) => ((wolf[b] ?? 0) > (wolf[a] ?? 0) ? b : a));

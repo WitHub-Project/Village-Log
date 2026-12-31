@@ -7,6 +7,7 @@ import { utteranceCategoryOf } from '../utterance/categories';
 import { hasGrounds, reportedBy, type CpuIntent } from './intent';
 import { chooseVote, coversMate, temperOf, type PolicyContext } from './policy';
 import type { Cue } from './situations';
+import { faceOf } from './view';
 
 /**
  * 直前の発言への、ほかの人の反応（UX-15・ADR 0025）。自分に向けられたことへの返事は intent.ts の replyIntent。
@@ -69,7 +70,7 @@ export function reactionIntent(ctx: PolicyContext, cue: Cue, input: ReactionInpu
 
   const mates = new Set(ctx.view.knowledge.wolfMates ?? []);
   const temper = temperOf(ctx);
-  const seen = ctx.view.knowledge.role === 'werewolf' ? ctx.view.cover : ctx.view.truth;
+  const seen = faceOf(ctx.view);
   const wolf = (p: PlayerId) => seen.result.wolf[p] ?? 0;
   // 自分の言った結果と逆のことは言わない
   const [whites, blacks] = [reportedBy(ctx, 'white'), reportedBy(ctx, 'black')];
