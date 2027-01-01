@@ -3,6 +3,9 @@ import type { AudioSource } from '@withub-project/witcore/speech';
 /** 取り込みの Worklet（public/worklets/capture.js）から届くもの。n は押した回の番号。 */
 export type CaptureMessage = { readonly begin: number } | { readonly end: number } | Float32Array;
 
+/** マイクは開いているのに、音が届かない（音がない、またはすべてゼロ）。 */
+export const NO_SOUND = 'マイクの音が届いていません。もう一度押してください';
+
 /** 「end」が届かないとき（マイクが止まったなど）に待つ上限。 */
 export const END_TIMEOUT_MS = 1000;
 
@@ -21,6 +24,7 @@ export class PortAudio implements AudioSource {
   #ended = 0;
   #stopped = 0;
   #onEnd: (() => void) | undefined;
+  #sound = false;
 
   constructor(private readonly timeoutMs = END_TIMEOUT_MS) {}
 
@@ -30,9 +34,15 @@ export class PortAudio implements AudioSource {
     port.onmessage = (e: MessageEvent<CaptureMessage>) => this.#receive(e.data);
   }
 
+  /** この回に、無音（すべてゼロ）でない音が届いたか。 */
+  get sound(): boolean {
+    return this.#sound;
+  }
+
   /** 次に始める回の番号。 */
   expect(n: number): void {
     this.#want = n;
+    this.#sound = false;
   }
 
   start(onFrame: (samples: Float32Array) => void): void {
@@ -78,6 +88,7 @@ export class PortAudio implements AudioSource {
   }
 
   #feed(f: Float32Array): void {
+    this.#sound ||= f.some((x) => x !== 0);
     this.#onFrame?.(f);
     f.fill(0);
   }

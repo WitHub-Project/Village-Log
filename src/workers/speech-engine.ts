@@ -1,6 +1,6 @@
 import * as ort from 'onnxruntime-web/wasm';
 import { loadChibiAsrV2 } from '@withub-project/witcore/chibi/asr-v2';
-import { SileroVad, type AudioSource } from '@withub-project/witcore/speech';
+import { SileroVad, VAD_WINDOW, type AudioSource } from '@withub-project/witcore/speech';
 import type { SpeechEngine } from '@domain/ports/witcore';
 import type { ModelStore } from './model-store';
 import { PressEngine, type PressModels } from './press-engine';
@@ -17,7 +17,10 @@ export async function loadModels(read: ModelStore['read'], hints: readonly strin
   const vad = await SileroVad.create(ort, await read(vadModel));
   const asr = await loadChibiAsrV2({ loadModel: read });
   const options = { words: hints };
-  await asr.transcribe(new Float32Array(16000), options); // 準備運転
+  // 準備運転。動かない端末では、話したあとではなく、ここで分かるようにする
+  await vad.process(new Float32Array(VAD_WINDOW));
+  vad.reset();
+  await asr.transcribe(new Float32Array(16000), options);
   return {
     modelVersion: asr.modelVersion,
     vad,

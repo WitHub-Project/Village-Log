@@ -73,9 +73,7 @@ test('モデルを取って読み込み、押して話した声が発言のロ�
     await page.mouse.down();
     await expect(page.getByText('端末内で処理中・保存しません', { exact: true })).toBeVisible();
     await page.waitForTimeout(holdMs);
-    const released = Date.now();
     await page.mouse.up();
-    return released;
   };
   const log = page.getByRole('list', { name: '発言のログ' });
   // 押す前に開いておく（話し始めが欠けないように）
@@ -91,10 +89,9 @@ test('モデルを取って読み込み、押して話した声が発言のロ�
   await setup.getByRole('button', { name: '音声入力を始める' }).click();
   await expect(talk).toBeEnabled({ timeout: 60_000 });
   expect(models.length).toBe(before);
-  // 無音で区切れる前に離す（離してから文字にするので、待ち時間の目安になる）
-  const released = await speak(2000);
+  // 流す音声は2.8秒の繰り返しで、押した時がどこに当たるかは決まらない。1文がまるごと入る長さだけ押す
+  await speak(4500);
   await expect(log.getByText(/占い師/)).toHaveCount(2, { timeout: 20_000 });
-  console.info(`離してから表示まで: ${Date.now() - released}ms\n${await log.innerText()}`);
   expect(violations).toEqual([]);
 
   // 盤面へ移るとマイクを閉じる

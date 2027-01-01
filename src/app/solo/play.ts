@@ -208,6 +208,8 @@ const RELATION_LABEL = {
 const SPEAKING_LIMIT_MS = 15_000;
 /** 話した言葉が文字になるのを、みんなが待つ上限。過ぎたら話を進め、発言は文字になったときに足す（UX-31）。 */
 const HEARING_LIMIT_MS = 8_000;
+const voiceFailed = (e: unknown) =>
+  `音声入力を使えません（${e instanceof Error ? e.message : String(e)}）。文字で入力してください`;
 /** 次の発言がこれだけ出なければ、止まっているかもしれないと知らせる（UX-31）。 */
 const STUCK_MS = 10_000;
 
@@ -454,6 +456,7 @@ function createPlay(opts: {
   /** 声が文字になるのを、みんなが待っているか。 */
   const awaitingVoice = signal(false);
   let starting: Promise<boolean> = Promise.resolve(false);
+  let startError: unknown;
   /** 押した回の番号。やめた回の結果は使わない。 */
   let press = 0;
   const pending = signal<(PendingConfirm & { fact: Fact; confidence: number })[]>([]);
@@ -879,9 +882,10 @@ function createPlay(opts: {
       voice.value = { ...VOICE_IDLE, recording: true };
       starting = sp.start().then(
         () => true,
-        () => {
-          if (mine === press)
-            voice.value = { ...VOICE_IDLE, notice: '音声入力を使えません。文字で入力してください' };
+        (e: unknown) => {
+          // 離したあとの voiceRelease も、この理由を出す
+          startError = e;
+          if (mine === press) voice.value = { ...VOICE_IDLE, notice: voiceFailed(e) };
           return false;
         },
       );
@@ -901,12 +905,12 @@ function createPlay(opts: {
       let notice: string | undefined;
       try {
         // 押してすぐ離しても、録音が始まってから止める
-        if (!(await starting)) throw new Error('録音が始まらなかった');
+        if (!(await starting)) throw startError;
         const { final } = await sp.stop();
         if (final && final.confidence >= MISHEAR_BELOW && final.text.trim()) text = final.text;
         else notice = '聞き取れませんでした';
-      } catch {
-        notice = '音声入力を使えません。文字で入力してください';
+      } catch (e) {
+        notice = voiceFailed(e);
       } finally {
         clearTimeout(limit);
         if (mine === press) {

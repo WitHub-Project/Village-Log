@@ -3,10 +3,11 @@ import type { SpeechInitResult, SpeechSegment } from '@domain/ports/witcore';
 import type { ScriptedUtterance } from '@domain/ports/fakes';
 import type { PlayerId } from '@domain/types';
 import { callback, createWorkerClient, transfer } from '@workers/client';
+import { NO_SOUND } from '@workers/port-audio';
 import type { SpeechApi, StopResult } from '@workers/speech.worker';
 import { appUpdates } from '../shared/pwa';
 import { calledName, fixHeardCo, fixHeardNames } from '../shared/names';
-import { openMic, type Mic } from './mic';
+import { openAgain, openMic, type Mic } from './mic';
 
 /**
  * 音声入力（REAL-02・REAL-11）。音声入力の画面を開いたときだけ speech Worker を起動し、閉じたら終了する。
@@ -44,6 +45,9 @@ export function speechHints(
     ]),
   ];
 }
+
+/** 準備が済んでから、使われないマイクを閉じるまで。 */
+const IDLE_MIC_MS = 1000;
 
 /** メモリの少ない端末（deviceMemory が 4GB 以下。分からなければ少ないとみなす）。 */
 export const isLowMemory = (deviceMemory: number | undefined): boolean =>
@@ -134,7 +138,7 @@ export function openSpeech(opts: OpenSpeechOptions): SpeechInput {
     mic?.close();
     mic = undefined;
     const before = rests;
-    const m = await (opts.openMic ?? openMic)();
+    const m = await openAgain(opts.openMic ?? openMic);
     // 開いている間に閉じるように言われた（画面を離れた）
     if (isClosed() || rests !== before) {
       m.close();
@@ -162,11 +166,13 @@ export function openSpeech(opts: OpenSpeechOptions): SpeechInput {
     async prepare() {
       await opened;
       if (state.value.kind !== 'setup') return;
+      const { downloadBytes } = state.value;
       set({ kind: 'preparing' });
       try {
-        // 先に許可を求める（断られたら、大きなモデルは取らない）。取っている間はマイクを閉じておく
+        // 先に許可を求める（断られたら、大きなモデルは取らない）。取っている間はマイクを閉じておく。
+        // 取らないときは開いたままにする（iPhone は、閉じてすぐ開き直すと失敗することがある。UX-34）
         await useMic();
-        rest();
+        if (downloadBytes > 0) rest();
         const info = await client.api.prepare(
           init,
           callback((loaded: number, total: number) =>
@@ -174,6 +180,10 @@ export function openSpeech(opts: OpenSpeechOptions): SpeechInput {
           ),
         );
         set({ kind: 'ready', info });
+        // 読み込んでいる間に、声で話す欄を閉じていた
+        setTimeout(() => {
+          if (!awake) rest();
+        }, IDLE_MIC_MS);
       } catch (e) {
         rest();
         // 前の版のアプリだと、もう配っていないモデルを取りに行く。新しい版を取っておく
@@ -197,7 +207,18 @@ export function openSpeech(opts: OpenSpeechOptions): SpeechInput {
     },
     async stop() {
       mic?.end(press);
-      const r = await client.api.stop();
+      let r: StopResult;
+      try {
+        r = await client.api.stop();
+      } catch (e) {
+        // 音が届いていないマイクは、開き直さないと直らない
+        if (message(e) === NO_SOUND) {
+          mic?.close();
+          mic = undefined;
+          warm();
+        }
+        throw e;
+      }
       return { ...r, final: r.final && fixText(r.final), segments: r.segments.map(fixText) };
     },
     wake() {

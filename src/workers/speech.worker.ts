@@ -3,7 +3,7 @@ import type { SpeechEngine, SpeechInitResult, SpeechSegment } from '@domain/port
 import { ScriptedSpeechEngine, type ScriptedUtterance } from '@domain/ports/fakes';
 import { exposeWorkerApi } from './client';
 import { ModelStore, type OnProgress } from './model-store';
-import { PortAudio } from './port-audio';
+import { NO_SOUND, PortAudio } from './port-audio';
 import { speechFiles } from './speech-models';
 
 /**
@@ -15,6 +15,9 @@ import { speechFiles } from './speech-models';
  */
 /** 音声認識のエンジンがない（モデルを一緒に配らないビルド）。 */
 export const SPEECH_UNAVAILABLE = 'この端末で使える音声認識のエンジンがまだありません';
+
+/** これより短く押したときは、音が届かなくても失敗とみなさない。 */
+const NO_SOUND_AFTER_MS = 500;
 
 const HAS_MODELS = import.meta.env['VITE_SPEECH_MODELS'] === '1';
 
@@ -40,6 +43,7 @@ const store = new ModelStore(self.location.origin, speechFiles);
 const audio = new PortAudio();
 let interim: SpeechSegment[] = [];
 let all: SpeechSegment[] = [];
+let pressedAt = 0;
 
 function need(): SpeechEngine {
   if (!engine) throw new Error('speech Worker が初期化されていない（prepare を先に呼ぶ）');
@@ -89,6 +93,7 @@ export const speechApi = {
     interim = [];
     all = [];
     audio.expect(n);
+    pressedAt = performance.now();
     need().start((s) => {
       interim.push(s);
       all.push(s);
@@ -103,7 +108,10 @@ export const speechApi = {
   /** ボタンを離したとき。音声のバッファはエンジンの中で捨てる。 */
   async stop(): Promise<StopResult> {
     const e = need();
+    const heldMs = performance.now() - pressedAt;
     const final = await e.stop();
+    if (!(e instanceof ScriptedSpeechEngine) && !audio.sound && heldMs >= NO_SOUND_AFTER_MS)
+      throw new Error(NO_SOUND);
     if (e instanceof ScriptedSpeechEngine && e.delayMs) {
       const { delayMs } = e;
       await new Promise((r) => setTimeout(r, delayMs));

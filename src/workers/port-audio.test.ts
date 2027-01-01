@@ -66,4 +66,19 @@ describe('PortAudio（REAL-11）', () => {
     audio.start(onFrame);
     expect(got).toEqual([1]);
   });
+  it('無音でない音が届いたかを、回ごとに答える（UX-34）', async () => {
+    const { audio, port, onFrame } = setup();
+    for (const [n, v] of [
+      [1, 0.1],
+      [2, 0],
+    ] as const) {
+      audio.expect(n);
+      audio.start(onFrame);
+      port.postMessage({ begin: n });
+      port.postMessage(frame(v));
+      port.postMessage({ end: n });
+      await audio.stop();
+      expect(audio.sound).toBe(v !== 0);
+    }
+  });
 });
