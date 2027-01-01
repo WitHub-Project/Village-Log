@@ -4,12 +4,12 @@ import type { ScriptedUtterance } from '@domain/ports/fakes';
 import type { PlayerId } from '@domain/types';
 import { callback, createWorkerClient, transfer } from '@workers/client';
 import type { SpeechApi, StopResult } from '@workers/speech.worker';
-import { calledName, fixHeardNames } from '../shared/names';
+import { calledName, fixHeardCo, fixHeardNames } from '../shared/names';
 import { openMic, type Mic } from './mic';
 
 /**
  * 音声入力（REAL-02・REAL-11）。音声入力の画面を開いたときだけ speech Worker を起動し、閉じたら終了する。
- * モデルは大きい（約160MB）ので、開いただけでは取らない。「音声入力を始める」を押したら（prepare）、
+ * モデルは大きい（約31MB）ので、開いただけでは取らない。「音声入力を始める」を押したら（prepare）、
  * マイクの許可を求め、モデルを取って読み込む。その間も手入力で使える（ready になるまで録音のボタンは止める）。
  */
 export const ROLE_HINTS = [
@@ -27,13 +27,18 @@ export const ROLE_HINTS = [
   '護衛',
 ];
 
-/** 認識の補正に使う語（プレイヤー名・読み・役職名。重なりを除く）。 */
+/**
+ * 音声認識に登録する語（プレイヤー名・読み・役職名。重なりを除く）。
+ * 名前は「さん」を付けた形も入れる。短い名前（「ソウ」「サヤ」など）は、その方が正しく書かれる（ADR 0042）。
+ */
 export function speechHints(
   players: readonly { readonly name: string; readonly reading?: string }[],
 ): string[] {
   return [
     ...new Set([
-      ...players.flatMap((p) => [calledName(p.name), ...(p.reading ? [p.reading] : [])]),
+      ...players
+        .flatMap((p) => [calledName(p.name), ...(p.reading ? [p.reading] : [])])
+        .flatMap((name) => [name, `${name}さん`]),
       ...ROLE_HINTS,
     ]),
   ];
@@ -105,7 +110,10 @@ export function openSpeech(opts: OpenSpeechOptions): SpeechInput {
     set({ kind: 'setup', downloadBytes, lowMemory, ...(error ? { error } : {}) });
   };
   const names = opts.players.map((p) => p.name);
-  const fixNames = (s: SpeechSegment): SpeechSegment => ({ ...s, text: fixHeardNames(s.text, names) });
+  const fixText = (s: SpeechSegment): SpeechSegment => ({
+    ...s,
+    text: fixHeardCo(fixHeardNames(s.text, names)),
+  });
   const failed = (e: unknown) => set({ kind: 'failed', error: message(e) });
   const opened: Promise<void> = script
     ? client.api.initScripted(init, script).then((info) => set({ kind: 'ready', info }), failed)
@@ -187,7 +195,7 @@ export function openSpeech(opts: OpenSpeechOptions): SpeechInput {
     async stop() {
       mic?.end(press);
       const r = await client.api.stop();
-      return { ...r, final: r.final && fixNames(r.final), segments: r.segments.map(fixNames) };
+      return { ...r, final: r.final && fixText(r.final), segments: r.segments.map(fixText) };
     },
     wake() {
       awake = true;

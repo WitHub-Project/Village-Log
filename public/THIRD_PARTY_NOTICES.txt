@@ -597,7 +597,7 @@ MIT License
 
 ------------------------------------------------------------------------
 
-chibi-runtime 0.6.0
+chibi-runtime 0.8.0
 License: Apache-2.0
 Homepage: https://github.com/simulacra-inc/chibi-runtime
 
@@ -2014,12 +2014,9 @@ Homepage: https://github.com/molefrog/wouter#readme
 
 ------------------------------------------------------------------------
 
-ReazonSpeech k2 v2（音声認識のモデル）
+chibi-asr-v2（音声認識のモデル）
 License: Apache-2.0
-Source: https://huggingface.co/reazon-research/reazonspeech-k2-v2/resolve/291488c8151be24d7da4bf7af26e533fad96e407/encoder-epoch-99-avg-1.int8.onnx
-Source: https://huggingface.co/reazon-research/reazonspeech-k2-v2/resolve/291488c8151be24d7da4bf7af26e533fad96e407/decoder-epoch-99-avg-1.int8.onnx
-Source: https://huggingface.co/reazon-research/reazonspeech-k2-v2/resolve/291488c8151be24d7da4bf7af26e533fad96e407/joiner-epoch-99-avg-1.int8.onnx
-Source: https://huggingface.co/reazon-research/reazonspeech-k2-v2/resolve/291488c8151be24d7da4bf7af26e533fad96e407/tokens.txt
+Source: https://huggingface.co/simulacra-inc/chibi-asr-v2/resolve/b5cf8b5720f7027f63cd4c2f6a670cb41dd10be0/chibi-runtime/chibi-asr-v2-int8.gguf
 
 Apache License
 

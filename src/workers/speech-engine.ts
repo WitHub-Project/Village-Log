@@ -1,20 +1,30 @@
 import * as ort from 'onnxruntime-web/wasm';
-import {
-  createSpeechEngine,
-  speechModels,
-  type AudioSource,
-  type SpeechEngine,
-} from '@withub-project/witcore/speech';
-import { ModelStore } from './model-store';
+import { loadChibiAsrV2 } from '@withub-project/witcore/chibi/asr-v2';
+import { SileroVad, type AudioSource } from '@withub-project/witcore/speech';
+import type { SpeechEngine } from '@domain/ports/witcore';
+import type { ModelStore } from './model-store';
+import { PressEngine, type PressModels } from './press-engine';
+import { vadModel } from './speech-models';
 
 /**
- * 本物の音声認識（REAL-11。ADR 0018）。推論の実行環境が大きいので、speech Worker が使うときだけ読み込む。
- * スレッド数は1（マルチスレッドにするかは実機の計測 TV-06 の後に DEC-14 で決める）。
+ * 本物の音声認識（REAL-13。ADR 0042）。発話区間の検出（Silero VAD）で話し声を切り出し、chibi-asr-v2 で文字にする。
+ * 推論の実行環境が大きいので、speech Worker が使うときだけ読み込む。
  */
 ort.env.wasm.numThreads = 1;
 ort.env.logLevel = 'error';
 
-export const speechStore = (): ModelStore => new ModelStore(self.location.origin, speechModels);
+export async function loadModels(read: ModelStore['read'], hints: readonly string[]): Promise<PressModels> {
+  const vad = await SileroVad.create(ort, await read(vadModel));
+  const asr = await loadChibiAsrV2({ loadModel: read });
+  const options = { words: hints };
+  await asr.transcribe(new Float32Array(16000), options); // 準備運転
+  return {
+    modelVersion: asr.modelVersion,
+    vad,
+    transcribe: async (samples) => (await asr.transcribe(samples, options)).text,
+    release: () => asr.release(),
+  };
+}
 
 export const createEngine = (store: ModelStore, audio: AudioSource): SpeechEngine =>
-  createSpeechEngine({ ort, loadModel: (f) => store.read(f), audio });
+  new PressEngine(audio, (hints) => loadModels((f) => store.read(f), hints));

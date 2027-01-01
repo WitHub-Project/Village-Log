@@ -27,8 +27,15 @@ self.addEventListener('activate', (event) => {
 
 // CPU の声の実行環境（1つ約0.2MB。使うのは声と読みの2つ。UX-25）。下の約15MBのものを追い出さないように分ける
 registerRoute(
-  ({ url }) => url.origin === self.location.origin && /^\/assets\/chibi_.+\.wasm$/.test(url.pathname),
+  ({ url }) =>
+    url.origin === self.location.origin && /^\/assets\/chibi_(tts|yomi).+\.wasm$/.test(url.pathname),
   new CacheFirst({ cacheName: 'wasm-voice', plugins: [new ExpirationPlugin({ maxEntries: 2 }) as object] }),
+);
+
+// 文字起こしの実行環境（chibi-asr-v2。REAL-13）。下の発話区間の検出のものと消し合わないように分ける
+registerRoute(
+  ({ url }) => url.origin === self.location.origin && /^\/assets\/chibi_asr.+\.wasm$/.test(url.pathname),
+  new CacheFirst({ cacheName: 'wasm-asr', plugins: [new ExpirationPlugin({ maxEntries: 1 }) as object] }),
 );
 
 // 名前に中身のハッシュが入るので、保存したものをそのまま使ってよい。古い版は消す

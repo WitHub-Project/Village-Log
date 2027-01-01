@@ -2,12 +2,13 @@
 import type { SpeechEngine, SpeechInitResult, SpeechSegment } from '@domain/ports/witcore';
 import { ScriptedSpeechEngine, type ScriptedUtterance } from '@domain/ports/fakes';
 import { exposeWorkerApi } from './client';
-import type { ModelStore, OnProgress } from './model-store';
+import { ModelStore, type OnProgress } from './model-store';
 import { PortAudio } from './port-audio';
+import { speechFiles } from './speech-models';
 
 /**
- * speech Worker（REAL-02・REAL-11。設計 2.2・8・11.4）。音声認識のポート（TV-01）を Worker の中で使う。
- * - 本物（witcore/speech）: status で要る容量を答え、prepare でモデルを取って読み込む。モデルを
+ * speech Worker（REAL-02・REAL-11・REAL-13。設計 2.2・8・11.4）。音声認識のポート（TV-01）を Worker の中で使う。
+ * - 本物（speech-engine.ts）: status で要る容量を答え、prepare でモデルを取って読み込む。モデルを
  *   一緒に配らないビルド（VITE_SPEECH_MODELS がない。ADR 0018）では「使えない」と答える
  * - 台本（ScriptedSpeechEngine）: 画面テストと診断だけが使う
  * 音声入力の画面を開いたときだけ起動し、閉じたら終了する（app/real/speech.ts）。
@@ -35,7 +36,7 @@ export interface StopResult {
 }
 
 let engine: SpeechEngine | undefined;
-let store: ModelStore | undefined;
+const store = new ModelStore(self.location.origin, speechFiles);
 const audio = new PortAudio();
 let interim: SpeechSegment[] = [];
 let all: SpeechSegment[] = [];
@@ -45,24 +46,21 @@ function need(): SpeechEngine {
   return engine;
 }
 
-/** 本物の部品（推論の実行環境ごと）は、モデルを配っているときだけ読み込む。 */
-async function real() {
-  if (!HAS_MODELS) throw new Error(SPEECH_UNAVAILABLE);
-  const { createEngine, speechStore } = await import('./speech-engine');
-  store ??= speechStore();
-  return { store, createEngine };
-}
-
 export const speechApi = {
   /** 使えるようにするのに、あと何バイト取るか。 */
   async status(): Promise<{ readonly downloadBytes: number }> {
-    const missing = await (await real()).store.missing();
+    if (!HAS_MODELS) throw new Error(SPEECH_UNAVAILABLE);
+    // 前の音声認識のモデル（約160MB）が残っていれば、ここで消す
+    await store.prune();
+    const missing = await store.missing();
     return { downloadBytes: missing.reduce((n, f) => n + f.size, 0) };
   },
   /** モデルを取り（端末にあれば取らない）、読み込む。失敗したらもう一度呼べる。 */
   async prepare(opts: SpeechWorkerInit, onProgress: OnProgress): Promise<SpeechReady> {
-    const { store, createEngine } = await real();
+    if (!HAS_MODELS) throw new Error(SPEECH_UNAVAILABLE);
     await store.download(onProgress);
+    // 推論の実行環境ごと、使うときだけ読み込む
+    const { createEngine } = await import('./speech-engine');
     engine?.dispose();
     engine = undefined;
     const e = createEngine(store, audio);
@@ -113,7 +111,7 @@ export const speechApi = {
     const segments = all;
     interim = [];
     all = [];
-    // 本物は stop の中でゼロで埋める（witcore の README「speech」）
+    // 本物は stop の中でゼロで埋める（press-engine.ts）
     const bufferCleared = e instanceof ScriptedSpeechEngine ? e.bufferCleared : true;
     return { final, segments, bufferCleared };
   },

@@ -38,6 +38,12 @@ test('モデルを取って読み込み、押して話した声が発言のロ�
     if (/Content.Security.Policy/i.test(m.text())) violations.push(m.text());
   });
 
+  // 前の音声認識のモデルが端末に残っている人
+  await page.goto('/');
+  await page.evaluate(async () => {
+    const cache = await caches.open('village-log-models-v1');
+    await cache.put('/models/2c7bd08a8a99f9dd/asr/encoder.int8.onnx', new Response('前のモデル'));
+  });
   await page.goto('/#/real/new');
   await page.getByRole('radio', { name: /^記録係/ }).check();
   const inputs = page.getByRole('textbox', { name: /^席\d+.*の名前$/ });
@@ -46,10 +52,14 @@ test('モデルを取って読み込み、押して話した声が発言のロ�
 
   // 開いただけでは取らない
   const setup = page.getByRole('group', { name: '音声入力の準備' });
-  await expect(setup).toContainText('約162MB');
+  await expect(setup).toContainText('約31MB');
   await expect(page.getByRole('button', { name: '音声入力はオフ' })).toBeDisabled();
   await expectNoA11yViolations(page);
   expect(models).toEqual([]);
+  // 前のモデルは消えている
+  expect(
+    await page.evaluate(async () => (await (await caches.open('village-log-models-v1')).keys()).length),
+  ).toBe(0);
 
   await setup.getByRole('button', { name: 'モデルを保存して音声入力を始める' }).click();
   const talk = page.getByRole('button', { name: /押して話す/ });
@@ -126,7 +136,7 @@ test('モデルを取って読み込み、押して話した声が発言のロ�
 
   // 設定から消せる
   await page.goto('/#/settings');
-  await expect(page.getByText(/reazonspeech-k2-v2/)).toBeVisible();
+  await expect(page.getByText(/chibi-asr-v2-int8/)).toBeVisible();
   await page.getByRole('button', { name: '音声認識のモデルを消す' }).click();
   await expect(page.getByRole('button', { name: '音声認識のモデルを消す' })).toHaveCount(0);
   expect(await page.evaluate(() => caches.has('village-log-models-v1'))).toBe(false);

@@ -14,3 +14,14 @@ export function fixHeardNames(text: string, names: readonly string[]): string {
     if (names.includes(name) && !names.some((n) => n.includes(heard))) out = out.replaceAll(heard, name);
   return out;
 }
+
+/** 役職名のすぐ後の「CO」（シーオー）を、音声認識が書き間違えた形。 */
+const MISHEARD_CO =
+  /(占い師?|霊能者?|霊媒師?|騎士|狩人|狂人|人狼|村人|対抗)(で?)(?:(?:使用|仕様|擁|用|ceo|シーオー)を?(?=し(?:ます|ました|ません))|(?:使用|仕様|しよう|ceo|シーオー)(?=です))/gi;
+
+/**
+ * 声から起こした文の「CO」を直す（REAL-13）。音声認識は「占い師COします」を「占い師使用します」と書きやすい。
+ * 役職名に続く、ほかの意味にならない形だけを直す。「占い師信用します」は本当に言うことがあるので直さない。
+ */
+export const fixHeardCo = (text: string): string =>
+  text.replace(MISHEARD_CO, '$1$2CO').replace(/(?<![a-z])co(?![a-z])/gi, 'CO');

@@ -166,7 +166,7 @@ export function Settings() {
             {stored && (
               <>
                 <p class={s['help']}>
-                  音声認識のモデル（約160MB）が端末にあります。消しても、次に音声入力を始めるときに取り直せます。
+                  音声認識のモデル（約31MB）が端末にあります。消しても、次に音声入力を始めるときに取り直せます。
                 </p>
                 <Button variant="ghost" onClick={onDeleteModels}>
                   音声認識のモデルを消す

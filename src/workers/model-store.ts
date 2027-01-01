@@ -19,7 +19,7 @@ export class ModelStore {
     /** 置く場所。一覧にないものは消すので、一覧ごとに分ける。 */
     private readonly cacheName: string = MODEL_CACHE,
     private readonly deps: ModelStoreDeps = {
-      // ブラウザの HTTP キャッシュにも160MBを二重に置かない
+      // ブラウザの HTTP キャッシュにも同じものを二重に置かない
       fetch: (url) => fetch(url, { cache: 'no-store' }),
       caches: globalThis.caches,
     },
@@ -68,7 +68,12 @@ export class ModelStore {
         );
       }
     }
-    // 使わなくなった版のモデルを消す
+    await this.prune();
+  }
+
+  /** 使わなくなった版のモデルを消す。 */
+  async prune(): Promise<void> {
+    const cache = await this.deps.caches.open(this.cacheName);
     const keep = new Set(this.files.map((f) => this.url(f)));
     for (const req of await cache.keys()) if (!keep.has(req.url)) await cache.delete(req);
   }

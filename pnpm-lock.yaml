@@ -189,11 +189,11 @@ importers:
         specifier: 2.12.0
         version: 2.12.0(preact@11.3.0)
       '@withub-project/witcore':
-        specifier: file:vendor/withub-project-witcore-0.3.0.tgz
-        version: file:vendor/withub-project-witcore-0.3.0.tgz(onnxruntime-web@1.31.1)
+        specifier: file:vendor/withub-project-witcore-0.4.0.tgz
+        version: file:vendor/withub-project-witcore-0.4.0.tgz(onnxruntime-web@1.31.1)
       chibi-runtime:
-        specifier: 0.6.0
-        version: 0.6.0
+        specifier: 0.8.0
+        version: 0.8.0
       comlink:
         specifier: 4.4.2
         version: 4.4.2
@@ -2194,9 +2194,9 @@ packages:
   '@vitest/utils@5.1.2':
     resolution: {integrity: sha512-SledZ6XVTrtJlEs3ecDbuFWddjmc4QFCs1biOOaLjZGn6EHRwZuTJxgRN8KjHEb6a79XRIEdH9BtbFFXVelQKQ==}
 
-  '@withub-project/witcore@file:vendor/withub-project-witcore-0.3.0.tgz':
-    resolution: {integrity: sha512-mfUzX49Q2Yz8IfK3u7ZFSc+NX5nFzifQODr8/HVlTPwsJ6VR7s0udURWse/niAaHRn+jfjTmKo8TvrseKQKwnw==, tarball: file:vendor/withub-project-witcore-0.3.0.tgz}
-    version: 0.3.0
+  '@withub-project/witcore@file:vendor/withub-project-witcore-0.4.0.tgz':
+    resolution: {integrity: sha512-2of7nctrkIDBUlOyEcrhatRvSAYnrTOPfvFpXznN6ZPTxX7l1EKq4dceu/FH23k5bs2K4kUCtEP0kiKmpW2HyA==, tarball: file:vendor/withub-project-witcore-0.4.0.tgz}
+    version: 0.4.0
     engines: {node: '>=24'}
     peerDependencies:
       onnxruntime-web: ^1.31.1
@@ -2412,8 +2412,8 @@ packages:
     resolution: {integrity: sha512-dLitG79d+GV1Nb/VYcCDFivJeK1hiukt9QjRNVOsUtTy1rR1YJsmpGGTZ3qJos+uw7WmWF4wUwBd9jxjocFC2w==}
     engines: {node: ^12.17.0 || ^14.13 || >=16.0.0}
 
-  chibi-runtime@0.6.0:
-    resolution: {integrity: sha512-Y7bPuyvwW4ReMxMNdWCyQKnn+fEHuL43Sl+W5zuDqS4ImLdBP82xIVmSVvuURmpD+TANBw1+ijMLc8T5NgClaQ==}
+  chibi-runtime@0.8.0:
+    resolution: {integrity: sha512-JkBtRtC3i3BOPKkVms74hrX3KRoGLA1ElzBRsKVwdr5Gi0a5INj1f6SBH9eyEg/hNW7CL91wbboXPBw0Xxwcwg==}
     engines: {node: '>=22'}
 
   cloudflare@5.2.0:
@@ -5908,10 +5908,10 @@ snapshots:
       convert-source-map: 2.0.0
       tinyrainbow: 3.2.1
 
-  '@withub-project/witcore@file:vendor/withub-project-witcore-0.3.0.tgz(onnxruntime-web@1.31.1)':
+  '@withub-project/witcore@file:vendor/withub-project-witcore-0.4.0.tgz(onnxruntime-web@1.31.1)':
     dependencies:
       '@huggingface/tokenizers': 0.2.0
-      chibi-runtime: 0.6.0
+      chibi-runtime: 0.8.0
     optionalDependencies:
       onnxruntime-web: 1.31.1
 
@@ -6134,7 +6134,7 @@ snapshots:
 
   chalk@5.3.0: {}
 
-  chibi-runtime@0.6.0: {}
+  chibi-runtime@0.8.0: {}
 
   cloudflare@5.2.0:
     dependencies:

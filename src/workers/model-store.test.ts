@@ -52,6 +52,14 @@ describe('ModelStore（REAL-11・ADR 0018）', () => {
     await store.download(() => undefined);
     expect(calls).toHaveLength(2);
   });
+  it('使わなくなったものだけを消せる（取らずに）', async () => {
+    const { store, saved, calls } = setup({});
+    saved.set('https://app.test/models/old/asr/a.onnx', new Uint8Array(1));
+    saved.set(store.url(A), new Uint8Array(1));
+    await store.prune();
+    expect([...saved.keys()]).toEqual([store.url(A)]);
+    expect(calls).toEqual([]);
+  });
   it('中身が違えば消して失敗にし、取り直せる', async () => {
     const { store } = setup({ 'a.onnx': 'xxxx', 'b.onnx': 'bb' });
     await store.download(() => undefined);

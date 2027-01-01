@@ -17,7 +17,7 @@ test('speech Worker: 台本のエンジンで、補正語・省メモリ・確�
   expect(r.loadingFirst).toBe('loading');
   expect(r.ready.kind).toBe('ready');
   expect(r.ready.info.mode).toBe('native-local'); // 省メモリの端末は端末内認識
-  expect(r.ready.info.hints).toBe(4 + 12); // 名前2・読み2・役職などの語12
+  expect(r.ready.info.hints).toBe(8 + 12); // 名前2・読み2（「さん」付きも）・役職などの語12
   expect(r.first.final?.text).toBe('占い師COします');
   expect(r.first.segments.map((s) => s.text)).toEqual(['占い師', 'COします']);
   expect(r.first.bufferCleared).toBe(true);

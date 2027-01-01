@@ -1,7 +1,7 @@
 /**
  * 第三者ライセンスの表記を作る（REL-04）。本番で配る依存（--prod）の名前・版・ライセンスと本文を
  * public/THIRD_PARTY_NOTICES.txt に書く。設定の画面から開ける。
- * モデルは、witcore の一覧（speechModels・chibiTtsModels）の出どころとライセンスを載せる（REAL-11・UX-25）。
+ * モデルは、witcore の一覧（speechFiles・chibiTtsModels）の出どころとライセンスを載せる（REAL-11・UX-25）。
  *
  *   pnpm licenses:notices
  */
@@ -9,7 +9,7 @@ import { execSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { chibiTtsModels } from '@withub-project/witcore/chibi/tts';
-import { speechModels } from '@withub-project/witcore/speech';
+import { speechFiles } from '../../src/workers/speech-models.ts';
 
 interface Entry {
   readonly name: string;
@@ -66,10 +66,10 @@ SOFTWARE.`;
 const APACHE = readFileSync(resolve(root, 'node_modules/typescript/LICENSE.txt'), 'utf8').trim();
 const MODELS = [
   {
-    name: 'ReazonSpeech k2 v2（音声認識のモデル）',
+    name: 'chibi-asr-v2（音声認識のモデル）',
     license: 'Apache-2.0',
     text: APACHE,
-    files: speechModels.filter((f) => f.license === 'Apache-2.0'),
+    files: speechFiles.filter((f) => f.license === 'Apache-2.0'),
   },
   {
     name: 'chibi-tts・chibi-yomi（CPU の声と読みのモデル。アプリで声の高さや響きを変えて使う）',
@@ -81,11 +81,11 @@ const MODELS = [
     name: 'Silero VAD v6.3（発話区間の検出のモデル）',
     license: 'MIT',
     text: `MIT License\n\nCopyright (c) 2020-present Silero Team\n\n${MIT}`,
-    files: speechModels.filter((f) => f.license === 'MIT'),
+    files: speechFiles.filter((f) => f.license === 'MIT'),
   },
 ];
 const covered = new Map(MODELS.flatMap((m) => m.files.map((f) => [f.id, m.license])));
-for (const f of [...speechModels, ...chibiTtsModels])
+for (const f of [...speechFiles, ...chibiTtsModels])
   if (covered.get(f.id) !== f.license)
     throw new Error(`モデル ${f.id} のライセンス ${f.license} の表記がない`);
 const modelBlocks = MODELS.map((m) =>

@@ -38,7 +38,9 @@ export const LOW_BATTERY = 0.2;
 export const SPEECH_MODE_LABELS = {
   'native-local': '端末内の音声認識',
   whisper: '小型 Whisper（端末内）',
+  // 2026年12月まで使っていた方式（前に覚えた設定の表示のため）
   reazonspeech: 'ReazonSpeech（端末内）',
+  'chibi-asr-v2': 'chibi-asr-v2（端末内）',
 } as const satisfies Record<SpeechMode, string>;
 
 export interface VersionsInfo {

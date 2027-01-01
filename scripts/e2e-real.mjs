@@ -3,7 +3,7 @@
  *
  *   pnpm e2e:real
  *
- * 本番と同じ Worker（wrangler dev）で配る。モデルは初回だけ取る（約172MB）。Windows の日本語の音声合成が要る。
+ * 本番と同じ Worker（wrangler dev）で配る。モデルは初回だけ取る（約41MB）。Windows の日本語の音声合成が要る。
  */
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync } from 'node:fs';
