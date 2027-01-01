@@ -9,6 +9,7 @@ import { modelsFetched, modelsPlugin } from './scripts/vite/models-plugin.ts';
 import { ortMemoryCap } from './scripts/vite/ort-memory-cap.ts';
 import { pagesHeadersPlugin, previewHeadersPlugin, securityHeaders } from './scripts/vite/headers.ts';
 import { staticPagesPlugin } from './scripts/vite/static-pages.ts';
+import { workerChunks, workerEntryCheck } from './scripts/vite/worker-entry.ts';
 import { witcoreVersion } from './scripts/vite/witcore-version.ts';
 
 const src = (dir: string): string => fileURLToPath(new URL(`./src/${dir}`, import.meta.url));
@@ -98,7 +99,11 @@ export default defineConfig(({ mode, command, isPreview }) => {
     // 本番と同じ配信ヘッダー（TV-03）。開発サーバーは Vite の差し込むスクリプトがあるので CSP を付けない
     preview: { headers: securityHeaders() },
     server: { headers: securityHeaders({ csp: false }) },
-    worker: { format: 'es' as const, plugins: () => [ortMemoryCap()] },
+    worker: {
+      format: 'es' as const,
+      plugins: () => [ortMemoryCap(), workerEntryCheck()],
+      rolldownOptions: { output: workerChunks },
+    },
     // wasm を import.meta.url から読むので、開発サーバーでまとめさせない
     optimizeDeps: { exclude: ['onnxruntime-web'] },
     build: {

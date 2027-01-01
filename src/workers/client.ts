@@ -33,8 +33,14 @@ export function createWorkerClient<T>(createWorker: () => Worker): WorkerClient<
   };
 }
 
-/** Worker の側で、関数の集まりを公開する。 */
+/**
+ * Worker の側で、関数の集まりを公開する。1つの Worker で1回だけ。Safari は入口を2回動かすことがあり、
+ * 準備していない2つ目が先に答えてしまう（UX-35。ADR 0045）。
+ */
 export function exposeWorkerApi<T extends object>(api: T): void {
+  const scope = globalThis as { villageLogExposed?: boolean };
+  if (scope.villageLogExposed) return;
+  scope.villageLogExposed = true;
   Comlink.expose(api);
 }
 
