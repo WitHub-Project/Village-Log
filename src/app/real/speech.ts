@@ -4,6 +4,7 @@ import type { ScriptedUtterance } from '@domain/ports/fakes';
 import type { PlayerId } from '@domain/types';
 import { callback, createWorkerClient, transfer } from '@workers/client';
 import type { SpeechApi, StopResult } from '@workers/speech.worker';
+import { appUpdates } from '../shared/pwa';
 import { calledName, fixHeardCo, fixHeardNames } from '../shared/names';
 import { openMic, type Mic } from './mic';
 
@@ -175,6 +176,8 @@ export function openSpeech(opts: OpenSpeechOptions): SpeechInput {
         set({ kind: 'ready', info });
       } catch (e) {
         rest();
+        // 前の版のアプリだと、もう配っていないモデルを取りに行く。新しい版を取っておく
+        void appUpdates.check().catch(() => undefined);
         await setup(message(e)).catch(failed);
       }
     },

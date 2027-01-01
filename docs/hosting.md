@@ -43,6 +43,8 @@
 - `/sw.js` と `/content/manifest.json` は `Cache-Control: no-cache`（更新を確かめられるように）
 - `/assets/*` は中身のハッシュ付きの名前なので `max-age=31536000, immutable`
 
+置くのは最新の版のファイルだけで、前の版のモデルと wasm は 404 になる。前の版の画面は、開いた直後かホームにいるときに新しい版へ切り替わる（ADR 0043）。
+
 `tests/e2e/headers.spec.ts` が、preview の応答ヘッダーと `dist/_headers` が同じであることを確かめる。
 
 COOP/COEP（DEC-14）は、TV-06 でシングルスレッドの推論が予算内と分かるまでは付けておく（付けていて困るのは、別のオリジンの画像などを CORP なしで読めないことだけで、いまは読んでいない）。

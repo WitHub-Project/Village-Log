@@ -1,6 +1,7 @@
 import { useEffect } from 'preact/hooks';
 import { Link, Route, Router, Switch } from 'wouter-preact';
 import { trackScreen } from '@app/shared/analytics';
+import { appUpdates } from '@app/shared/pwa';
 import { syncHead } from '@app/site/head';
 import { Button } from './components';
 import { AppHeader } from './components/Header';
@@ -44,6 +45,7 @@ export function App() {
   useEffect(() => {
     syncHead(location);
     trackScreen(location);
+    appUpdates.screen(location);
   }, [location]);
   return (
     <Router hook={useAppLocation}>

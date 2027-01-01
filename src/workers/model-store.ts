@@ -44,6 +44,11 @@ export class ModelStore {
     let loaded = 0;
     for (const f of missing) {
       const res = await this.deps.fetch(this.url(f)).catch(() => undefined);
+      // 前の版のアプリは、もう配っていないモデルを取りに来る。やり直しても取れない（ADR 0043）
+      if (res?.status === 404)
+        throw new Error(
+          'モデルが見つかりませんでした（404）。アプリが新しくなっていることがあります。開いているアプリの画面をすべて閉じて、開き直してください',
+        );
       if (!res?.ok || !res.body)
         throw new Error(
           `モデルを取得できませんでした（${res ? res.status : '通信できません'}）。もう一度お試しください`,

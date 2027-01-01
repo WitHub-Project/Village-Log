@@ -82,6 +82,6 @@ describe('ModelStore（REAL-11・ADR 0018）', () => {
     await expect(store.download(() => undefined)).rejects.toThrow('通信できません');
     expect(await store.missing()).toEqual([B]);
     const { store: s2 } = setup({ 'a.onnx': 404 });
-    await expect(s2.download(() => undefined)).rejects.toThrow('404');
+    await expect(s2.download(() => undefined)).rejects.toThrow('開き直して');
   });
 });
