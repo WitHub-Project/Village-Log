@@ -72,16 +72,21 @@ function myReported(ctx: PolicyContext, result: Color): PlayerId[] {
 // ---- 投票 ----
 
 /**
- * きょう名乗った、対抗も黒もない騎士 CO（吊られそうになって名乗った人）。ほかに入れる人がいれば、票を入れない。
- * 次の日からは、また見立てどおりに見る（襲われないまま残る騙りが、吊られないままにならないように）。
+ * きょう名乗った、対抗も黒もない霊能者 CO と騎士 CO。ほかに入れる人がいれば、票を入れない。
+ * - 霊能者: 本物がほかにいれば次の日までに対抗が出るので、1日待ってから決める。聞かずに吊ると、本物の結果まで失う（CPU-17）
+ * - 騎士: 吊られそうになって名乗った人。対抗せずに隠れる本物もいるので、聞き入れる割合は難易度で変える。
+ *   次の日からは、また見立てどおりに見る（襲われないまま残る騙りが、吊られないままにならないように）
  */
-function sparedKnight(ctx: PolicyContext): PlayerId | undefined {
+function sparedClaims(ctx: PolicyContext): ReadonlySet<PlayerId> {
   const { board } = ctx;
-  const cos = activeCos(board, 'knight');
-  if (cos.length !== 1 || cos[0]!.day !== board.day) return undefined;
-  const { by } = cos[0]!;
-  if (board.results.some((r) => r.target === by && r.result === 'black')) return undefined;
-  return chance(ctx.rng, profileOf(ctx.difficulty).heedsKnight) ? by : undefined;
+  const fresh = (role: 'medium' | 'knight'): PlayerId[] => {
+    const cos = activeCos(board, role);
+    if (cos.length !== 1 || cos[0]!.day !== board.day) return [];
+    const { by } = cos[0]!;
+    return board.results.some((r) => r.target === by && r.result === 'black') ? [] : [by];
+  };
+  const knights = fresh('knight').filter(() => chance(ctx.rng, profileOf(ctx.difficulty).heedsKnight));
+  return new Set([...fresh('medium'), ...knights]);
 }
 
 /** 宣言した人に入れてよい、いちばん怪しい人との差。これより離れたら、話を聞いて変えたことにする。 */
@@ -141,8 +146,9 @@ export function chooseVote(
   candidates?: readonly PlayerId[],
 ): PlayerId | undefined {
   const all = others(ctx).filter((p) => !candidates || candidates.includes(p));
-  const spared = sparedKnight(ctx);
-  const pool = all.length > 1 ? all.filter((p) => p !== spared) : all;
+  const spared = sparedClaims(ctx);
+  const open = all.filter((p) => !spared.has(p));
+  const pool = open.length ? open : all;
   const role = roleOf(ctx);
   const truth = ctx.view.truth.result.wolf;
   const cover = ctx.view.cover.result.wolf;
@@ -258,10 +264,31 @@ export function chooseGuard(ctx: PolicyContext, previousGuard?: PlayerId): Playe
 }
 
 /**
+ * 最初の護衛の夜に、騎士が守っていそうな人（CPU-17）。村から見て本物らしい占い師、いなければ霊能者。
+ * 同じ人を続けて守れない決まりなら、この夜に守らせておけば、次の夜は守れない。名乗った騎士が死んでいれば、守る人はいない。
+ */
+export function guardedFirst(ctx: PolicyContext): PlayerId | undefined {
+  const { board, regulation } = ctx;
+  if (regulation.consecutiveGuard || regulation.roles.knight === 0 || board.day !== 1) return undefined;
+  if (board.cos.some((c) => c.role === 'knight' && board.status[c.by]?.alive === false)) return undefined;
+  const { seer, medium } = ctx.view.cover.claimTruth;
+  for (const truth of [seer, medium]) {
+    const trusted = others(ctx).filter((p) => (truth[p] ?? 0) >= 0.5);
+    if (trusted.length) return trusted.reduce((a, b) => (truth[b]! > truth[a]! ? b : a));
+  }
+  return undefined;
+}
+
+/** この夜の襲撃で、守られていそうな人を避けるか（上級の半分。いつも避けると、騎士に読まれる）。 */
+export const dodgesGuard = (rng: Rng, difficulty?: Difficulty): boolean =>
+  chance(rng, profileOf(difficulty).dodgesGuard);
+
+/**
  * 襲撃の希望点（人狼1体分）: 本物らしい占い師・霊能者、確白、自分たちを疑う人を優先する。仲間と自分は0。
+ * avoid は、守られていそうなので避ける人（guardedFirst）で、これも0。
  * GM は人狼全員の希望点を合計して襲撃先を決める（combineAttack）。
  */
-export function attackWishes(ctx: PolicyContext): Record<PlayerId, number> {
+export function attackWishes(ctx: PolicyContext, avoid?: PlayerId): Record<PlayerId, number> {
   const m = mates(ctx);
   const wolves = new Set([ctx.view.self, ...m]);
   const cover = ctx.view.cover;
@@ -270,6 +297,10 @@ export function attackWishes(ctx: PolicyContext): Record<PlayerId, number> {
   const out: Record<PlayerId, number> = {};
   for (const p of others(ctx)) {
     if (m.has(p)) continue;
+    if (p === avoid) {
+      out[p] = 0;
+      continue;
+    }
     const suspicion = ctx.board.relations.filter(
       (r) => r.from === p && wolves.has(r.to) && r.type === 'suspect',
     ).length;

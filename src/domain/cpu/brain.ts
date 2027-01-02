@@ -22,6 +22,8 @@ import {
   chooseNightAction,
   chooseVote,
   combineAttack,
+  dodgesGuard,
+  guardedFirst,
   planFakeClaims,
   waitsToFake,
   type PolicyContext,
@@ -350,8 +352,13 @@ export function createCpuBrain(opts: CpuBrainOptions): CpuBrain {
         const wolves = alivePlayers(board).filter(
           (p) => state.secrets.roles[p] === 'werewolf' && opts.profiles[p],
         );
-        const wishes = wolves.map((w) => {
-          const all = attackWishes(policy(ctx, w));
+        const views = wolves.map((w) => policy(ctx, w));
+        // 避ける人は、人狼みんなで1人に決める（黒を出された人狼の見立てでは、その占い師は偽物になるので、ほかの仲間の見立ても使う）
+        const avoid = dodgesGuard(ctx.rng, wolves[0] && difficultyOf(wolves[0]))
+          ? views.map(guardedFirst).find((p) => p !== undefined)
+          : undefined;
+        const wishes = views.map((v) => {
+          const all = attackWishes(v, avoid);
           return Object.fromEntries(Object.entries(all).filter(([p]) => candidates.includes(p as PlayerId)));
         });
         return combineAttack(wishes, ctx.rng) ?? pick(ctx.rng, candidates);

@@ -29,6 +29,8 @@ export interface DifficultyProfile {
   readonly wolvesCloseOut: boolean;
   /** 人狼が襲撃で、仲間を知っている見立てから本物の占い師・霊能者を見分ける（しなければ村人と同じ見立て）。 */
   readonly wolvesReadClaims: boolean;
+  /** 人狼が、最初の護衛の夜に、守られていそうな占い師・霊能者を避けて襲撃する割合。 */
+  readonly dodgesGuard: number;
   /** 騙る人狼が、1ラウンド待って、本物の占い師に対抗が出ていないときだけ名乗る割合。 */
   readonly wolfWaitsToFake: number;
   /** 騙りの占い師が、自分の言った結果に合わせて投票する。 */
@@ -55,6 +57,7 @@ export const DIFFICULTY_PROFILES: Readonly<Record<Difficulty, DifficultyProfile>
     wolvesProtectMates: false,
     wolvesCloseOut: false,
     wolvesReadClaims: false,
+    dodgesGuard: 0,
     wolfWaitsToFake: 0,
     fakersStayTrue: false,
     heedsKnight: 0.3,
@@ -72,6 +75,7 @@ export const DIFFICULTY_PROFILES: Readonly<Record<Difficulty, DifficultyProfile>
     wolvesProtectMates: true,
     wolvesCloseOut: true,
     wolvesReadClaims: true,
+    dodgesGuard: 0,
     wolfWaitsToFake: 0.5,
     fakersStayTrue: true,
     heedsKnight: 0.5,
@@ -89,6 +93,7 @@ export const DIFFICULTY_PROFILES: Readonly<Record<Difficulty, DifficultyProfile>
     wolvesProtectMates: true,
     wolvesCloseOut: true,
     wolvesReadClaims: true,
+    dodgesGuard: 0.5,
     wolfWaitsToFake: 1,
     fakersStayTrue: true,
     heedsKnight: 1,

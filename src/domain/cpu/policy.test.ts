@@ -18,7 +18,9 @@ import {
   chooseNightAction,
   chooseVote,
   combineAttack,
+  dodgesGuard,
   fakeDivine,
+  guardedFirst,
   isThreatened,
   planFakeClaims,
   waitsToFake,
@@ -95,6 +97,25 @@ describe('投票（役職×場面）', () => {
     expect(easy.some((p) => p !== C)).toBe(true);
     // ほかに入れる人がいなければ入れる（決選投票）
     expect(chooseVote(ctx(G, [co(C)]), [], [C])).toBe(C);
+  });
+  it('対抗のいない霊能者 CO には、名乗った日は入れない。黒か対抗が出ていれば見立てどおり（CPU-17）', () => {
+    const co = (by: PlayerId, day = 2): Fact => ({ kind: 'co', day, by, role: 'medium' });
+    const wanted = [{ by: G, target: C }];
+    for (const difficulty of ['easy', 'normal', 'hard'] as const) {
+      const vote = (facts: Fact[], from?: PlayerId[]) =>
+        chooseVote({ ...ctx(G, facts), difficulty }, wanted, from);
+      for (let s = 0; s < 10; s++)
+        expect(chooseVote({ ...ctx(G, [co(C)], {}, s), difficulty }, wanted)).not.toBe(C);
+      // ほかに入れる人がいなければ入れる（決選投票）
+      expect(vote([co(C)], [C])).toBe(C);
+    }
+    const hard = (facts: Fact[]) => chooseVote({ ...ctx(G, facts), difficulty: 'hard' }, wanted);
+    const black: Fact[] = [
+      { kind: 'co', day: 1, by: A, role: 'seer' },
+      { kind: 'divine', day: 2, by: A, target: C, result: 'black' },
+    ];
+    expect(hard([co(C), ...black])).toBe(C);
+    expect([C, B]).toContain(hard([co(C), co(B)]));
   });
   it('人狼: 仲間以外で村人から見て人狼度が高い人', () => {
     const v = chooseVote(ctx(E, seerCo));
@@ -230,6 +251,34 @@ describe('夜の行動（役職×場面）', () => {
     expect(d[E]).toBeUndefined();
     expect(e[D]).toBeUndefined();
     expect(combineAttack([d, e], testRng(1))).toBe(A);
+  });
+  it('人狼: 最初の護衛の夜は、守られていそうな人を避けることがある（上級。CPU-17）', () => {
+    const night = (facts: Fact[], day = 1, more: Partial<typeof nine> = {}): PolicyContext => {
+      const c = ctx(E, facts);
+      const board = boardOf(players, [{ kind: 'phase', day, phase: 'night' }, ...facts]);
+      return { ...c, board, regulation: { ...nine, ...more } };
+    };
+    const first = night(seerCo);
+    expect(guardedFirst(first)).toBe(A);
+    // 黒を出された人狼の見立てでは、その占い師は偽物になる
+    expect(guardedFirst({ ...first, view: ctx(D, seerCo).view })).toBeUndefined();
+    expect(attackWishes(first, A)[A]).toBe(0);
+    expect(combineAttack([attackWishes(first, A)], testRng(1))).not.toBe(A);
+    expect(combineAttack([attackWishes(first)], testRng(1))).toBe(A);
+    // 次の夜は続けて守れない。続けて守れる決まりなら、避けても同じ
+    expect(guardedFirst(night(seerCo, 2))).toBeUndefined();
+    expect(guardedFirst(night(seerCo, 1, { consecutiveGuard: true }))).toBeUndefined();
+    // 名乗った騎士が死んでいれば、守る人はいない
+    const dead: Fact[] = [
+      { kind: 'co', day: 1, by: C, role: 'knight' },
+      { kind: 'execute', day: 1, target: C },
+    ];
+    expect(guardedFirst(night([...seerCo, ...dead]))).toBeUndefined();
+    const times = (d: 'easy' | 'normal' | 'hard') =>
+      Array.from({ length: 200 }, (_, i) => dodgesGuard(testRng(i), d)).filter(Boolean).length;
+    expect([times('easy'), times('normal')]).toEqual([0, 0]);
+    expect(times('hard')).toBeGreaterThan(60);
+    expect(times('hard')).toBeLessThan(140);
   });
   it('村人・霊能者・狂人は夜の行動なし（人狼の襲撃は combineAttack で）', () => {
     for (const p of [G, B, F, D]) expect(chooseNightAction(ctx(p, seerCo), 2)).toBeUndefined();
